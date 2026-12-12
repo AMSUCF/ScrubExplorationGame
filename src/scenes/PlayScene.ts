@@ -587,6 +587,7 @@ export abstract class PlayScene extends Phaser.Scene {
     const tutorial = await chooseBeginning();
     if (tutorial === null) return;
     clearSave();
+    services.hud?.resetForNewGame();
     services.unseenGuide = 0;
     this.scene.start('Intro', { state: newGame(undefined, { tutorial }) });
   }
@@ -640,7 +641,7 @@ export abstract class PlayScene extends Phaser.Scene {
       const it = show && pointer.kind !== 'point' && pointer.kind !== 'self' ? this.pointerTarget(pointer) : null;
       const target = !show ? null : pointer.kind === 'point' ? pointer : pointer.kind === 'self' ? 'robot' : it && targetKey(it.target);
       const active = tutorialActive(this.state);
-      this.view.guideTo(target, active, active ? coach.topInset() : 0, active ? coach.coverHeight() : 0, () => {
+      this.view.guideTo(target, active, coach.topInset(), active ? coach.coverHeight() : 0, () => {
         if (!pointer || this.busy || isOverlayOpen()) return;
         if (pointer.kind === 'point') {
           this.closeMenu();

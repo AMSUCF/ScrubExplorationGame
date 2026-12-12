@@ -241,7 +241,8 @@ try {
   await t.shot('tutorial-06-vine');
   await t.actOnHand('rescue');
   await page.locator('.vine-care.in').waitFor();
-  assert(await page.locator('.coach').evaluate((el) => el.hidden || getComputedStyle(el).visibility === 'hidden'), 'the coach should step back during the close-up');
+  // The coach updates on its own timer, just after the close-up appears.
+  await page.locator('.coach').waitFor({ state: 'hidden', timeout: 3000 });
   for (let i = 1; i <= 3; i++) await page.getByRole('button', { name: `Cut vine ${i}`, exact: true }).press('Enter');
   for (let i = 1; i <= 3; i++) await page.getByRole('button', { name: `Bag bulbil ${i}`, exact: true }).press('Enter');
   await page.getByRole('button', { name: 'Gently pull the vine free', exact: true }).press('Enter');
@@ -433,6 +434,11 @@ try {
   assert.equal(await d.scene('return w.state.tutorial'), undefined, 'a game without the tutorial has none');
   assert.equal(await desk.locator('.coach').isVisible(), false);
   assert(await desk.locator('.journey-hint').isVisible(), 'without the tutorial, the gentle hints are back');
+  if (await d.scene('return !!w.view')) {
+    const pin = await desk.locator('.pin-objective').boundingBox();
+    const inventory = await desk.locator('.inventory').boundingBox();
+    assert(pin && inventory && pin.y >= inventory.y + inventory.height, 'the first objective should clear the inventory');
+  }
   await d.shot('tutorial-desktop-without');
   await desk.context().close();
 

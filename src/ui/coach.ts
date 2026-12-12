@@ -135,7 +135,7 @@ export class Coach {
     // Behind a card the coach keeps its space, so nothing below it jumps around.
     this.root.classList.toggle('behind', overlay);
     if (!g) {
-      // Measure once as it hides (games without the tutorial never pay for layout reads).
+      // Drop the coach's height immediately so the free-play marker can use that space.
       if (this.key !== '' || this.height !== 0) {
         this.key = '';
         this.measure(true);

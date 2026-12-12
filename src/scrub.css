@@ -471,7 +471,6 @@ button.scene-label:not(.room-label):after {
   font-size: 14px;
 }
 .hud .action-cost {
-  font-size: 12px;
   color: #5b533e;
 }
 .hud .action-dock {

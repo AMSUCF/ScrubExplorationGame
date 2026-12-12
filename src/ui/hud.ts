@@ -227,6 +227,18 @@ export class Hud {
     this.toastTimer = window.setTimeout(() => { this.message.hidden = true; this.toastTimer = null; }, 5500);
   }
 
+  /** The HUD outlives the play scenes. Keep the previous run's messages out of a fresh game. */
+  resetForNewGame(): void {
+    if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
+    this.toastTimer = null;
+    this.message.hidden = true;
+    this.message.textContent = '';
+    this.tasksOpen = false;
+    this.tasks.hidden = true;
+    this.setWork(null);
+    this.cache.clear();
+  }
+
   setWork(text: string | null, duration = 0): void {
     this.work.hidden = text === null;
     if (text === null) return;
