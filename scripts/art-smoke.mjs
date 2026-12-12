@@ -1,4 +1,4 @@
-// Visual/integration checks for the complete delivered art set, using the production build.
+// Exercise the illustrated fallback. Visual/integration checks for the complete delivered art set, using the production build.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,9 +22,11 @@ try {
     if (['http:', 'https:'].includes(url.protocol) && url.origin !== 'http://localhost:4175') external.push(url.href);
   });
   const title = async () => {
-    await page.goto('http://localhost:4175/?debug');
+    await page.goto('http://localhost:4175/?debug&flat');
     await page.locator('.title.in').waitFor();
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+      await Promise.all([document.fonts.load('650 32px Fraunces'),document.fonts.load('400 32px "Lilita One"'),document.fonts.ready]);
+    });
     await page.waitForTimeout(300);
   };
   const layout = async (name, width, height) => {
@@ -44,7 +46,7 @@ try {
   };
 
   await title();
-  assert(await page.evaluate(() => document.fonts.check('700 16px Nunito') && document.fonts.check('650 32px Fraunces')), 'Local fonts did not load');
+  assert(await page.evaluate(() => document.fonts.check('700 16px Nunito') && document.fonts.check('650 32px Fraunces') && document.fonts.check('400 32px "Lilita One"')), 'Local fonts did not load');
   assert.equal(await page.locator('.title-landscape').evaluate(el => el.naturalWidth), 1536);
   await layout('desktop', 1440, 1000);
   await layout('phone', 390, 844);
@@ -138,7 +140,7 @@ try {
   await title();
   await page.getByRole('button', { name: 'New game', exact: true }).click();
   assert(await page.getByRole('button', { name: 'Continue', exact: true }).isVisible(), 'A single New game tap discarded the save');
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await page.getByRole('button', { name: 'Tap again to reset', exact: true }).click();
   await page.waitForFunction(() => window.__game.scene.isActive('Intro'));
 
   // Low-memory devices and the Canvas renderer keep the 1× ground; it must still fill the world.
@@ -153,7 +155,7 @@ try {
     const p = await fallback.newPage();
     p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
     await p.addInitScript(init);
-    await p.goto('http://localhost:4175/?debug');
+    await p.goto('http://localhost:4175/?debug' + (name === 'low-memory' ? '&flat' : ''));
     await p.getByRole('button', { name: 'Start', exact: true }).click();
     await p.getByRole('button', { name: 'Skip intro', exact: true }).click();
     await p.waitForFunction(() => window.__game.scene.isActive('World'));

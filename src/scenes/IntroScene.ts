@@ -1,3 +1,5 @@
+import { stage } from '../three/stage';
+import { Scrub } from '../three/scrub';
 // Wordless opening: a pod streaks down into the neglected scrub, thumps into the sand, and a
 // small robot peeks out, looks around at the mess, and decides to help.
 import Phaser from 'phaser';
@@ -20,6 +22,7 @@ export class IntroScene extends Phaser.Scene {
   private robot: Robot | null = null;
   private skipBtn: HTMLButtonElement | null = null;
   private done = false;
+  private scrub?: Scrub;
 
   constructor() {
     super('Intro');
@@ -36,6 +39,23 @@ export class IntroScene extends Phaser.Scene {
     audio.music('intro');
     audio.ambient('day');
     audio.sfx('whoosh', { vol: 0.9 });
+    if (stage) {
+      this.cameras.main.setAlpha(0);
+      this.scrub = new Scrub(this.state);
+      this.scrub.introduction();
+      stage.display(this.scrub);
+      // Match the landing's wall clock even on devices that drop frames.
+      const land = window.setTimeout(() => audio.sfx('land'), 1450);
+      const wake = window.setTimeout(() => audio.robot('wake'), 2000);
+      const end = window.setTimeout(() => this.finish(), stage.reduced.matches ? 1200 : 4600);
+      this.addSkip();
+      this.events.once('shutdown', () => {
+        [land, wake, end].forEach(t => window.clearTimeout(t));
+        this.skipBtn?.remove();
+        this.scrub = undefined;
+      });
+      return;
+    }
     groundImage(this);
     // Without world bounds Arcade physics clamps the robot to the screen-sized default box.
     this.physics.world.setBounds(0, 0, WORLD_W, WORLD_H);
@@ -155,12 +175,17 @@ export class IntroScene extends Phaser.Scene {
     this.done = true;
     this.skipBtn?.remove();
     this.state.introSeen = true;
+    if (this.scrub) {
+      this.scene.start('World', { state: this.state, scrub: this.scrub });
+      return;
+    }
     const cam = this.cameras.main;
     cam.fadeOut(400, 255, 248, 235);
     cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('World', { state: this.state }));
   }
 
   update(_t: number, delta: number): void {
+    stage?.render(delta);
     this.robot?.update(delta, { x: 0, y: 0 }, 0, false);
   }
 }

@@ -1,4 +1,4 @@
-# Scrub Bot — Game Design
+# Scrub Bot 3D — Game Design
 
 ## Pitch
 A small, round robot drops by pod into a neglected patch of Florida scrub to be its new caretaker. Through curiosity, expressive reactions, and short readable tool labels, the robot works out what doesn't belong, grows back what does, and turns its landed pod into a cozy home full of seedlings, sprigs and keepsakes. Meanwhile, the wildlife slowly comes back. Seasons turn, summer storms spark fires that may renew the scrub or need holding back, and the world beyond the edge keeps sending new seeds, pets and litter: caring for a wild place is never finished. The game is cozy, has no failure state, and is suitable for all ages.
@@ -12,19 +12,27 @@ A small, round robot drops by pod into a neglected patch of Florida scrub to be 
 - **Fire is part of the scrub.** Fire renews overdue scrub and harms ground that burned only days ago. The player reads each area's burn history to decide whether to contain a fire or let it burn.
 - **Never quite done.** Seasons repeat, fuel builds back up, and invaders keep arriving from the edges. There is always a next small job, and always a next level.
 
+## Moving the original game into 3D
+
+The overhead game made it easy to see several tasks at once. A low camera brings a player close enough to notice seed heads, a jay’s throat or a climbing stem, but it can put a whole oak between the camera and the robot. The normal play view looks down at the clearing. The closer view puts the horizon in sight, and the overhead view helps with planning. Obstructing foliage becomes translucent. A generous selection area around thin stems and small animals makes them easier to tap.
+
+The first outing starts with a visible difference between two grasses. The player can turn a specimen, compare white cogon plumes with pink natal grass, clear both clumps by the pod and uncover the rosemary. Next the marker points to an air potato vine. Players can leave this sequence at any time. The guide keeps the paintings and short natural-history entries. Each of the 16 plants and animals that live above ground in the simulation has a matching 3D study model and an identifying feature to find.
+
+The illustrated close-ups keep the same large touch targets and keyboard alternatives as the original. The restoration rules, nursery, population needs, day cycle, synthesized sound and save format are shared across both views. The days and seasons run on a game clock. Fire and wildlife decisions in the game are simplified for play.
+
 ## Look
-- **Robot.** Inspired by Hugging Face's Reachy Mini and pushed toward Sanrio:
-  - a big round cream head with a dark face plate and two glossy lens eyes;
-  - springy antennas tipped with peach balls, blush cheeks, a little mint body and tiny treads.
-  - It blinks, squints happily, droops its antennas when sad, and emotes in icon bubbles.
-- **Pod.** A cream capsule with mint stripes, portholes and an antenna. With each room expansion it gains a greenhouse dome, then a solar canopy and flower box.
-- **Palette.** Sun-bleached sand, soft greens and warm pastels. All art is placeholder canvas drawing in `src/art/`, keyed so that real sprites can replace it.
+
+- Scrub Bot has a cream shell, mint body, glossy eyes, peach-tipped antennas and little treads. The same model appears on the title screen, in the scrub and inside the pod.
+- The pod has a rounded roof, an arched doorway and portholes. Greenhouse domes appear as the room expands. Seedlings, sprigs, photos and returning species change the room.
+- The sandy slopes use the painted quartz texture. Look for open white sand with lichen on the rosemary bald, deeper litter in the oak scrub, and saw palmetto fans at the edges of clearings.
+- The title shows a possible future for the habitat. Players bring the native animals back through their care for the scrub.
 
 ## Controls
-- **Tap or click the ground** to drive there (A* pathfinding). Hold and drag to steer directly.
-- **Tap or click a thing** to open a radial ring of icon actions. Each button shows its battery or parts cost. A disabled button has a small badge showing why: 🔋 low battery, 🎒 bag full, 🥀 choked, ⏳ growing, ✔️ done for today, 🔒 plus the species that unlocks it. Picking an action drives the robot over and does it. The ring stays open for repeat taps.
-- **Tap the robot** for its own menu: plant a seedling on the tile ahead, or go home.
-- **Desktop extras:** hover highlights, WASD/arrows, Space/E to open the nearest ring, 1–9 to pick, Esc, and G for the guide.
+
+- Tap the ground to follow a path. Hold and drag to steer. WASD and the arrow keys move relative to the current view.
+- Tap an object or press E or Space nearby to see actions and costs. Select by tapping or using 1–9. Press Esc to close.
+- Tap the robot to plant a seedling or head home. Open the field guide with G.
+- Outdoors, tap the camera buttons or use Q, R and V to turn and cycle camera distances. Right-drag to orbit and scroll to zoom.
 
 ## Core loop (one day = one battery)
 Wake in the cradle → read the morning card (weather, forecast, arrivals, fire report, today's three goals) → tend hydroponics → head out → scan, clear, rescue, collect seeds and sprigs, crate invaders, decide about fires, play the close-up activities → recycle (or sort) and drop off → come home, arrange vases, check the monitor and spend parts → sleep.
@@ -95,16 +103,11 @@ The room holds:
 - **Workbench** for upgrades.
 - **Door** back outside.
 
-## Opening
-A wordless intro (skippable with ⏭):
-1. Night sky, then a pod streaks down trailing fire.
-2. It thumps into the sand in a puff of dust, and the door pops open.
-3. The robot rolls out, looks left and right, and wonders ❓.
-4. The camera glances at a smothered plant 🥀 nearby.
-5. The robot perks up ❗💗, and morning begins.
+## Opening and weather
 
-## Look of the weather
-Seasons tint the light (spring blush, summer gold, fall amber, winter blue) and fill the wind with petals, cogon fluff or oak leaves. Rain leans with the wind and leaves puddles; storms darken the sky and flash with lightning; fog drifts in banks; on a rare frosty morning (never snow, this is Florida) hoarfrost silvers low plants, lichens and the pod roof, ice glints catch the low sun, and the frost melts from sunlit ground first, lingering in each shrub's shade until mid-morning, with a few wisps of steam; summer and spring dusks bring fireflies. Grass and shrubs sway with the wind. Fires flicker with a ground glow, drift smoke downwind, and leave scorched earth that fades over about 12 days, while burned natives show green resprouts. A little flame at the screen edge points to off-screen fires.
+The pod lands in the clearing and the robot rolls out. Players can skip the landing. Reduced motion shortens it and switches the camera directly between views.
+
+Wind bends the vegetation and carries smoke. Rain leaves puddles. Storms darken the sky, and fog shortens the view. Frost silvers low plants and melts as the day warms. Dusk changes the light as the battery drains. A small flame points to a fire beyond the camera. Scorched ground fades over time and recovering plants resprout.
 
 ## Sound
 - **Fully synthesized** (Web Audio, `src/audio/`).
@@ -128,10 +131,12 @@ Seasons tint the light (spring blush, summer gold, fall amber, winter blue) and 
 - `npm run audio` renders everything offline in a real browser to check levels and write WAV previews.
 
 ## Tech
-- Phaser 3 and TypeScript, built with Vite.
+- Three.js renders the 3D views. Phaser 3 manages input, physics and scene changes. Both use TypeScript and Vite.
 - Game logic is pure TS in `src/systems` and unit-tested, including a scripted full playthrough.
 - The HUD, radial menu and cards are DOM, so they stay crisp and accessible (aria labels on icon buttons).
-- Rendering is at device pixel ratio (capped at 3×, or 2× on devices reporting under 4 GB of memory); the world ground is painted at 2×.
+- Each tile maps to one 3D unit. The game’s x and y coordinates map to x and z in Three.js. Height comes from the terrain. Objects share IDs with their counterparts in the simulation, and taps are projected through the active camera.
+- Three.js combines colored geometry for each moving part and culls distant landscape patches. Devices reporting 4 GB or less and software renderers get lighter vegetation and contact shadows. Browsers without WebGL 2 use the illustrated game.
+- The downloadable HTML embeds art, fonts and scripts. It plays without a network connection.
 - Saves go to localStorage and are versioned with migrations (v1 → v2 adds the home, populations and collections; v2 → v3 adds weather, per-tile burn history, fires, the seedbank, levels, goals, portraits, burrow guests and bag contents, crediting earlier progress as care points).
 
 ## Next up

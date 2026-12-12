@@ -28,9 +28,18 @@ try {
   const scene = (key, src, arg) =>
     page.evaluate(([k, s, a]) => new Function('w', 'a', s)(window.__game.scene.getScene(k), a), [key, src, arg]);
   const active = (key) => page.waitForFunction((k) => window.__game?.scene.isActive(k), key, { timeout: 15000 });
-  /** CSS-pixel screen position of a world point in a scene. */
+  /** Project tap points through the active 3D camera, or use the fallback Phaser camera. */
   const screenOf = (key, x, y) =>
-    scene(key, `const c = w.cameras.main, d = w.registry.get('dpr');
+    scene(key, `if(w.view) {
+        const it=w.interactables().find(i=>Math.hypot(i.x-a.x,i.y-a.y)<2);
+        if(it) {
+          const t=it.target;
+          const id=t.type==='entity'?String(t.entity.id):t.type==='station'?t.station.kind:t.item.kind;
+          return w.view.screen(id);
+        }
+        return w.view.project(a.x/32,w.view.height(a.x/32,a.y/32),a.y/32);
+      }
+      const c = w.cameras.main, d = w.registry.get('dpr');
       return { x: (a.x - c.worldView.x) * c.zoom / d, y: (a.y - c.worldView.y) * c.zoom / d };`, { x, y });
   const tapWorld = async (key, x, y) => {
     const p = await screenOf(key, x, y);
@@ -46,6 +55,7 @@ try {
   // Let the whole wordless intro play (pans, emotes, fade) — it must finish without errors.
   await page.waitForFunction(() => window.__game?.scene.isActive('World'), null, { timeout: 20000 });
   await page.waitForTimeout(900);
+  if(!await page.evaluate(()=>window.__stage()?.renderer.info.render.triangles>0)) fail('Expected a rendered WebGL scene');
   await page.screenshot({ path: 'screenshots/2-world.png' });
   if (!(await page.evaluate(() => window.__audio?.ready))) fail('audio engine is not running after the first tap');
 
@@ -59,6 +69,11 @@ try {
   await menuButton('Scan').dispatchEvent('pointerdown');
   await page.getByRole('button', { name: 'Close' }).waitFor({ timeout: 8000 });
   await page.screenshot({ path: 'screenshots/4-discovery.png' });
+  await page.getByRole('button', { name: 'Look in 3D' }).click();
+  await page.locator('.specimen canvas').waitFor();
+  await page.getByRole('button', { name: 'Turn specimen right' }).click();
+  await page.screenshot({ path: 'screenshots/4-specimen.png' });
+  await page.getByRole('button', { name: 'See illustration' }).click();
   await page.getByRole('button', { name: 'Close' }).click();
   await menuButton('Pull').waitFor();
   await menuButton('Pull').dispatchEvent('pointerdown');
@@ -69,8 +84,8 @@ try {
 
   // Tap-to-go: tap open ground and the robot drives there.
   const before = await scene('World', 'return { x: w.robot.x, y: w.robot.y }');
-  await tapWorld('World', before.x + 70, before.y + 40);
-  await page.waitForTimeout(1200);
+  await tapWorld('World', before.x + 42, before.y + 62);
+  await page.waitForTimeout(1800);
   const after = await scene('World', 'return { x: w.robot.x, y: w.robot.y }');
   if (Math.hypot(after.x - before.x, after.y - before.y) < 30) fail(`tap-to-go did not move robot (${JSON.stringify(before)} → ${JSON.stringify(after)})`);
 

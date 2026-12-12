@@ -1,24 +1,20 @@
-# Scrub Bot 🤖🌱
+# Scrub Bot 3D
 
-A cozy, mobile-friendly, top-down game: you play a small, round robot in an abandoned patch of Florida scrub. Your job is to clear the invasive plants and trash, and to gently relocate the invasive animals. You also rescue native plants, grow their seeds at your home-base nursery, and plant them back out, until gopher tortoises, Florida mice, scrub-jays and indigo snakes come home.
+Drive a little robot through the sandy ridges, oak thickets and rosemary balds of Florida scrub. Start with the white plumes near the pod. Scan the grass, compare its seed heads with the field guide, then pull it and see which native plants you can free. Over time, a healthier habitat brings back gopher tortoises, Florida mice, Florida scrub-jays and eastern indigo snakes.
 
-Then the seasons keep turning. Summer storms spark fires that can renew long-unburned scrub, or wreck ground that burned only days ago, so you read each area's burn history and decide whether to hold the line or let it burn. Seeds, pets and litter keep drifting in from the roads and yards beyond the edge, so the work is never quite finished.
-
-Inspired by Animal Crossing, cozy games, and *The Wild Robot*. The art pairs a storybook Florida scrub landscape with rounded, kid-friendly characters, illustrated controls, textured sand, and a warm little greenhouse home.
+The game uses Three.js for its outdoor world, pod interior, characters and field specimens. Phaser runs the original simulation, input and scene transitions. The illustrated guide, mini-games, synthesized soundscape, local saves and restoration progression carry over. The game compresses years into days and simplifies wildlife care and fire management for play.
 
 ## Play
 
-Pictures, little robot reactions, and short readable labels work together. The field guide holds the natural-history facts; tools, nursery jars, and wildlife needs explain what to do next.
+Open a hosted build in a current browser, or open the self-contained **Scrub-Bot-3D.html** created with `npm run standalone`. The 3D view requires WebGL 2. Devices without it automatically get the illustrated overhead game. Add `?flat` to the URL to choose that version explicitly.
 
-- **Tap the ground** (or click it) to drive there. Hold and drag to steer.
-- **Tap anything** to open a labelled action tray. The robot drives over and does the work. Pepper has three visible stems to cut; lifting weeds takes a short, deliberate effort.
-- **Untangle climbing vines:** swipe across gold snip marks without touching the protected native branches, drag all three bulbils into the bag, then pull the freed vine downward. Leave and resume whenever you like. Keyboard users can Tab to a mark and press Enter.
-- **Tap the robot** for its own menu: plant a seedling in front of you, or head home.
-- **Tap a fire** to contain it in a close-up (spray flames, rake firebreaks) or let it burn. The tray says when that ground last burned.
-- **Tap 📋 Today** in the HUD for three small daily goals. The status panel shows the season, the day's weather, and your stewardship level.
-- **Desktop:** you can also use WASD/arrows to drive, Space/E to open the menu for whatever's nearby, 1–9 to pick an action, Esc to close, and G for the field guide.
+- Tap or click the ground to drive. Hold and drag to steer. Keyboard players can use WASD or the arrow keys.
+- Tap any plant, animal or object to approach and see its actions. The yellow **!** guides your first few discoveries. **E** or **Space** selects a nearby object, **1–9** picks an action, and **Esc** closes the tray.
+- Use the curved arrows to turn or the magnifier to cycle through three distances. On a keyboard, use **Q** and **R** to turn and **V** to change view. Right-drag and the scroll wheel give finer control.
+- Choose **Scan**. In the discovery card or field guide (**G**), select **Look in 3D** to turn a specimen and look for its identifying features. Drag the model or press the turn buttons. **See illustration** restores the painted view.
+- Tap **Today** to see three daily goals. Tap Scrub Bot to plant a seedling or head home. Use **Rest** in the pod to start a new day.
 
-Your progress saves automatically in the browser.
+The game saves automatically in your browser using the original save format. Keep the same site and browser profile to continue an existing game. A downloaded copy has separate local storage. Browser support for saving on local files varies.
 
 ### The loop
 
@@ -75,15 +71,18 @@ npm install
 npm run dev        # http://localhost:5173 (also exposed on your LAN for phone testing)
 npm test           # unit + full-playthrough tests for the game systems
 npm run build      # typecheck + production build into dist/
+npm run standalone # also creates dist/Scrub-Bot-3D.html with scripts, art and fonts embedded
+npm run standalone:smoke # after standalone: offline launch, camera controls, specimens and saves
 npm run smoke      # after build: Playwright drives the game in a phone viewport, screenshots → screenshots/
 npm run audio      # renders every sound offline, checks none is silent or clipping, writes WAV previews
 npm run art:build  # rebuilds production PNGs from retained illustration and vector sources
 npm run art:check  # checks brief coverage, 4× sizes, transparency, fonts, and splash
+npm run art:smoke  # after build: illustrated fallback, Canvas rendering and responsive guide checks
 npm run restoration:smoke # after build: touch vine care, pause/reload, keyboard care, nursery and monitor
 npm run seasons:smoke     # after build: storms, lightning fire, fire line, portrait, dig, burrow scope, sorting, goals, morning card, fire map; phone, small phone and landscape
 ```
 
-Add `?debug` to the URL to expose `window.__game` (and `window.__systems`: fire, progress and night-tick helpers) for poking around in the console.
+The browser checks require Playwright and Chromium. Add `?debug` to inspect `window.__game`, `window.__stage()` and `window.__systems` in the console. The stage is undefined in the illustrated view.
 
 ## Deploy
 
@@ -100,6 +99,7 @@ One-time setup: go to **Settings → Pages → Source** and choose **GitHub Acti
 | `src/data/` | Species facts and stats, the map/zones, the home layouts, the action icons, and the colour palette. This is the content to edit. |
 | `src/systems/` | Pure game logic with no Phaser dependency: state, actions, battery, nursery, habitat, populations, home upgrades, pathfinding, calendar, weather, fire, edge arrivals, levels and goals, night tick, and saving (with migration). `minigames/` holds the rules of each close-up activity. Fully unit-tested. |
 | `src/art/` | Texture assembly, fallback art, feathered habitat surfaces and the delivered-asset catalog. `effects.ts` draws the placeholders for weather, fire, new litter, burrow neighbors, backdrops and pictograms. `src/data/visuals.ts` defines ecological world proportions, tree growth, and vine attachment. |
+| `src/three/` | Three.js renderer and cameras, terrain and weather, animated robot and wildlife, plant models, pod and field guide viewer. |
 | `src/scenes/` | Phaser scenes: `Boot`, `Intro` (the pod drop), `World` (the scrub), and `Home` (the pod interior). Both play scenes extend `PlayScene` (tap-to-go, radial menus, mini-games, and feedback). `world/` holds the weather and fire effects. |
 | `src/entities/` | The robot (path following, antennas, emotes) and critter wander AI. |
 | `src/ui/` | Labelled action tray, HUD, touch/keyboard vine-care encounter, nursery dashboard, guide, morning summary, wildlife monitor, level-up card, and `minigames/` (fire line, portrait, rhizome dig, burrow scope, sorting). |

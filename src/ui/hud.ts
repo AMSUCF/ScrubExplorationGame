@@ -199,7 +199,14 @@ export class Hud {
       this.tasks.hidden = !this.tasksOpen || !goals.length;
       this.tasks.innerHTML = renderIcons(`<h3>Today’s little list</h3><ul>${list}</ul>`);
     });
-    const hint = state.location === 'home' ? '' : state.fires.length ? 'A fire is burning. Tap the flames: contain it, or let it renew old scrub.' : !state.scanned.includes('cogon') ? 'Start small: tap the white-plumed grass, then Scan.' : state.entities.some(e => e.kind === 'invasivePlant' && e.tx === 31 && e.ty === 28 && e.species === 'airpotato') ? 'A little rescue: free the vine-covered oak northeast of home.' : state.stats.planted === 0 ? 'Healthy natives offer seeds. Grow them in the pod’s nursery.' : 'A healthier scrub brings new neighbors. Say hello when they arrive.';
+    const firstGrass = state.entities.some(e => e.kind === 'invasivePlant' && e.species === 'cogon' && e.tx >= 26 && e.tx <= 27 && e.ty >= 28 && e.ty <= 29);
+    const hint = state.location === 'home' ? ''
+      : state.fires.length ? 'Tap the flames to contain the fire or let old scrub renew.'
+      : !state.scanned.includes('cogon') && state.entities.some(e => e.kind === 'invasivePlant' && e.species === 'cogon') ? 'Tap the white-plumed grass and choose Scan.'
+      : firstGrass && state.day === 1 ? 'Pull both clumps of cogon grass to free the rosemary.'
+      : state.entities.some(e => e.kind === 'invasivePlant' && e.tx === 31 && e.ty === 28 && e.species === 'airpotato') ? 'Follow the vine up the oak near home. Try untangling it.'
+      : state.stats.planted === 0 ? 'Gather seeds from native plants and grow them in your pod.'
+      : 'Watch for returning wildlife. Try saying hello!';
     this.set('hint', hint, () => { this.hint.textContent = hint; this.hint.hidden = !hint; });
   }
 

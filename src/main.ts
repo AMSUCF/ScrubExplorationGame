@@ -1,8 +1,11 @@
+import { stage } from './three/stage';
+import '@fontsource/lilita-one/latin-400.css';
 import Phaser from 'phaser';
 import './style.css';
 import './refinement.css';
 import './minigames.css';
 import './seasons.css';
+import './scrub.css';
 import { audio } from './audio';
 import { BootScene } from './scenes/BootScene';
 import { HomeScene } from './scenes/HomeScene';
@@ -29,7 +32,7 @@ function viewport(): { w: number; h: number } {
 
 const { w, h } = viewport();
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: new URLSearchParams(location.search).has('flat') ? Phaser.AUTO : Phaser.CANVAS,
   parent,
   backgroundColor: '#6f8a5c',
   scale: {
@@ -38,6 +41,7 @@ const game = new Phaser.Game({
     height: Math.round(h * dpr),
     zoom: 1 / dpr,
   },
+  fps: { panicMax: 2, deltaHistory: 3 },
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { keyboard: false, mouse: true, touch: true, activePointers: 2 },
   // zoom !== 1 would otherwise switch Phaser into pixel-art mode (nearest sampling, rounded positions),
@@ -74,5 +78,5 @@ document.addEventListener('dblclick', (e) => e.preventDefault());
 
 // `?debug` exposes the game for automated smoke tests and console poking.
 if (new URLSearchParams(location.search).has('debug')) {
-  Object.assign(window, { __game: game, __audio: audio, __systems: { ...fire, ...progress, nightTick } });
+  Object.assign(window, { __stage: () => stage, __game: game, __audio: audio, __systems: { ...fire, ...progress, nightTick } });
 }

@@ -1,3 +1,4 @@
+import type { PlayView } from '../three/play';
 // The player robot: path following, springy antennas, blinking, and wordless emotes.
 import Phaser from 'phaser';
 import { ART_SCALE } from '../art/placeholders';
@@ -200,6 +201,8 @@ export class Robot {
 
 /** Illustrated pictogram (and optional species texture) that drifts up and fades. */
 export function floatIcon(scene: Phaser.Scene, x: number, y: number, text: string, tex?: string): void {
+  const view = (scene as Phaser.Scene & { view?: PlayView }).view;
+  if (view) return view.float(x, y, text, tex);
   const parts: Phaser.GameObjects.GameObject[] = [];
   const match = [...ICON_TEXTURE].find(([token, key]) => text.includes(token) && scene.textures.exists(key));
   const label = scene.add.text(0, 0, match ? text.replace(match[0], '') : text, { fontSize: '15px', fontFamily: 'Nunito, system-ui, sans-serif', color: '#3d3328', stroke: '#fffaf0', strokeThickness: 3 });

@@ -1,3 +1,6 @@
+import { stage } from '../three/stage';
+import { Scrub } from '../three/scrub';
+import { targetKey } from '../three/play';
 import Phaser from 'phaser';
 import { ART_SCALE, groundImage } from '../art/placeholders';
 import { tex } from '../art/effects';
@@ -41,6 +44,7 @@ interface EntityView {
 }
 
 export class WorldScene extends PlayScene {
+  declare protected view?: Scrub;
   private views = new Map<number, EntityView>();
   private stationSprites = new Map<Station, Phaser.GameObjects.Image>();
   private blockers!: Phaser.Physics.Arcade.StaticGroup;
@@ -61,7 +65,8 @@ export class WorldScene extends PlayScene {
     super('World');
   }
 
-  init(data: { state: GameState }): void {
+  init(data: { state: GameState; scrub?: Scrub }): void {
+    this.view = data.scrub;
     this.state = data.state;
     this.state.location = 'outside';
     this.views = new Map();
@@ -76,7 +81,16 @@ export class WorldScene extends PlayScene {
   }
 
   create(): void {
-    groundImage(this);
+    if (stage) {
+      if (!this.view) {
+        this.view = new Scrub(this.state);
+        stage.display(this.view);
+      }
+      this.view.play((key) => {
+        const it = this.interactables().find((obj) => targetKey(obj.target) === key);
+        if (it) this.visit(it);
+      });
+    } else groundImage(this);
     this.physics.world.setBounds(TILE * 0.6, TILE * 0.6, WORLD_W - TILE * 1.2, WORLD_H - TILE * 1.2);
     this.blockers = this.physics.add.staticGroup();
 
@@ -127,7 +141,7 @@ export class WorldScene extends PlayScene {
     audio.music('scrub');
     audio.ambient('day');
     audio.weather(this.state.weather.kind, this.state.weather.windSpeed);
-    if (this.state.day === 1 && this.state.stats.invasivesRemoved === 0) this.showPointer();
+    if (!stage && this.state.day === 1 && this.state.stats.invasivesRemoved === 0) this.showPointer();
     this.saveNow();
   }
 
@@ -279,7 +293,9 @@ export class WorldScene extends PlayScene {
       this.tweens.add({ targets: view.sprite, scale: 0, alpha: 0, duration: 220, onComplete: () => view.sprite.destroy() });
     }
     for (const [st, img] of this.stationSprites) img.setTexture(`art:${this.stationTexture(st)}`).setDisplaySize(...WORLD_SIZE[this.stationTexture(st)]);
-    this.drawHabitat();
+    if (this.view) {
+      if (!initial) this.view.sync();
+    } else this.drawHabitat();
   }
 
   private createView(e: Entity): EntityView {
@@ -364,7 +380,7 @@ export class WorldScene extends PlayScene {
     let best: Entity | null = null;
     let bestD = Infinity;
     for (const e of this.state.entities) {
-      if (e.kind !== 'invasivePlant') continue;
+      if (e.kind !== 'invasivePlant' || e.species !== 'cogon') continue;
       const d = Math.hypot(e.tx - BASE_CENTER.tx, e.ty - BASE_CENTER.ty);
       if (d < bestD) {
         best = e;
@@ -392,6 +408,15 @@ export class WorldScene extends PlayScene {
       parts.push(pic);
     } else {
       parts.push(this.add.image(1, -2, 'ui_heart').setDisplaySize(16, 16));
+    }
+    if (this.view && view.critter) {
+      const id = String(view.critter.entity.id);
+      const anchor = this.view.targets.get(id)?.root;
+      const icon = needs.length ? needs[turn % needs.length].icon : 'ui_heart';
+      if (anchor) {
+        this.view.label('need' + id, anchor, 1.25, `<img src="${services.icon(icon)}" alt=""/>`);
+        this.time.delayedCall(2600, () => this.view?.unlabel('need' + id));
+      }
     }
     const c = this.add.container(view.sprite.x + 10, view.sprite.y - 26, parts).setDepth(260000).setScale(0);
     view.bubble = c;
@@ -487,6 +512,7 @@ export class WorldScene extends PlayScene {
     const before = this.state.entities.length;
     const step = fireTick(this.state, this.fireRng);
     this.fireFx.sync(step.ignited);
+    this.view?.syncFire();
     // Rebuilding plant views is costly, so only do it when flames reached a plant or removed something.
     const touched = step.ignited.some((t) => this.state.entities.some((e) => e.kind === 'nativePlant' && e.tx === t.tx && e.ty === t.ty));
     if (touched || this.state.entities.length !== before) this.syncEntities();
@@ -512,6 +538,7 @@ export class WorldScene extends PlayScene {
     const bolt = this.add.image(p.x, p.y + 12, tex(this, 'lightning')).setOrigin(0.5, 1).setDisplaySize(40, 150).setDepth(199995);
     this.tweens.add({ targets: bolt, alpha: 0, duration: 380, delay: 90, onComplete: () => bolt.destroy() });
     this.weatherFx.flash();
+    this.view?.bolt();
     audio.sfx('thunder', { delay: Math.min(2.5, d / 700), vol: Phaser.Math.Clamp(1.1 - d / 1600, 0.35, 1), pan: Phaser.Math.Clamp((p.x - this.robot.x) / 600, -0.8, 0.8) });
     if (!strike.ignited) return;
     this.fireFx.sync([{ tx: strike.tx, ty: strike.ty }]);
@@ -533,6 +560,21 @@ export class WorldScene extends PlayScene {
   /** A little flame at the screen edge points toward an off-screen fire. */
   private pointToFire(): void {
     const near = this.fireFx.nearest(this.robot.x, this.robot.y);
+    if (this.view) {
+      const key = 'fire-pointer';
+      const hud = this.view;
+      const p = near && hud.project(near.x / TILE, 1, near.y / TILE);
+      const off = p && (p.depth > 1 || p.x < 0 || p.x > innerWidth || p.y < 0 || p.y > innerHeight);
+      if (!off) hud.unlabel(key);
+      else if (near) {
+        const distance = (item: Interactable) => Math.hypot(item.x - near.x, item.y - near.y);
+        const target = this.interactables().filter(i => i.target.type === 'fire').sort((a, b) => distance(a) - distance(b))[0];
+        const root = target && hud.targets.get(targetKey(target.target))?.root;
+        if (root && hud.labels.get(key)?.anchor !== root) hud.label(key, root, 1, '🔥', true, () => this.visit(target));
+      }
+      audio.fire(near ? Phaser.Math.Clamp(1 - near.d / 650, 0.08, 1) * Math.min(1, this.fireFx.count / 6) : 0);
+      return;
+    }
     const view = this.cameras.main.worldView;
     if (!near || view.contains(near.x, near.y)) {
       this.fireArrow.setVisible(false);
@@ -566,6 +608,10 @@ export class WorldScene extends PlayScene {
 
   update(_time: number, delta: number): void {
     this.updatePlay(delta);
+    if (this.view) {
+      this.view.setFrost(frostToday(this, this.state, batteryFraction(this.state)));
+      if (!isOverlayOpen()) stage?.render(delta);
+    }
     this.weatherFx.update(delta, Phaser.Math.Clamp((0.5 - batteryFraction(this.state)) / 0.5, 0, 1));
     this.frostFx?.update(batteryFraction(this.state), this.frosted());
     if (isOverlayOpen()) return;
