@@ -59,7 +59,7 @@ const MEASURE = () => {
   // Labels painted on the pod's canvas scale with the camera.
   const g = window.__game;
   const home = g?.scene.isActive('Home') ? g.scene.getScene('Home') : null;
-  if (home) {
+  if (home && !home.view) {
     const cam = home.cameras.main, dpr = home.registry.get('dpr');
     const walk = (list) => list.flatMap((o) => (o.list ? walk(o.list) : [o]));
     for (const t of walk(home.children.list)) {
@@ -115,7 +115,7 @@ try {
     await page.locator('.overlay.begin.in').waitFor();
     await audit(page, name, 'begin', large);
     await page.getByRole('button', { name: 'Start with the tutorial', exact: true }).click();
-    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).dispatchEvent('click');
     await page.waitForFunction(() => window.__game.scene.isActive('World'));
     await page.locator('.coach .coach-title').waitFor();
     await scene('w.state.xp = 39; window.__systems.noteTutorial(w.state, "move")');

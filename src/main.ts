@@ -1,9 +1,13 @@
+import { artUrl } from './art/url';
+import { stage } from './three/stage';
+import '@fontsource/lilita-one/latin-400.css';
 import Phaser from 'phaser';
 import './style.css';
 import './refinement.css';
 import './minigames.css';
 import './seasons.css';
 import './tutorial.css';
+import './scrub.css';
 import { audio } from './audio';
 import { BootScene } from './scenes/BootScene';
 import { HomeScene } from './scenes/HomeScene';
@@ -25,6 +29,9 @@ import * as tutorial from './systems/tutorial';
 const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
 const dpr = Math.min(window.devicePixelRatio || 1, memory < 4 ? 2 : 3);
 const parent = document.getElementById('game')!;
+// CSS resolves relative URLs against the stylesheet in assets/, one level below the game.
+const tappingHand = new URL(artUrl('ui_pointer.png'), document.baseURI);
+document.documentElement.style.setProperty('--tapping-hand', `url("${tappingHand.href}")`);
 
 function viewport(): { w: number; h: number } {
   return { w: parent.clientWidth || window.innerWidth, h: parent.clientHeight || window.innerHeight };
@@ -32,7 +39,7 @@ function viewport(): { w: number; h: number } {
 
 const { w, h } = viewport();
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: new URLSearchParams(location.search).has('flat') ? Phaser.AUTO : Phaser.CANVAS,
   parent,
   backgroundColor: '#6f8a5c',
   scale: {
@@ -41,6 +48,7 @@ const game = new Phaser.Game({
     height: Math.round(h * dpr),
     zoom: 1 / dpr,
   },
+  fps: { panicMax: 2, deltaHistory: 3 },
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { keyboard: false, mouse: true, touch: true, activePointers: 2 },
   // zoom !== 1 would otherwise switch Phaser into pixel-art mode (nearest sampling, rounded positions),
@@ -79,5 +87,5 @@ document.addEventListener('dblclick', (e) => e.preventDefault());
 
 // `?debug` exposes the game for automated smoke tests and console poking (fire, progress and tutorial helpers too).
 if (new URLSearchParams(location.search).has('debug')) {
-  Object.assign(window, { __game: game, __audio: audio, __systems: { ...fire, ...progress, ...tutorial, nightTick } });
+  Object.assign(window, { __stage: () => stage, __game: game, __audio: audio, __systems: { ...fire, ...progress, ...tutorial, nightTick } });
 }

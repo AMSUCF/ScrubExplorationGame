@@ -1,3 +1,5 @@
+import { artUrl } from '../art/url';
+import { fieldLens } from '../three/fieldLens';
 // Modal cards. Everything is pictures and numbers except the field guide, which is the robot's
 // reference book and keeps its written facts.
 import { ICON } from '../data/icons';
@@ -64,7 +66,7 @@ function escape(s: string): string {
 }
 
 function focusFirst(root: HTMLElement) {
-  root.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+  root.querySelector<HTMLButtonElement>('button:not([hidden]):not([disabled])')?.focus({ preventScroll: true });
 }
 
 function onEscape(root: HTMLElement, close: () => void) {
@@ -126,29 +128,46 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
   return new Promise((resolve) => {
     const { root, close } = overlay(
       'title',
-      `<img class="title-landscape" src="${import.meta.env.BASE_URL}art/splash.webp" alt="A gentle little robot plants a seedling beside a gopher tortoise, with a scrub-jay and a cozy pod cottage in the Florida scrub." />
-       <div class="title-wash" aria-hidden="true"></div>
-       <header class="title-header"><span class="title-brand">${ICON.plant}<span>A Florida scrub story</span></span>
-         <div class="title-controls"><button class="icon-btn title-sound" data-act="sound" aria-label="Sound" aria-pressed="${audio.musicOn || audio.sfxOn}">${audio.musicOn || audio.sfxOn ? ICON.sound : ICON.mute}</button></div>
-       </header>
+      `<img class="title-landscape" src="${artUrl('splash.webp')}" alt="" />
+       <div class="title-wash"></div>
+       <div class="title-controls">
+         <button class="icon-btn title-sound" data-act="sound" aria-label="Sound" aria-pressed="${audio.musicOn || audio.sfxOn}">${audio.musicOn || audio.sfxOn ? ICON.sound : ICON.mute}</button>
+         <button class="icon-btn" data-act="help" aria-label="How to play">?</button>
+       </div>
        <main class="title-copy">
-         <p class="title-kicker">Small acts. Wild wonders.</p>
-         <h1>Scrub<span>Bot<span class="title-leaf" aria-hidden="true">${ICON.plant}</span></span></h1>
-         <p class="title-description">A little kindness.<br> A place to grow.</p>
+         <h1 aria-label="Scrub Bot"><span data-word="Scrub">Scrub</span><span data-word="Bot">Bot</span>
+           <svg aria-hidden="true" class="sprout" viewBox="0 0 110 90" fill="#8cce47" stroke="#143f37" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M49 80Q58 48 68 39M54 63Q45 46 35 43" fill="none"/>
+            <path d="M56 53Q50 7 104 7Q103 53 56 53Z"/><path d="M48 53Q44 22 6 23Q11 56 48 53Z" fill="#bee94e"/>
+            <path d="M56 53L79 31M48 53L30 40" stroke-width="4"/>
+           </svg>
+         </h1>
+         <p class="title-description">A Florida scrub adventure</p>
          <div class="title-actions">
-           <button class="primary title-start" data-act="${hasSave ? 'continue' : 'new'}" aria-label="${hasSave ? 'Continue' : 'Start'}">${ICON.play}<span>${hasSave ? 'Keep growing' : 'Let’s grow'}</span><svg class="title-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5M6 5H19V18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
-           ${hasSave ? `<button class="title-new" data-act="new" aria-label="New game">${ICON.sparkle}<span>A fresh beginning</span></button>` : ''}
-           <p class="title-save" aria-live="polite">${ICON.done} Your little world saves as you go</p>
+           <button class="primary title-start" data-act="${hasSave ? 'continue' : 'new'}" aria-label="${hasSave ? 'Continue' : 'Start'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4Q5 1 8 2L21 10Q24 12 21 14L8 22Q5 23 5 20Z"/></svg>${hasSave ? 'Continue' : 'Play'}</button>
+           ${hasSave ? '<button class="title-new" data-act="new" aria-live="polite">New game</button>' : ''}
          </div>
-       </main>
-       <footer class="title-footer"><span>Take your time. Nature does.</span><span class="title-habitat">${ICON.day} Made for curious hearts</span></footer>
-       <div class="title-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>`,
+       </main>`,
     );
     let choosing = false;
     root.addEventListener('click', async (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
       const act = btn?.dataset.act;
       if (choosing) return;
+      if (act === 'help') {
+        const help = overlay('instructions', `<h2>How to play</h2>
+          <p>Help Scrub Bot restore a patch of Florida scrub so native animals can return.</p>
+          <p><b>Explore.</b> Tap the sand to drive, or use the arrow keys. Tap a plant or animal to visit it. Choose Scan to learn about it.</p>
+          <p><b>Restore.</b> Pull invasive grass, pick up litter and free native plants. Collect their seeds and grow them in the nursery.</p>
+          <p><b>Recharge.</b> Tap Scrub Bot to go home. Sleep in the pod to start a new day. Your progress saves in this browser.</p>
+          ${document.documentElement.classList.contains('in-3d') ? '<p><b>Look around.</b> Use the camera arrows to turn and the magnifier to change your view. On a keyboard, use Q, R and V.</p>' : ''}
+          <button class="primary" data-close>Got it</button>`);
+        const done = () => { help.close(); btn?.focus(); };
+        help.root.querySelector('[data-close]')!.addEventListener('click',done);
+        onEscape(help.root, done);
+        focusFirst(help.root);
+        return;
+      }
       if (act === 'sound') {
         audio.unlock();
         audio.toggleAll();
@@ -158,10 +177,10 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
         return;
       }
       if (act === 'new' && hasSave && !armable(btn!)) {
-        root.querySelector('.title-save')!.textContent = 'Start fresh? Tap once more to begin again.';
+        btn!.textContent = 'Tap again to reset';
         setTimeout(() => {
           if (!root.isConnected) return;
-          root.querySelector('.title-save')!.innerHTML = renderIcons(`${ICON.done} Your little world saves as you go`);
+          btn!.textContent = 'New game';
         }, 2500);
         return;
       }
@@ -174,6 +193,7 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
         choosing = false;
         if (tutorial === null) {
           btn?.classList.remove('armed');
+          if (btn && hasSave) btn.textContent = 'New game';
           btn?.focus({ preventScroll: true });
           return;
         }
@@ -181,7 +201,13 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
         resolve({ start: 'new', tutorial });
       }
     });
-    root.querySelector<HTMLButtonElement>('.title-start')?.focus({ preventScroll: true });
+    root.tabIndex = -1;
+    root.focus({ preventScroll: true });
+    root.addEventListener('keydown', (e) => {
+      if (e.target !== root || e.repeat || (e.code !== 'Enter' && e.code !== 'Space')) return;
+      e.preventDefault();
+      root.querySelector<HTMLButtonElement>('.title-start')!.click();
+    });
   });
 }
 
@@ -201,7 +227,9 @@ export function showDiscovery(id: SpeciesId): Promise<void> {
        <p class="helped">${escape(g.helped)}</p>
        <button class="primary big-icon" data-close aria-label="Close">✔</button>`,
     );
+    const release = fieldLens(root, g);
     const done = () => {
+      release();
       close();
       resolve();
     };
@@ -236,12 +264,16 @@ export function showFieldGuide(state: GameState, openId?: SpeciesId): Promise<vo
     );
     const detail = root.querySelector<HTMLElement>('.detail')!;
     const body = root.querySelector<HTMLElement>('.guide-body')!;
+    let release: (() => void) | undefined;
     const openDetail = (id: SpeciesId) => {
+      release?.();
       detail.innerHTML = renderIcons(renderDetail(GUIDE_BY_ID[id], state));
+      if (state.scanned.includes(id)) release = fieldLens(detail, GUIDE_BY_ID[id]);
       detail.hidden = false;
       body.hidden = true;
     };
     const done = () => {
+      release?.();
       close();
       resolve();
     };
@@ -249,6 +281,7 @@ export function showFieldGuide(state: GameState, openId?: SpeciesId): Promise<vo
       const target = e.target as HTMLElement;
       if (target.closest('[data-close]')) return done();
       if (target.closest('[data-back]')) {
+        release?.(); release = undefined;
         detail.hidden = true;
         body.hidden = false;
         return;

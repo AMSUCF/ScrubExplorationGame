@@ -2,11 +2,13 @@
   "name": "scrub-bot",
   "private": true,
   "version": "0.1.0",
-  "description": "A cozy top-down game about a little robot restoring an abandoned Florida scrub.",
+  "description": "Explore and restore Florida scrub with a little robot in a 3D nature game.",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "standalone": "npm run build && node scripts/standalone.mjs",
+    "standalone:smoke": "node scripts/standalone-smoke.mjs",
     "preview": "vite preview --host",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -21,9 +23,12 @@
     "readability:smoke": "node scripts/readability-smoke.mjs"
   },
   "dependencies": {
-    "phaser": "3.90.0"
+    "@fontsource/lilita-one": "5.3.1",
+    "phaser": "3.90.0",
+    "three": "0.180.0"
   },
   "devDependencies": {
+    "@types/three": "0.180.0",
     "sharp": "0.34.5",
     "typescript": "5.9.3",
     "vite": "6.4.5",

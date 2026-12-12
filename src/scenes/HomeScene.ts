@@ -1,3 +1,5 @@
+import { Room } from '../three/room';
+import { stage } from '../three/stage';
 // Inside the pod: the robot's cozy home. Hydroponic seedlings, vases of sprigs, a corkboard of
 // photos and postcards, the wildlife monitor, the workbench for upgrades, and the charging cradle.
 import Phaser from 'phaser';
@@ -65,7 +67,7 @@ export class HomeScene extends PlayScene {
   create(): void {
     this.level = this.state.homeLevel;
     const { w, h } = this.size;
-    this.add.image(0, 0, generateRoomTexture(this, this.level)).setOrigin(0).setScale(S).setDepth(-10);
+    if (!stage) this.add.image(0, 0, generateRoomTexture(this, this.level)).setOrigin(0).setScale(S).setDepth(-10);
     this.physics.world.setBounds(10, WALL_ROWS * T - 4, w * T - 20, (h - WALL_ROWS) * T - 6);
     this.blockers = this.physics.add.staticGroup();
     this.furniture = this.add.container(0, 0);
@@ -173,6 +175,14 @@ export class HomeScene extends PlayScene {
   }
 
   private buildFurniture(): void {
+    if (stage) {
+      this.view = new Room(this.state, key => {
+        const item = this.interactables().find(it => it.target.type === 'home' && it.target.item.kind === key);
+        if (item) this.visit(item);
+      });
+      this.view.robot = this.robot;
+      stage.display(this.view);
+    }
     this.tweens.killTweensOf(this.furniture.getAll());
     this.furniture.removeAll(true);
     this.labels = [];
@@ -357,5 +367,6 @@ export class HomeScene extends PlayScene {
 
   update(_time: number, delta: number): void {
     this.updatePlay(delta);
+    if (this.view && !isOverlayOpen()) stage?.render(delta);
   }
 }

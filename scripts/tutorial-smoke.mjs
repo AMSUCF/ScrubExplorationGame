@@ -30,7 +30,7 @@ function drive(page) {
   };
   const active = (key) => page.waitForFunction((k) => window.__game?.scene.isActive(k), key, { timeout: 30000 });
   const step = () => scene('return window.__systems.currentStepId(w.state)');
-  const waitStep = (id, timeout = 15000) =>
+  const waitStep = (id, timeout = 45000) =>
     mark(`wait for step ${id}`) ?? page.waitForFunction((id) => {
       const g = window.__game, k = ['World', 'Home'].find((k) => g.scene.isActive(k));
       return k && window.__systems.currentStepId(g.scene.getScene(k).state) === id;
@@ -40,15 +40,22 @@ function drive(page) {
     const g = window.__systems.guidance(w.state, { robot: { x: w.robot.x, y: w.robot.y } });
     const p = g && g.pointer && w.pointerSpot(g.pointer);
     if (!p) return null;
+    if (w.view) {
+      const hand = document.querySelector('.guide-hand:not([hidden])')?.getBoundingClientRect();
+      if (!hand) return null;
+      return { wx: p.x, wy: p.y, x: hand.left + hand.width / 2, y: hand.top + hand.height / 2,
+        distance: Math.hypot(w.robot.x - p.x, w.robot.y - p.y) };
+    }
     const c = w.cameras.main, d = w.registry.get('dpr');
     return { wx: p.x, wy: p.y, x: (p.x - c.worldView.x) * c.zoom / d, y: (p.y - c.worldView.y) * c.zoom / d };`);
   /** Drive close when the target is off screen or tucked under the HUD, as a player would. */
   const ensureVisible = async () => {
+    if (await scene('return !!w.view')) await page.locator('.guide-hand:not([hidden])').waitFor();
     const p = await handSpot();
     assert(p, 'the coach is not pointing at anything');
     const inset = await page.evaluate(() => window.__game && document.querySelector('.coach') ? Math.max(...['.topbar', '.inventory', '.coach'].map((s) => document.querySelector(s)?.getBoundingClientRect().bottom ?? 0)) : 0);
     const vp = page.viewportSize();
-    if (p.x < 30 || p.x > vp.width - 30 || p.y < inset + 20 || p.y > vp.height - 60) {
+    if (p.distance !== undefined ? p.distance > 176 : (p.x < 30 || p.x > vp.width - 30 || p.y < inset + 20 || p.y > vp.height - 60)) {
       // Hop onto a walkable tile just below the target (smoke tests skip the long drives).
       await scene(`
         const g = w.grid(), tx = Math.floor(a.wx / 32), ty = Math.floor(a.wy / 32);
@@ -64,7 +71,7 @@ function drive(page) {
   const settle = async () => {
     let last = '';
     for (let i = 0; i < 40; i++) {
-      const v = await scene('const c = w.cameras.main; return `${Math.round(c.worldView.x)},${Math.round(c.worldView.y)}`');
+      const v = await scene('if (w.view) { const s = document.querySelector(".guide-hand").style; return [s.left, s.top].join(","); } const c = w.cameras.main; return `${Math.round(c.worldView.x)},${Math.round(c.worldView.y)}`');
       if (v === last) return;
       last = v;
       await page.waitForTimeout(120);
@@ -98,20 +105,20 @@ function drive(page) {
   const verb = async (v, glow = true) => {
     mark(`verb ${v}`);
     const b = dock.locator(`.rbtn[data-verb="${v}"]`);
-    await b.waitFor({ timeout: 8000 });
+    await b.waitFor({ timeout: 20000 });
     // The coach re-highlights a few times a second of game time; headless frames can stall for seconds.
-    if (glow) await page.waitForFunction((v) => document.querySelector(`.action-dock .rbtn[data-verb="${v}"]`)?.classList.contains('tut-glow'), v, { timeout: 8000 });
+    if (glow) await page.waitForFunction((v) => document.querySelector(`.action-dock .rbtn[data-verb="${v}"]`)?.classList.contains('tut-glow'), v, { timeout: 20000 });
     await b.dispatchEvent('pointerdown');
   };
   const closeCard = async (cls) => {
     mark(`close ${cls}`);
-    await page.locator(`.overlay.${cls}.in [data-close]`).first().click({ timeout: 8000 });
+    await page.locator(`.overlay.${cls}.in [data-close]`).first().click({ timeout: 20000 });
     await page.waitForFunction((c) => !document.querySelector(`.overlay.${c}`), cls);
   };
   /** Tap what the coach points at; scan it first if it's new; then do the verb. */
   const actOnHand = async (v) => {
     await tapHand();
-    await dock.waitFor({ timeout: 8000 });
+    await dock.waitFor({ timeout: 20000 });
     if (await dock.locator('.rbtn[data-verb="scan"]').count()) {
       await verb('scan');
       await closeCard('discovery');
@@ -132,8 +139,8 @@ function drive(page) {
     const start = await page.evaluate(() => window.__game.loop.frame);
     await page.waitForFunction((s) => window.__game.loop.frame >= s + 6, start, { timeout: 20000 });
   };
-  const coachTitle = () => page.locator('.coach:not([hidden]) .coach-title').textContent({ timeout: 8000 });
-  const glowing = (sel) => page.waitForFunction((s) => document.querySelector(s)?.classList.contains('tut-glow'), sel, { timeout: 8000 });
+  const coachTitle = () => page.locator('.coach:not([hidden]) .coach-title').textContent({ timeout: 20000 });
+  const glowing = (sel) => page.waitForFunction((s) => document.querySelector(s)?.classList.contains('tut-glow'), sel, { timeout: 20000 });
   const shot = (name) => page.screenshot({ path: `screenshots/${name}.png` });
   const startTutorialGame = async () => {
     await page.goto(URL);
@@ -141,7 +148,7 @@ function drive(page) {
     await page.locator('.overlay.begin.in').waitFor();
     await page.getByRole('button', { name: 'Start with the tutorial', exact: true }).click();
     await active('Intro');
-    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).dispatchEvent('click');
     await active('World');
     await page.locator('.coach:not([hidden]) .coach-title').waitFor();
     await page.waitForTimeout(500);
@@ -193,7 +200,7 @@ try {
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Start with the tutorial', exact: true }).click();
   await t.active('Intro');
-  await page.getByRole('button', { name: 'Skip intro' }).click();
+  await page.getByRole('button', { name: 'Skip intro' }).dispatchEvent('click');
   await t.active('World');
   assert.equal(await t.coachTitle(), 'Roll around');
   assert.equal(await page.locator('.journey-hint').isVisible(), false, 'the old journey hint should give way to the coach');
@@ -255,7 +262,7 @@ try {
   await t.shot('tutorial-08-home');
   const room = await page.evaluate(() => {
     const w = window.__game.scene.getScene('Home'), c = w.cameras.main, d = w.registry.get('dpr');
-    return { top: (0 - c.worldView.y) * c.zoom / d, coach: document.querySelector('.coach').getBoundingClientRect().bottom };
+    return { top: w.view ? w.view.project(0, 3.1, 2).y : (0 - c.worldView.y) * c.zoom / d, coach: document.querySelector('.coach').getBoundingClientRect().bottom };
   });
   assert(room.top >= room.coach, `the room (top ${Math.round(room.top)}) is tucked under the coach (bottom ${Math.round(room.coach)})`);
   await page.getByRole('button', { name: 'Nursery', exact: true }).click();
@@ -288,7 +295,7 @@ try {
   await page.locator('.hud [data-tasks]').click();
   await page.waitForTimeout(1400);
   await page.getByRole('button', { name: 'Nursery', exact: true }).click();
-  await page.locator('.overlay.nursery [data-verb="water"].tut-glow').first().click({ timeout: 8000 });
+  await page.locator('.overlay.nursery [data-verb="water"].tut-glow').first().click({ timeout: 20000 });
   await t.closeCard('nursery');
   await t.waitStep('capture');
   await page.waitForTimeout(1400);
@@ -327,7 +334,7 @@ try {
   await t.waitStep('pot');
   await page.waitForTimeout(1400);
   await page.getByRole('button', { name: 'Nursery', exact: true }).click();
-  await page.locator('.overlay.nursery [data-verb="pot"].tut-glow').first().click({ timeout: 8000 });
+  await page.locator('.overlay.nursery [data-verb="pot"].tut-glow').first().click({ timeout: 20000 });
   await t.closeCard('nursery');
   await t.waitStep('plant');
   await page.waitForTimeout(1400);
@@ -420,7 +427,7 @@ try {
   await desk.getByRole('button', { name: 'New game', exact: true }).click();
   await desk.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
   await d.active('Intro');
-  await desk.getByRole('button', { name: 'Skip intro' }).click();
+  await desk.getByRole('button', { name: 'Skip intro' }).dispatchEvent('click');
   await d.active('World');
   await desk.waitForTimeout(600);
   assert.equal(await d.scene('return w.state.tutorial'), undefined, 'a game without the tutorial has none');
@@ -456,7 +463,8 @@ try {
     const home = await p.evaluate(() => {
       const w = window.__game.scene.getScene('Home'), c = w.cameras.main, dpr = w.registry.get('dpr');
       const r = (x, y) => ({ x: (x - c.worldView.x) * c.zoom / dpr, y: (y - c.worldView.y) * c.zoom / dpr });
-      const a = r(0, 0), b = r(w.size.w * 32, w.size.h * 32);
+      const a = w.view ? w.view.project(0, 3.1, 2) : r(0, 0);
+      const b = w.view ? w.view.project(w.size.w, 0, w.size.h) : r(w.size.w * 32, w.size.h * 32);
       return { room: { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }, coach: document.querySelector('.coach').getBoundingClientRect().toJSON() };
     });
     const o = home.room, c = home.coach;

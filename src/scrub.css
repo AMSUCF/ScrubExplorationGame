@@ -1,0 +1,701 @@
+#game .three-view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#game .three-view[hidden] {
+  display: none;
+}
+.overlay.title,
+.overlay.title .card {
+  background: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
+  overflow: hidden;
+}
+.title .card {
+  position: relative;
+  --pine: #113f36;
+}
+.title-landscape,
+.title-wash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 67% center;
+}
+.in-3d .title-landscape {
+  display: none;
+}
+.title-wash {
+  background: linear-gradient(90deg, #15362429, transparent 50%);
+  pointer-events: none;
+}
+.title-controls {
+  position: absolute;
+  top: max(3.4vh, var(--safe-t));
+  right: max(2.5vw, var(--safe-r));
+  display: flex;
+  gap: 12px;
+  z-index: 3;
+}
+.title .icon-btn {
+  background: #fff8de;
+  border: 3px solid var(--pine);
+  border-radius: 50%;
+  width: clamp(44px, 4.2vw, 59px);
+  height: auto;
+  aspect-ratio: 1;
+  box-shadow:
+    0 4px var(--pine),
+    inset 0 -4px #e7d9a9;
+  color: var(--pine);
+  font:
+    400 clamp(26px, 2.65vw, 39px) / 1 'Lilita One',
+    sans-serif;
+  padding: 0;
+}
+.title .icon-btn img {
+  width: 72%;
+  height: 72%;
+  filter: brightness(0.55) saturate(1.8);
+}
+.title-copy {
+  position: absolute;
+  top: 49%;
+  left: 23%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  width: max-content;
+  font-size: min(13.4vw, 21vh, 220px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.title h1 {
+  font:
+    400 1em/0.79 'Lilita One',
+    sans-serif;
+  letter-spacing: -0.033em;
+  margin: 0;
+  position: relative;
+  color: var(--pine);
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 0.041em 0 #0d342b) drop-shadow(0 0.045em 0.032em #24311655);
+}
+.title h1 span {
+  display: block;
+  position: relative;
+  -webkit-text-stroke: 0.123em var(--pine);
+}
+.title h1 span:last-of-type {
+  font-size: 1.065em;
+  margin-top: -0.018em;
+}
+.title h1 span:after {
+  content: attr(data-word);
+  position: absolute;
+  inset: 0;
+  color: #fff9db;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0.034em #d9c989;
+}
+.title h1 span:last-of-type:after {
+  color: #ffc944;
+  text-shadow: 0 0.037em #ea7724;
+}
+.sprout {
+  position: absolute;
+  top: -0.33em;
+  right: -0.135em;
+  width: 0.6em;
+  transform: rotate(10deg);
+}
+.title .title-description {
+  font:
+    1000 max(13px, 0.146em)/1.25 Nunito,
+    sans-serif;
+  letter-spacing: 0.004em;
+  color: #fffce7;
+  margin: 1.38em 0 1.36em;
+  text-shadow:
+    0 0.085em 0.05em #153f2c,
+    0 1px 7px #123b17;
+  -webkit-text-stroke: 0.21em #133f32;
+  paint-order: stroke fill;
+}
+.title-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.102em;
+  position: relative;
+}
+.title button.title-start.primary {
+  font:
+    400 max(26px, 0.238em) / 1.16 'Lilita One',
+    sans-serif;
+  letter-spacing: 0.008em;
+  color: var(--pine);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  margin: 0;
+  padding: 0.364em 0.79em 0.406em;
+  min-width: 6em;
+  min-height: 0;
+  border: 0.092em solid var(--pine);
+  border-radius: 3em;
+  box-shadow:
+    inset 0 0.09em #fff8aa,
+    inset 0 -0.143em #f19127,
+    0 0.12em #123c2c,
+    0 0.24em 0.3em #48280542;
+  background: linear-gradient(#ffea70, #ffba27);
+  transition: translate 0.18s;
+}
+.title-start svg {
+  width: 0.77em;
+  height: 0.77em;
+}
+.title button:hover {
+  translate: 0 -2px;
+  filter: brightness(1.05);
+}
+.title button.title-new:not(.icon-btn) {
+  background: #fff7db;
+  color: var(--pine);
+  font-size: max(16px, 0.105em);
+  min-height: 34px;
+  padding: 0.26em 1em;
+  border-radius: 2em;
+  border: 2px solid var(--pine);
+  box-shadow: 0 2px var(--pine);
+}
+
+.instructions .card {
+  max-width: 420px;
+}
+.instructions p {
+  text-align: left;
+  font-size: 15px;
+}
+@media (max-aspect-ratio: 94/100) {
+  .title-copy {
+    font-size: min(24vw, 12.3dvh);
+    left: 50%;
+    top: 0;
+    transform: none;
+    translate: -50% 0;
+    height: 100%;
+    padding: 10dvh 0 max(6dvh, var(--safe-b));
+  }
+  .title-controls {
+    right: 14px;
+    top: max(12px, var(--safe-t));
+    gap: 7px;
+  }
+  .title .icon-btn {
+    width: 40px;
+    border-width: 2px;
+  }
+  .title .title-description {
+    font-size: max(13px, 0.177em);
+    margin-top: 1.16em;
+  }
+  .title-actions {
+    margin-top: auto;
+    gap: 12px;
+  }
+  .title button.title-start.primary {
+    font-size: clamp(25px, 4dvh, 38px);
+  }
+  .title-wash {
+    background: linear-gradient(0deg, #183f2455, transparent 33%);
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .title-copy {
+    font-size: min(12vw, 20dvh);
+  }
+  .title button.title-start.primary {
+    font-size: clamp(20px, 5vh, 29px);
+  }
+  .title .title-description {
+    font-size: max(13px, 0.157em);
+  }
+  .title .icon-btn {
+    width: 40px;
+    border-width: 2px;
+  }
+  .title-actions {
+    gap: 9px;
+  }
+}
+
+.world-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.world-labels[hidden],
+.scene-label[hidden] {
+  display: none;
+}
+.scene-label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 5px 10px;
+  background: #fffae5;
+  box-shadow: 0 3px 0 #14372c60;
+  border-radius: 18px;
+  color: #224731;
+  white-space: nowrap;
+  font-weight: 1000;
+  font-size: max(13px, calc(12px * var(--ui-zoom)));
+}
+.scene-label img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+.scene-label.gain {
+  animation: rise 1.12s cubic-bezier(0.3, 0.7, 0.24, 1) both;
+}
+@keyframes rise {
+  to {
+    translate: 0 -64px;
+    opacity: 0;
+  }
+}
+button.scene-label:not(.room-label) {
+  pointer-events: auto;
+  background: #ffdf47;
+  border: 3px solid #254b30;
+  color: #224330;
+  width: 44px;
+  height: 44px;
+  border-radius: 100%;
+  padding: 0;
+  font: 30px 'Lilita One';
+  box-shadow:
+    0 3px #27452e,
+    inset 0 -4px #f6ab2e;
+}
+button.scene-label:not(.room-label):after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+  border-width: 10px 10px 0;
+  border-style: solid;
+  border-color: #ffda32 transparent transparent;
+  filter: drop-shadow(0 3px #214628);
+  animation: bounce 1.5s infinite ease-in-out;
+}
+@keyframes bounce {
+  50% {
+    translate: 0 -6px;
+  }
+}
+.camera-controls {
+  display: flex;
+  position: absolute;
+  bottom: max(18px, var(--safe-b));
+  right: max(18px, var(--safe-r));
+  pointer-events: auto;
+  gap: 6px;
+}
+.camera-controls button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  padding: 9px;
+  color: #23584a;
+  background: #fff7dc;
+  border: 2px solid #214737;
+  box-shadow: 0 3px #204735;
+}
+.camera-controls button:hover {
+  background: #ffda63;
+}
+.camera-controls button:last-child svg {
+  transform: scaleX(-1);
+}
+.camera-controls button svg {
+  width: 100%;
+  height: 100%;
+}
+#ui:has(.action-dock:not([hidden])) .camera-controls,
+#ui:has(.action-dock:not([hidden])) .pin-objective {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-labels *,
+  .world-labels *::after {
+    animation: none !important;
+  }
+}
+
+/* The bottom prompt leaves plants and their markers unobstructed. */
+.hud {
+  color: #24483a;
+}
+.hud .journey-hint {
+  top: auto;
+  bottom: max(18px, var(--safe-b));
+  left: max(18px, var(--safe-l));
+  max-width: min(460px, calc(100% - 202px));
+  font-size: 15px;
+  font-weight: 850;
+  line-height: 1.32;
+  padding: 13px 18px;
+  border-radius: 18px;
+  color: #fffbe2;
+  background: #153e32ed;
+  box-shadow: 0 3px 0 #09291ec9;
+  border: 1px solid #ffffff51;
+}
+.hud:has(.world-message:not([hidden])) .journey-hint {
+  display: none;
+}
+.hud .topbar {
+  align-items: flex-start;
+}
+.hud .panel,
+.hud .buttons .icon-btn,
+.hud .chip,
+.action-panel {
+  background: #fff9e6f7;
+  border: 2px solid #294e38;
+  box-shadow: 0 3px #274731ca;
+}
+.hud .chip.alert {
+  background: #ffd38e;
+}
+.hud .chip {
+  font-size: 13px;
+  min-height: 34px;
+  padding: 4px 9px;
+}
+.hud .chip.today {
+  background: #ffe291;
+}
+.hud .zone {
+  flex: none;
+  gap: 8px;
+  padding: 7px 15px 7px 9px;
+  min-width: 146px;
+  align-items: center;
+}
+.zone .zone-caption {
+  flex: 1;
+  min-width: max-content;
+}
+.zone .zone-name {
+  font-size: 16px;
+  font-weight: 1000;
+}
+.zone .zone-health {
+  font-size: 13px;
+  color: #667b4a;
+}
+.zone .zone-icon {
+  width: 40px;
+  height: 40px;
+}
+.hud .buttons .icon-btn {
+  width: 56px;
+  height: 60px;
+  color: #254b3b;
+}
+.hud .buttons .icon-btn > .pictogram,
+.chip .pictogram,
+.level .pictogram {
+  filter: saturate(1.55) brightness(0.85);
+}
+.hud .buttons small {
+  font-size: 12px;
+}
+.hud .status {
+  min-width: 119px;
+  padding: 8px 10px;
+}
+.hud .status .day {
+  font-size: 14px;
+}
+.hud .status .level {
+  font-size: 12px;
+}
+.hud .buttons {
+  gap: 7px;
+}
+.hud .inventory {
+  margin-top: 3px;
+  gap: 6px;
+}
+.hud .chip img:not(.pictogram) {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.hud .action-panel {
+  color: #284934;
+}
+.hud .action-panel header p {
+  font-size: 13px;
+  color: #565d44;
+}
+.hud .action-panel .rbtn:not(.off) {
+  background: #d3e992;
+  box-shadow: 0 3px #75945a;
+  color: #284834;
+  border-color: #8fab61;
+}
+.hud .action-panel .rbtn:not(.off):hover {
+  background: #ffdf70;
+}
+.hud .action-label {
+  font-size: 14px;
+}
+.hud .action-cost {
+  font-size: 12px;
+  color: #5b533e;
+}
+.hud .action-dock {
+  max-width: 536px;
+}
+@media (max-width: 720px), (max-height: 530px) {
+  .hud .buttons .icon-btn {
+    width: 43px;
+    height: 48px;
+    border-radius: 13px;
+  }
+  .hud .buttons .icon-btn > .pictogram {
+    width: 25px;
+    height: 25px;
+  }
+  .hud .buttons {
+    gap: 4px;
+  }
+  .hud .buttons small {
+    font-size: 12px;
+  }
+  .hud .panel,
+  .hud .buttons .icon-btn,
+  .hud .chip {
+    border-width: 1px;
+    box-shadow: 0 2px #274731b8;
+  }
+  .hud .status {
+    min-width: 94px;
+    padding: 5px;
+  }
+  .hud .status .day,
+  .hud .status .level {
+    font-size: 12px;
+  }
+  .hud .chip {
+    font-size: 12px;
+    padding: 2px 7px;
+    min-height: 30px;
+  }
+  .hud .zone {
+    min-width: 0;
+    padding: 7px;
+    gap: 2px;
+    max-width: 135px;
+    justify-content: center;
+    flex: 1;
+  }
+  .zone .zone-caption {
+    min-width: 0;
+  }
+  .zone .zone-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .zone .zone-name {
+    font-size: 12px;
+  }
+  .zone .zone-health {
+    font-size: 13px;
+  }
+  .hud .journey-hint {
+    font-size: 13px;
+    padding: 9px 11px;
+    left: 10px;
+    max-width: calc(100% - 176px);
+  }
+  .camera-controls {
+    right: 10px;
+    gap: 4px;
+  }
+  .camera-controls button {
+    width: 43px;
+    height: 43px;
+    padding: 8px;
+  }
+  .scene-label.room-label {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+}
+@media (max-width: 400px) {
+  .zone .zone-icon {
+    display: none;
+  }
+  .hud .topbar {
+    gap: 3px;
+  }
+  .hud .zone {
+    padding: 6px 4px;
+    text-align: center;
+  }
+  .hud .journey-hint {
+    font-size: 13px;
+    max-width: calc(100% - 169px);
+  }
+}
+@media (max-width: 350px) {
+  .hud .topbar {
+    left: 5px;
+    right: 5px;
+  }
+  .hud .buttons .icon-btn {
+    width: 37px;
+  }
+  .zone .zone-health {
+    font-size: 13px;
+  }
+  .zone .zone-name {
+    font-size: 12px;
+  }
+}
+
+.room-label {
+  border: 0;
+  pointer-events: auto;
+}
+.room-label:hover {
+  background: #ffe95f;
+}
+.room-label.pin-door,
+.room-label.pin-bench {
+  translate: 0 24px;
+}
+.room-label.pin-door {
+  background: #ffdc70;
+}
+.title .title-new.armed::after {
+  display: none;
+}
+@media (max-aspect-ratio: 94/100) {
+  .title-copy {
+    padding-top: max(12dvh, 73px);
+  }
+  .title-copy:has(.title-new) {
+    padding-bottom: max(3dvh, var(--safe-b));
+  }
+}
+
+.hero[hidden],
+.field-lens [hidden] {
+  display: none;
+}
+.field-lens {
+  clear: both;
+  text-align: center;
+}
+.field-lens .specimen {
+  width: min(100%, 253px);
+  margin: 0 auto;
+  touch-action: none;
+  cursor: grab;
+}
+.guide .field-lens .specimen {
+  width: min(100%, clamp(253px, 38dvh, 386px));
+}
+.field-lens .specimen:active {
+  cursor: grabbing;
+}
+.field-lens canvas {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1.23;
+}
+.overlay .lens-controls button:not(.icon-btn):not(.entry) {
+  border-radius: 30px;
+  padding: 6px 14px;
+  min-height: 40px;
+  background: #245846;
+  color: #fffbe4;
+  font-size: 14px;
+}
+.overlay .lens-controls button[data-turn]:not(.icon-btn):not(.entry) {
+  font-size: 22px;
+  padding: 3px 11px;
+  background: #ffda63;
+  color: #244638;
+}
+.lens-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 5px 0 10px;
+}
+.field-lens p {
+  margin: 12px auto;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #375738;
+}
+
+.world-labels.guided .pin-objective, .guide-hand[hidden] {
+  display: none;
+}
+.guide-hand {
+  position: absolute;
+  z-index: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #ffcf42;
+  box-shadow: 0 0 0 2px #244834a6;
+  background: #fff3a92e;
+}
+.guide-hand::after {
+  content: '';
+  position: absolute;
+  inset: 10px -6px -20px;
+  background: var(--tapping-hand) center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #3d332869);
+  animation: tut-tap .7s ease-in-out infinite alternate;
+}
+.guide-hand.edge { background: #fff9da; }
+.guide-hand.edge::after {
+  inset: 8px;
+  background: #2a5a37;
+  clip-path: polygon(0 39%, 55% 39%, 55% 0, 100% 50%, 55% 100%, 55% 61%, 0 61%);
+  transform: rotate(var(--direction));
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-hand::after, .coach-bot, .coach.arrive > *, .tut-glow, .tut-glow::after { animation: none !important; }
+}

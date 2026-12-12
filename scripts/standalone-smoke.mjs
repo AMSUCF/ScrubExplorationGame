@@ -1,0 +1,84 @@
+// Offline production test. Only the single HTML document is supplied to the browser.
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const url = 'http://localhost:4173/standalone.html?debug';
+const file = resolve(process.argv[2] ?? 'dist/Scrub-Bot-3D.html');
+const species = [
+  'jay',
+  'tortoise',
+  'mouse',
+  'indigo',
+  'iguana',
+  'tegu',
+  'anole',
+  'cat',
+  'natal',
+  'cogon',
+  'airpotato',
+  'pepper',
+  'rosemary',
+  'palmetto',
+  'hickory',
+  'oak',
+];
+mkdirSync('screenshots', { recursive: true });
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, hasTouch: true, reducedMotion: 'reduce' });
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('requestfailed', (r) => problems.push(r.url().slice(0, 100)));
+  page.on('console', (e) => {
+    if (e.type() === 'error' || e.text().includes('Art not loaded')) problems.push(e.text().slice(0, 200));
+  });
+  await page.context().setOffline(true);
+  await page.route(url, (route) => route.fulfill({ path: file, contentType: 'text/html' }));
+  await page.goto(url);
+  await page.locator('.title-start').waitFor();
+  await page.evaluate(() => {
+    // Also exercise the more detailed landscape on software-rendering CI hosts.
+    window.__stage().lite = false;
+  });
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+  await page.waitForFunction(() => window.__game.scene.isActive('World'));
+  await page.waitForFunction(() => window.__game.scene.getScene('World').view?.robot);
+  const heading = await page.evaluate(() => window.__game.scene.getScene('World').view.yaw);
+  await page.keyboard.press('KeyQ');
+  await page.waitForFunction((a) => window.__game.scene.getScene('World').view.yaw < a - 0.7, heading);
+  await page.getByRole('button', { name: 'Turn right (R)' }).tap();
+  await page.waitForFunction((a) => Math.abs(window.__game.scene.getScene('World').view.yaw - a) < 0.06, heading);
+  await page.keyboard.press('KeyV');
+  await page.waitForFunction(() => window.__game.scene.getScene('World').view.zoom < 0.63);
+  await page.screenshot({ path: 'screenshots/scrub-up-close.png' });
+  await page.evaluate((ids) => {
+    const world = window.__game.scene.getScene('World');
+    world.state.scanned.push(...ids);
+    world.saveNow();
+    void world.openGuide();
+  }, species);
+  await page.locator('.guide.in').waitFor();
+  for (const id of species) {
+    await page.locator('.guide .entry[data-id="' + id + '"]').click();
+    await page.getByRole('button', { name: 'Look in 3D' }).click();
+    const model = page.locator('.specimen canvas');
+    await model.waitFor();
+    assert.ok(await model.getAttribute('aria-label'), id + ' has no accessible name');
+    await page.screenshot({ path: 'screenshots/specimen-' + id + '.png' });
+    await page.getByRole('button', { name: 'Turn specimen right' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+  }
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.waitForFunction(() => window.__game.scene.isActive('World'));
+  const saved = await page.evaluate(() => window.__game.scene.getScene('World').state.scanned);
+  for (const id of species) assert.ok(saved.includes(id), 'Missing saved observation for ' + id);
+  assert.deepEqual(problems, []);
+  console.log('STANDALONE OK — offline launch, camera, all 16 specimens and saved observations.');
+} finally {
+  await browser.close();
+}

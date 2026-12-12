@@ -102,7 +102,7 @@
 .tut-glow:not(.off):not(:disabled) { position: relative; outline: 3px solid #f2c45a !important; outline-offset: 2px; animation: tut-glow 1.5s ease-in-out infinite; }
 .tut-glow:not(.off):not(:disabled)::after {
   content: ''; position: absolute; right: -9px; bottom: -14px; z-index: 3; width: 30px; height: 30px;
-  background: url('/art/ui_pointer.png') center / contain no-repeat; pointer-events: none;
+  background: var(--tapping-hand) center / contain no-repeat; pointer-events: none;
   filter: drop-shadow(0 2px 2px #3d332840); animation: tut-tap .7s ease-in-out infinite alternate;
 }
 @keyframes tut-glow { 0%, 100% { box-shadow: 0 0 0 0 #f2c45acc; } 60% { box-shadow: 0 0 0 11px #f2c45a00; } }

@@ -1,3 +1,5 @@
+import { artUrl } from '../art/url';
+import { stage, startCover } from '../three/stage';
 import Phaser from 'phaser';
 import { DOM_ONLY, generateEffectTextures } from '../art/effects';
 import { buildGround, generateTextures } from '../art/placeholders';
@@ -27,12 +29,16 @@ export class BootScene extends Phaser.Scene {
       if (bar) bar.style.transform = `scaleX(${progress})`;
       document.querySelector('[role="progressbar"]')?.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     });
-    this.load.json('art-manifest', 'art/manifest.json');
+    this.load.json('art-manifest', artUrl('manifest.json'));
     this.load.on('filecomplete-json-art-manifest', (_key: string, _type: string, keys: unknown) => {
       if (!Array.isArray(keys)) return;
-      for (const k of keys) if (typeof k === 'string' && !DOM_ONLY.has(k)) this.load.image(`art:${k}`, `art/${k}.png`);
+      for (const k of keys) if (typeof k === 'string' && !DOM_ONLY.has(k)) this.load.image(`art:${k}`, artUrl(k + '.png'));
     });
     this.load.on('loaderror', (file: Phaser.Loader.File) => console.warn(`Art not loaded: ${file.key}`));
+  }
+
+  update(_time: number, delta: number): void {
+    stage?.render(delta);
   }
 
   async create(): Promise<void> {
@@ -42,7 +48,7 @@ export class BootScene extends Phaser.Scene {
     const cache = new Map<string, string>();
     services.icon = (key) => {
       // DOM cards get the full 4x illustration, with no canvas downsampling or base64 copies.
-      if (artKeys.has(key)) return `${import.meta.env.BASE_URL}art/${key}.png`;
+      if (artKeys.has(key)) return artUrl(key + '.png');
       let url = cache.get(key);
       if (!url) {
         url = this.textures.exists(key) ? (this.textures.getBase64(key) as string) : '';
@@ -51,6 +57,7 @@ export class BootScene extends Phaser.Scene {
       return url;
     };
 
+    startCover(document.getElementById('game')!);
     const saved = loadGame();
     const title = showTitle(!!saved);
     const loading = document.querySelector<HTMLElement>('.app-loading');
@@ -58,7 +65,7 @@ export class BootScene extends Phaser.Scene {
     // The large ground is painted while the title is up (after it has had a frame to appear).
     let groundReady = false;
     const ground = new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-      .then(() => buildGround(this))
+      .then(() => stage ? undefined : buildGround(this))
       // buildGround falls back to plain sand itself; this only guards the game start.
       .catch((e) => console.warn('No ground texture.', e))
       .then(() => void (groundReady = true));

@@ -1,3 +1,4 @@
+import { artUrl } from '../art/url';
 import { ICON_TEXTURE } from '../data/icons';
 import { services } from '../services';
 
@@ -9,7 +10,7 @@ export function renderIcons(html: string): string {
   return html.replace(TOKEN_PATTERN, (token) => {
     const key = ICON_TEXTURE.get(token)!;
     // Delivered pictograms load as files; newer ones fall back to their drawn placeholder.
-    const src = services.icon(key) || `${import.meta.env.BASE_URL}art/${key}.png`;
+    const src = services.icon(key) || artUrl(key + '.png');
     return `<img class="pictogram" src="${src}" alt="" aria-hidden="true" draggable="false" />`;
   });
 }

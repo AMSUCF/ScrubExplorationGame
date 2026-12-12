@@ -1,0 +1,276 @@
+import { artUrl } from '../art/url';
+import * as T from 'three';
+import { MAP_H, MAP_W } from '../config';
+import { zoneAt } from '../data/map';
+import { mulberry32, pick, Rng } from '../systems/rng';
+import { flower, tuft } from './flora';
+import { canvasMap, clamp, Point, polar, Shapes, tau } from './shapes';
+
+// The game's painted, tileable quartz surface adds flecks and twigs at close range.
+const quartz = new Image();
+quartz.src = artUrl('ground_sand.png');
+
+/** Low, rolling ridges with a level landing site. Map coordinates stay in tiles. */
+export function elevation(x: number, z: number) {
+  const edge = clamp((Math.hypot(x - 28.5, z - 34) - 3) * 0.24, 0, 1);
+  return edge * (0.32 * Math.sin(x * 0.31 + z * 0.13) + 0.26 * Math.sin(z * 0.41) + 0.085 * Math.sin(x * 0.8 - z * 0.52));
+}
+
+export function landscapeLighting(scene: T.Scene, hero = false) {
+  const hemi = new T.HemisphereLight(0xfff9f0, 0xffe5da, 1.56);
+  const sun = new T.DirectionalLight(0xffeed0, 2.08);
+  const back = new T.DirectionalLight(0xfff6c5, 1.13);
+  back.position.set(3, 4, -7);
+  sun.castShadow = true;
+  const size = hero ? 5 : 13;
+  sun.shadow.mapSize.setScalar(hero ? 1536 : 1024);
+  Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.1, far: 65 });
+  sun.shadow.normalBias = hero ? 0.009 : 0.033;
+  sun.shadow.bias = -0.00028;
+  sun.shadow.radius = 3;
+  scene.add(sun, sun.target, hemi, back);
+  function follow(x: number, z: number) {
+    sun.position.set(x - 12, 18, z + 7);
+    sun.target.position.set(x, 0, z);
+  }
+  follow(0, 0);
+  const fog = new T.FogExp2(0xfff4cd, hero ? 0.062 : 0.033);
+  scene.fog = fog;
+  const sky = new T.Mesh(
+    new T.SphereGeometry(104, 24, 16),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms: {
+        horizon: { value: new T.Color(0xfff4ce) },
+        zenith: { value: new T.Color(0x159eef) },
+        cloud: { value: new T.Color(0xfffef3) },
+      },
+      vertexShader: `
+      varying vec3 v;
+      void main() {
+        v=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+      fragmentShader: `
+      varying vec3 v;
+      uniform vec3 horizon, zenith, cloud;
+      float noise(vec2 p) {
+        vec2 a=floor(p), b=fract(p);
+        b=b*b*(3.-2.*b);
+        vec4 k=vec4(0.,1.,61.,62.)+dot(a,vec2(1.,61.));
+        vec4 h=fract(sin(k)*43758.545);
+        return mix(mix(h.x,h.y,b.x),mix(h.z,h.w,b.x),b.y);
+      }
+      void main(){
+        vec3 d=normalize(v);
+        float t=smoothstep(-.04,.41,d.y);
+        vec3 sky=mix(horizon,zenith,pow(t,.38));
+        vec2 p=d.xz/max(.05,d.y+.085)*1.8+vec2(1.1,1.54);
+        float n=noise(p)*.68+noise(p*2.6)*.21+noise(p*7.)*.09+noise(p*15.)*.02;
+        float alpha=smoothstep(.53,.62,n)*smoothstep(-.01,.145,d.y);
+        vec3 c=mix(sky, mix(mix(sky,horizon,.64),cloud,smoothstep(.55,.7,n)),alpha);
+        gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`,
+    }),
+  );
+  sky.renderOrder = -1;
+  scene.add(sky);
+  return { sun, hemi, back, sky, fog, follow };
+}
+
+export function terrain(scene: T.Scene, hero = false) {
+  const rng = mulberry32(7393);
+  const tex = canvasMap(512, 512, (ctx) => {
+    ctx.fillStyle = '#f8f4eb';
+    ctx.fillRect(0, 0, 512, 512);
+    if (quartz.naturalWidth) {
+      ctx.globalAlpha = hero ? 0.33 : 0.56;
+      ctx.drawImage(quartz, 0, 0, 512, 512);
+    }
+    for (let i = 0; i < 8200; i++) {
+      const alpha = rng(),
+        r = i < 540 ? 2 + rng() * 5 : rng() * 1.8;
+      ctx.fillStyle = i % 2 ? '#fff' : '#bb8148';
+      ctx.globalAlpha = alpha * (r > 2 ? 0.064 : 0.27);
+      ctx.beginPath();
+      ctx.ellipse(rng() * 512, rng() * 512, r, r * 0.74, rng() * tau, 0, tau);
+      ctx.fill();
+    }
+  });
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.repeat.set(24, 24);
+  tex.anisotropy = 2;
+  const g = new T.PlaneGeometry(88, 88, hero ? 36 : 92, hero ? 36 : 92);
+  g.rotateX(-Math.PI / 2);
+  if (!hero) g.translate(MAP_W / 2, 0, MAP_H / 2);
+  const pos = g.attributes.position,
+    colors = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      z = pos.getZ(i);
+    pos.setY(i, hero ? 0 : elevation(x, z));
+    const zone = hero ? 'sand' : zoneAt(Math.floor(x), Math.floor(z));
+    const c = new T.Color({ sand: 0xffebb9, base: 0xffe9bb, rosemary: 0xffffef, oak: 0xd2b371 }[zone]);
+    const patch = (Math.sin(x * 1.98 + z) + Math.sin(z * 1.66 - x * 0.48) + Math.sin(z * 0.72 + x)) * 0.32;
+    const edge = hero
+      ? clamp((Math.abs(x - z * 0.26) - 1.45) * 0.69, 0, 1)
+      : zone === 'base'
+        ? 0.27
+        : zone === 'rosemary'
+          ? 0.32
+          : 1;
+    c.lerp(new T.Color(0x94a348), clamp((patch + 0.26) * edge, 0, 0.88));
+    c.multiplyScalar(0.893 + rng() * 0.112);
+    colors.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  g.computeVertexNormals();
+  const mat = new T.MeshLambertMaterial({ vertexColors: true, map: tex });
+  const ground = new T.Mesh(g, mat);
+  ground.receiveShadow = true;
+  scene.add(ground);
+  return ground;
+}
+
+/** Layered low scrub with sparse, open crowns of sand pines above the shrub line. */
+export function horizon(scene: T.Scene, hero = false, lite = false) {
+  const rng = mulberry32(144);
+  const colors = [0x6c933f, 0x4c894a, 0x86ae4a, 0x93a63f, 0x3a753b];
+  const border = new Shapes();
+  function bush(p: Point, r: number) {
+    const c = pick(rng, colors);
+    border.ball(c, p, [r, r * 0.77, r * 0.9], [rng(), rng(), 0], 5, 0.62);
+    for (let i = 0; i < (lite ? 2 : 9); i++)
+      border.ball(
+        pick(rng, colors),
+        polar(p, i * 2.4, r * 0.65, r * rng() * 0.57),
+        [r * 0.56, r * 0.481, r * 0.51],
+        undefined,
+        3,
+        0.49,
+      );
+  }
+  for (let i = 0; i < (hero ? 112 : lite ? 158 : 360); i++) {
+    let x, z;
+    if (hero) {
+      x = (rng() - 0.5) * 52;
+      z = -10 - rng() * 25;
+    } else {
+      const side = i % 4;
+      const margin = rng() * 6 + 0.55;
+      x = side < 2 ? (side ? MAP_W + margin : -margin) : rng() * MAP_W;
+      z = side < 2 ? rng() * MAP_H : side === 2 ? MAP_H + margin : -margin;
+    }
+    const o: Point = [x, hero ? 0 : elevation(x, z), z];
+    bush(o, 0.83 + rng() * 2.24);
+    if (i % 5) continue;
+    const h = 3 + rng() * 6.47;
+    const base = polar(o, 0, 0, h * 0.45),
+      top = polar(o, rng() * tau, h * 0.091, h);
+    border.rod(0x755038, o, base, 0.13, 0.1, 6);
+    border.rod(0x80593b, base, top, 0.105, 0.038, 5);
+    for (let j = 0; j < 12; j++) {
+      const f = j / 12,
+        d = 0.37 + f * 1.296;
+      const b = polar(top, 0, 0, -h * f * 0.52),
+        a = j * 2.4;
+      const end = polar(b, a, d, 0.54);
+      border.rod(0x6e4a2f, b, end, 0.059, 0.014, 5);
+      border.ball(
+        pick(rng, [0x245734, 0x375f34, 0x47733a, 0x59923a]),
+        end,
+        [0.878, 0.467, 0.746],
+        [rng() * 0.5, a, 0],
+        5,
+        0.58,
+      );
+    }
+  }
+  const backdrop = border.mesh(0, false);
+  if (hero) backdrop.scale.y = 0.43;
+  scene.add(backdrop);
+  return backdrop;
+}
+
+export function pebbles(s: Shapes, rng: Rng, o: Point, size: number) {
+  for (let j = 0; j < 6; j++) {
+    const p = polar(o, rng() * tau, rng() * 0.34);
+    const r = (0.019 + rng() * 0.055) * size;
+    s.ball(pick(rng, [0xdaad74, 0xf0c486, 0xfffbda, 0xc69055]), p, [r, r * 0.46, r * 0.73], [0, rng() * tau, 0], 3);
+  }
+}
+
+export function groundCover(scene: T.Scene, lite = false) {
+  const rng = mulberry32(85125);
+  const patches: T.Mesh[] = [];
+  // Separate patches let Three cull most of the cover in a close view.
+  for (let u = 0; u < MAP_W; u += 8)
+    for (let v = 0; v < MAP_H; v += 8) {
+      const s = new Shapes();
+      for (let i = 0; i < (lite ? 63 : 96); i++) {
+        const x = u + rng() * 8,
+          z = v + rng() * 8;
+        const zone = zoneAt(Math.floor(x), Math.floor(z));
+        const dist = Math.hypot(x - 28.5, z - 34.5);
+        const o: Point = [x, elevation(x, z) - 0.014, z];
+        const bald = zone === 'rosemary';
+        if (i % 4 === 0) {
+          if (!lite) pebbles(s, rng, o, 1.34);
+          continue;
+        }
+        if (dist < 2.65) continue;
+        if (bald && i % 2 === 1) {
+          // Reindeer lichen, low ivory tufts punctuating the open white sand.
+          if (i % 5 === 0)
+            for (let k = 0; k < (lite ? 6 : 12); k++)
+              s.ball(0xebebc1, polar(o, k * 0.91, 0.048 * k), [0.149, 0.057 + rng() * 0.067, 0.114], undefined, 3);
+          continue;
+        }
+        const tall = rng() > 0.7;
+        tuft(s, rng, o, (tall ? 0.41 : 0.19) * (0.6 + rng()), i % 3 === 0);
+        if (i % 9 === 1) {
+          for (let j = 0; j < 3; j++)
+            flower(s, rng, polar(o, j * 2, 0.17), 0.26 + rng() * 0.22, pick(rng, [0xffb71b, 0xffefae, 0xff9355, 0xd673ac]));
+        }
+        if (i % 11 === 2 && !bald) {
+          // Low mats of groundcover leave open sightlines across the sand.
+          for (let k = 0; k < 14; k++) {
+            const pt = polar(o, k * 2.4, rng() * 0.42);
+            tuft(s, rng, pt, 0.23 + rng() * 0.33, i % 2 === 0, 5);
+          }
+        }
+        if (zone === 'oak' && !lite) {
+          for (let k = 0; k < 4; k++)
+            s.ball(0xbd7434, polar(o, k * 2, 0.35, 0.026), [0.061, 0.016, 0.144], [0, rng() * tau, 0], 3);
+        }
+      }
+      const patch = s.mesh(0, false);
+      scene.add(patch);
+      patches.push(patch);
+    }
+  // Flowering verge around the pod. Keep the steps, paths and wildlife pad clear.
+  const edge = new Shapes();
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 14; i++) {
+      const a = side * (0.52 + i * 0.123);
+      const p: Point = [28.5 + Math.sin(a) * 1.76, 0, 33 + Math.cos(a) * 1.44];
+      tuft(edge, rng, p, 0.4 + rng() * 0.39, false, 24);
+      flower(edge, rng, p, 0.37 + rng() * 0.28, pick(rng, [0xffb412, 0xff6c46, 0xfff8d8]));
+      if (i % 2 === 1) pebbles(edge, rng, p, 2.3);
+    }
+    for (let k = 0; k < 7; k++) {
+      const x = 28.5 + side * (1.37 + rng() * 2.34),
+        z = 36.85 + rng() * 2.28;
+      const at: Point = [x, elevation(x, z), z];
+      for (let i = 0; i < 6; i++) {
+        const o = polar(at, i * 2.4, 0.33 * rng());
+        tuft(edge, rng, o, 0.19 + rng() * 0.35, i % 3 === 0, 10);
+        if (i < 3) flower(edge, rng, o, 0.33 + rng() * 0.28, k % 3 ? 0xffbc1a : 0xf385ac);
+      }
+    }
+  }
+  scene.add(edge.mesh());
+  return patches;
+}

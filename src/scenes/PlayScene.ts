@@ -1,3 +1,5 @@
+import { stage } from '../three/stage';
+import { PlayView, targetKey } from '../three/play';
 // Shared play loop for the outdoor scrub and the pod interior: tap-to-go, tap-to-act radial menus,
 // keyboard support, wordless feedback, and saving. Subclasses describe their space and objects.
 import Phaser from 'phaser';
@@ -30,7 +32,7 @@ import { targetInfo } from '../ui/targetInfo';
 import { keyVector, setKeyHandlers } from '../ui/input';
 import { chooseBeginning, isOverlayOpen, showBoard, showDiscovery, showFieldGuide, showLevelUp, showMenu, showMonitor } from '../ui/overlays';
 import { RadialMenu } from '../ui/radial';
-import { Pointer, noteTutorial } from '../systems/tutorial';
+import { Pointer, noteTutorial, tutorialActive } from '../systems/tutorial';
 import { TutorialPointer } from './tutorialPointer';
 
 export interface Interactable {
@@ -57,6 +59,7 @@ function touchBox(b: { x: number; y: number; w: number; h: number }) {
 
 export abstract class PlayScene extends Phaser.Scene {
   protected state!: GameState;
+  protected view?: PlayView;
   protected robot!: Robot;
   protected menu!: RadialMenu;
   protected menuTarget: Interactable | null = null;
@@ -66,7 +69,7 @@ export abstract class PlayScene extends Phaser.Scene {
   private hovered: Interactable | null = null;
   private saveTimer: number | null = null;
   protected down: { x: number; y: number; steering: boolean } | null = null;
-  private tutorHand!: TutorialPointer;
+  private tutorHand?: TutorialPointer;
   private moveFrom = { x: 0, y: 0 };
   private handCache: { key: string; at: number; it: Interactable | null } = { key: '', at: 0, it: null };
 
@@ -84,6 +87,11 @@ export abstract class PlayScene extends Phaser.Scene {
 
   // --- setup -------------------------------------------------------------------------------
   protected setupPlay(): void {
+    if (this.view) {
+      this.cameras.main.setAlpha(0);
+      this.view.robot = this.robot;
+      this.events.once('shutdown', () => { this.view = undefined; });
+    } else if (stage) stage.display();
     this.menu = new RadialMenu(services.hud!.layer);
     this.hoverRing = this.add.graphics().setDepth(0.6);
     this.sparkles = this.add.particles(0, 0, 'sparkle', {
@@ -95,7 +103,7 @@ export abstract class PlayScene extends Phaser.Scene {
       emitting: false,
     });
     this.sparkles.setDepth(100000);
-    this.tutorHand = new TutorialPointer(this);
+    this.tutorHand = this.view ? undefined : new TutorialPointer(this);
     this.moveFrom = { x: this.robot.x, y: this.robot.y };
     this.handCache = { key: '', at: 0, it: null };
 
@@ -152,35 +160,55 @@ export abstract class PlayScene extends Phaser.Scene {
     return best;
   }
 
+  private pointerHit(p: Phaser.Input.Pointer) {
+    if (!this.view) return { point: { x: p.worldX, y: p.worldY }, hit: this.hitTest(p.worldX, p.worldY) };
+    const dpr = this.registry.get('dpr') as number;
+    const x = p.x / dpr, y = p.y / dpr;
+    const id = this.view.pick(x, y);
+    const hit = id === 'robot' ? 'robot' as const : id && this.interactables().find((it) => targetKey(it.target) === id);
+    return { point: this.view.ground(x, y), hit };
+  }
+
+  protected visit(it: Interactable): void {
+    if (this.busy || isOverlayOpen()) return;
+    this.openMenu(it);
+    this.approach(it);
+  }
+
   private onPointerDown(p: Phaser.Input.Pointer): void {
     if (this.busy || isOverlayOpen()) return;
-    const hit = this.hitTest(p.worldX, p.worldY);
+    if (p.rightButtonDown()) return;
+    const { hit, point } = this.pointerHit(p);
     if (hit === 'robot') {
       this.openMenu(this.selfInteractable());
       return;
     }
     if (hit) {
-      this.openMenu(hit);
-      this.approach(hit);
+      this.visit(hit);
       return;
     }
     this.closeMenu();
+    if (!point) return;
     this.down = { x: p.x, y: p.y, steering: false };
-    this.walkToPoint(p.worldX, p.worldY);
+    this.walkToPoint(point.x, point.y);
     audio.sfx('tap', { vol: 0.6 });
-    this.tapMarker(p.worldX, p.worldY);
+    if (this.view) this.view.ping(point.x, point.y);
+    else this.tapMarker(point.x, point.y);
   }
 
   private onPointerMove(p: Phaser.Input.Pointer): void {
     if (this.busy || isOverlayOpen()) { this.down = null; return; }
     if (this.down && p.isDown) {
       if (!this.down.steering && Math.hypot(p.x - this.down.x, p.y - this.down.y) > DRAG_START) this.down.steering = true;
-      if (this.down.steering) this.robot.steer(p.worldX, p.worldY);
+      if (this.down.steering) {
+        const { point } = this.pointerHit(p);
+        if (point) this.robot.steer(point.x, point.y);
+      }
       return;
     }
     // Mouse hover highlight (desktop).
     if (p.wasTouch || isOverlayOpen()) return;
-    const hit = this.hitTest(p.worldX, p.worldY);
+    const { hit } = this.pointerHit(p);
     this.hovered = hit && hit !== 'robot' ? hit : null;
     this.game.canvas.style.cursor = hit ? 'pointer' : 'default';
   }
@@ -278,6 +306,7 @@ export abstract class PlayScene extends Phaser.Scene {
       return;
     }
     this.menuTarget = it;
+    this.hovered = null;
     this.menu.show(actions, (a) => this.choose(a), targetInfo(this.state, it.target), () => this.closeMenu());
     audio.sfx('open');
     this.positionMenu();
@@ -285,6 +314,7 @@ export abstract class PlayScene extends Phaser.Scene {
 
   protected closeMenu(): void {
     this.menuTarget = null;
+    this.view?.highlight();
     this.menu.hide();
   }
 
@@ -516,7 +546,8 @@ export abstract class PlayScene extends Phaser.Scene {
         audio.sfx('gain', { vol: 0.7 });
       });
     });
-    switch (res.fx) {
+    if (this.view && res.fx !== 'none') this.view.ping(at.x, at.y);
+    if (!this.view) switch (res.fx) {
       case 'hit':
         this.sparkles.explode(3, at.x, at.y);
         this.cameras.main.shake(60, 0.002);
@@ -604,6 +635,23 @@ export abstract class PlayScene extends Phaser.Scene {
     }
     const { pointer, changed } = coach.sync(this.state, { overlay: isOverlayOpen(), robot: outside ? { x: this.robot.x, y: this.robot.y } : undefined });
     if (changed) this.saveSoon();
+    const show = pointer && !this.busy && !(this.menu.open && this.isMenuTarget(pointer));
+    if (this.view) {
+      const it = show && pointer.kind !== 'point' && pointer.kind !== 'self' ? this.pointerTarget(pointer) : null;
+      const target = !show ? null : pointer.kind === 'point' ? pointer : pointer.kind === 'self' ? 'robot' : it && targetKey(it.target);
+      const active = tutorialActive(this.state);
+      this.view.guideTo(target, active, active ? coach.topInset() : 0, active ? coach.coverHeight() : 0, () => {
+        if (!pointer || this.busy || isOverlayOpen()) return;
+        if (pointer.kind === 'point') {
+          this.closeMenu();
+          this.walkToPoint(pointer.x, pointer.y);
+          this.view?.ping(pointer.x, pointer.y);
+          audio.sfx('tap', { vol: 0.6 });
+        } else if (pointer.kind === 'self') this.openMenu(this.selfInteractable());
+        else if (it) this.visit(it);
+      });
+      return;
+    }
     if (outside) {
       // While the coach covers the top of the view, the camera eases up so the robot sits a little
       // lower and more of the scrub ahead stays in sight.
@@ -614,8 +662,8 @@ export abstract class PlayScene extends Phaser.Scene {
       if (Math.abs(want - cur) > 0.5) cam.setFollowOffset(0, cur + (want - cur) * Math.min(1, delta / 350));
     }
     // Once the tray for that very thing is open, its glowing button takes over from the hand.
-    const spot = pointer && !this.busy && !(this.menu.open && this.isMenuTarget(pointer)) ? this.pointerSpot(pointer) : null;
-    this.tutorHand.update(spot, spot ? coach.topInset() : 0, delta);
+    const spot = show ? this.pointerSpot(pointer) : null;
+    this.tutorHand?.update(spot, spot ? coach.topInset() : 0, delta);
   }
 
   /** The interactable a pointer means (re-found a few times a second; animals keep their live spot). */
@@ -674,7 +722,7 @@ export abstract class PlayScene extends Phaser.Scene {
     if (isOverlayOpen()) { this.down = null; this.robot.stop(); audio.motor(0); return; }
     const dt = Math.min(delta, 100);
     const keys = this.busy ? { x: 0, y: 0 } : keyVector();
-    const mag = this.robot.update(dt, keys, this.robotSpeed(), !!this.state.crate);
+    const mag = this.robot.update(dt, this.view?.movement(keys) ?? keys, this.robotSpeed(), !!this.state.crate);
     audio.motor(mag);
     // Hot days drain the battery faster outdoors.
     const weather = this.state.location === 'outside' ? WEATHER[this.state.weather.kind].drain : 1;
@@ -688,7 +736,10 @@ export abstract class PlayScene extends Phaser.Scene {
     const g = this.hoverRing;
     g.clear();
     const ring = this.menu.open ? this.liveMenuTarget() : this.hovered;
-    if (ring && ring.target.type !== 'self') {
+    if (this.view) {
+      this.view.working = this.busy && this.menu.open;
+      this.view.highlight(ring?.target);
+    } else if (ring && ring.target.type !== 'self') {
       const pulse = 0.6 + Math.sin(this.time.now / 220) * 0.2;
       g.lineStyle(2, 0xfff2b0, pulse);
       g.fillStyle(0xfff2b0, pulse * 0.35);
