@@ -110,7 +110,7 @@ function touchdown(scene: T.Scene) {
   };
 }
 
-export function missionFilm(frame: () => Frame) {
+export function missionFilm(frame: () => Frame, voiceLevel: () => number) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(36, 1, 0.035, 160);
   const { light, banks } = clearing(scene);
@@ -150,6 +150,11 @@ export function missionFilm(frame: () => Frame) {
     const { shot, time: t } = frame();
     const first = shot === 'acorn', trouble = shot === 'grass', landing = shot === 'arrival';
     const outside = first || trouble;
+    const syllable = voiceLevel();
+    // The jay can open its bill once the acorn has fallen. Only the speaker moves its mouth.
+    if (jay.lowerBill) jay.lowerBill.rotation.x = outside && (!first || t > 1.18) ? syllable * 0.46 : 0;
+    bot.mouth.scale.set(1 - 0.28 * syllable, 1 + 0.66 * syllable, 1);
+    bot.mouth.position.y = -0.045 + 0.024 * syllable;
     light.fog.density = landing ? 0.041 : 0.062;
     const f = ease(t, 0, 5);
     // Height and width are both minimum spans at the actors, leaving space for the caption.
@@ -245,7 +250,6 @@ export function missionFilm(frame: () => Frame) {
     light.sky.position.copy(camera.position);
     light.sky.rotation.y = t * 0.008;
     camera.updateProjectionMatrix();
-    stage?.invalidate();
   }
   return { scene, camera, draw };
 }

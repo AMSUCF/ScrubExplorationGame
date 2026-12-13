@@ -133,7 +133,7 @@ The tutorial follows the real first-rescue layout by the pod and teaches the who
 | Grow it back (day 3) | Pot up the seedling · Plant it on open sand · "The scrub is yours" |
 
 ## Sound
-- **Fully synthesized** (Web Audio, `src/audio/`).
+- **Web Audio** mixes the opening dialogue with synthesized music, ambience and effects.
   - Audio starts on the first tap (a browser requirement) and pauses when the tab is hidden.
   - The game remembers the player's music and effects settings.
 - **Music:** generative.
@@ -146,6 +146,7 @@ The tutorial follows the real first-rescue layout by the pod and teaches the who
   - Outdoors: cicada swells (fading as the battery runs down), crickets (rising at dusk), wind, and occasional cardinals, mourning doves, eastern towhees and woodpeckers.
   - Indoors: muffled, with bubbling jars.
 - **Voices:**
+  - Four recorded synthetic lines follow the opening captions. The jay’s lower bill and the robot’s smile respond to the voice amplitude. Reduced motion keeps the stills and plays the same dialogue. Advancing stops the current voice, and the game can still play with captions if a clip is unavailable.
   - The robot bleeps by mood: happy, love, sad, surprise, proud, question, curious, yawn, wake.
   - Each animal has a stylized call. Calls are panned and attenuated by distance, and play on sightings, thought bubbles, scans, greetings and captures.
   - Invasive critters occasionally make themselves heard from the brush.

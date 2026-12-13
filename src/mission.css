@@ -36,6 +36,7 @@
 .mission button:focus-visible { outline: 4px solid #ffbd35; outline-offset: 4px; }
 .mission button:hover { filter: brightness(1.07); }
 .mission button:active { translate: 0 2px; }
+.mission-sound .pictogram { width: 1.65em; height: 1.65em; }
 .mission svg, .overlay.title button.title-story svg { width: 1.18em; height: 1.18em; }
 .mission .mission-skip, .overlay.title button.title-story { padding: 0 .95em; }
 .overlay.title button.title-story { border-width: 3px; align-self: stretch; min-height: 0; font-size: clamp(15px, 1.55vw, 22px); }

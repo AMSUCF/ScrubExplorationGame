@@ -25,6 +25,8 @@ try {
     const { robotVoice, animalCall } = await import('/src/audio/voices.ts');
     const { THEMES, renderStep } = await import('/src/audio/music.ts');
     const { birdCall } = await import('/src/audio/ambience.ts');
+    const { STORY } = await import('/src/systems/mission.ts');
+    const { assetUrl } = await import('/src/art/url.ts');
     const RATE = 44100;
 
     async function render(seconds, fn) {
@@ -61,6 +63,13 @@ try {
     };
 
     const report = {};
+    const decoder = new OfflineAudioContext(1, 1, RATE);
+    for (const beat of STORY) {
+      const bytes = await fetch(assetUrl('voices/' + beat.id + '.mp3')).then((res) => res.arrayBuffer());
+      const clip = await decoder.decodeAudioData(bytes);
+      if (beat.voiceAt + clip.duration > beat.duration) throw Error('Truncated line in ' + beat.id);
+      report['dialogue:' + beat.id] = stats(clip);
+    }
     const sounds = [
       ...Object.keys(SFX).map((k) => [`sfx:${k}`, (s) => SFX[k](s)]),
       ...['happy', 'love', 'sad', 'surprise', 'proud', 'question', 'curious', 'yawn', 'wake'].map((m) => [`robot:${m}`, (s) => robotVoice(s, m)]),

@@ -60,7 +60,9 @@ The game saves automatically in your browser using the original save format. Kee
 13. **End the day** by sleeping in the **charging cradle**. A labelled morning card shows the weather, what grew, who arrived, what the fire did, what blew in from the edge, and today's goals.
 
 ### Sound
-All audio is synthesized live with the Web Audio API, so there are no sound files.
+The Florida scrub-jay and Scrub Bot speak their lines in the opening story. The speaker button mutes the sound, and captions stay visible. Pausing and resuming picks up at the same word. Both the hosted and offline games include the four short MP3 clips. Web Audio generates the rest of the soundscape during play.
+
+The dialogue in `public/voices/` was generated locally using [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with two voice blends. Scrub Bot has a light electronic chorus. Playback uses the game’s sound effects setting and works without a speech service.
 
 - **Music:** a generative, Florida-afternoon soundtrack. Outdoors it's warm pentatonic guitar-like plucks over seventh chords; inside the pod it's a slower music-box theme; the intro has its own hopeful theme.
 - **Ambience:** swelling cicadas, crickets that rise at dusk, wind, and passing cardinals, mourning doves, towhees and woodpeckers. Rain hisses, wind follows the weather, thunder rolls in after lightning, and fires roar and crackle as you get close. Inside the pod it's muffled, with bubbling hydroponic jars.

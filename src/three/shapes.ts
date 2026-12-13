@@ -144,7 +144,7 @@ export function canvasMap(width: number, height: number, paint: (ctx: CanvasRend
 
 /** Feathered contact shade under wheels, feet and canopies, including in cloudy weather. */
 export function shadeMap() {
-  return canvasMap(128, 128, (ctx) => {
+  const map = canvasMap(128, 128, (ctx) => {
     const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, '#fff');
     g.addColorStop(0.38, '#ffffffaf');
@@ -153,10 +153,14 @@ export function shadeMap() {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
   });
+  // Keep the transparent rim clear even where a terrain triangle extends beyond the shade.
+  map.generateMipmaps = false;
+  map.minFilter = T.LinearFilter;
+  return map;
 }
-export function contact(parent: T.Object3D, map: T.Texture, w: number, d: number, opacity = 0.56) {
+export function contact(parent: T.Object3D, map: T.Texture, w: number, d: number, opacity = 0.56, cols = 1, rows = 1) {
   const mesh = new T.Mesh(
-    new T.PlaneGeometry(w, d),
+    new T.PlaneGeometry(w, d, cols, rows),
     new T.MeshBasicMaterial({
       map,
       color: 0x503020,
@@ -164,7 +168,8 @@ export function contact(parent: T.Object3D, map: T.Texture, w: number, d: number
       depthWrite: false,
       opacity,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
     }),
   );
   mesh.rotation.x = -Math.PI / 2;

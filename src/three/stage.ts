@@ -30,15 +30,13 @@ export class Stage {
     const renderer = (this.renderer = new T.WebGLRenderer({ canvas, context, antialias: true, alpha: false }));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
-    renderer.shadowMap.autoUpdate = false;
+    // Keep the casts in the same pose as the visible characters and swaying plants.
+    renderer.shadowMap.autoUpdate = true;
     canvas.className = 'three-view';
     canvas.setAttribute('aria-hidden', 'true');
     parent.append(canvas);
     document.documentElement.classList.add('in-3d');
-    canvas.addEventListener('webglcontextrestored', () => this.invalidate());
-  }
-  invalidate() {
-    this.renderer.shadowMap.needsUpdate = true;
+    canvas.addEventListener('webglcontextrestored', () => this.render(0));
   }
   display(view?: View) {
     if (this.view) {
@@ -52,7 +50,6 @@ export class Stage {
     this.view = view;
     this.renderer.domElement.hidden = !view;
     this.elapsed = 0;
-    this.invalidate();
     this.render(0);
   }
   render(ms: number, still = false) {
@@ -84,7 +81,6 @@ export class Stage {
         Math.sqrt((this.view.cover || !this.lite ? 2100000 : this.software ? 520000 : 1000000) / (w * h)),
       );
       r.setSize(Math.round(w * scale), Math.round(h * scale), false);
-      this.invalidate();
     }
     this.elapsed += Math.min(ms, 100) * 0.001;
     this.view.draw(this.reduced.matches ? 0 : this.elapsed, w, h);

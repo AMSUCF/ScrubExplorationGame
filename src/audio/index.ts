@@ -1,6 +1,7 @@
 // The game's audio engine: music, ambience and sound effects on separate buses, started on the
 // first tap (browsers require a gesture), paused when the tab is hidden.
 import { Ambience, AmbienceMode } from './ambience';
+import { Dialogue } from './dialogue';
 import { MusicPlayer, ThemeId } from './music';
 import { SFX, SfxName } from './sfx';
 import { Synth } from './synth';
@@ -31,6 +32,7 @@ export interface PlayOpts {
 
 class AudioEngine {
   private ctx: AudioContext | null = null;
+  dialogue?: Dialogue;
   private musicBus!: GainNode;
   private sfxBus!: GainNode;
   private ambBus!: GainNode;
@@ -59,6 +61,7 @@ class AudioEngine {
       this.sfxBus = ctx.createGain();
       this.ambBus = ctx.createGain();
       for (const b of [this.musicBus, this.sfxBus, this.ambBus]) b.connect(master);
+      this.dialogue = new Dialogue(ctx, this.sfxBus);
       this.musicPlayer = new MusicPlayer(ctx, this.musicBus);
       this.ambience = new Ambience(ctx, this.ambBus);
 
@@ -96,9 +99,11 @@ class AudioEngine {
   private applySettings(): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    this.musicBus.gain.setTargetAtTime(this.settings.music ? 0.8 : 0, now, 0.2);
+    // Leave space for speech, then restore the outdoor mix at the end of the story.
+    const speaking = this.wantTheme === 'intro' && this.settings.sfx;
+    this.musicBus.gain.setTargetAtTime(this.settings.music ? (speaking ? 0.33 : 0.8) : 0, now, 0.12);
     this.sfxBus.gain.setTargetAtTime(this.settings.sfx ? 1 : 0, now, 0.05);
-    this.ambBus.gain.setTargetAtTime(this.settings.sfx ? 0.9 : 0, now, 0.2);
+    this.ambBus.gain.setTargetAtTime(this.settings.sfx ? (speaking ? 0.34 : 0.9) : 0, now, 0.12);
     this.musicPlayer.play(this.settings.music ? this.wantTheme : null);
   }
 
@@ -177,7 +182,7 @@ class AudioEngine {
 
   music(theme: ThemeId | null): void {
     this.wantTheme = theme;
-    if (this.ctx) this.musicPlayer.play(this.settings.music ? theme : null);
+    this.applySettings();
   }
 
   ambient(mode: AmbienceMode): void {

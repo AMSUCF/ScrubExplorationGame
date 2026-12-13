@@ -1,5 +1,8 @@
+import { audio } from '../audio';
+import { ICON } from '../data/icons';
 import { services } from '../services';
 import { Mission, STORY } from '../systems/mission';
+import { renderIcons } from './icons';
 
 const svg = (d: string) => `<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="${d}"/></svg>`;
 const play = svg('M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z');
@@ -15,6 +18,7 @@ export function missionCaption(story: Mission, replay: boolean, advance: () => v
   root.tabIndex = -1;
   root.innerHTML = `
     <div class="mission-controls">
+      <button class="mission-sound" aria-label="Sound"></button>
       <button class="mission-pause" aria-label="Pause intro">${pause}</button>
       <button class="mission-skip" aria-label="Skip intro">Skip ${svg('M3 4 14 12 3 20ZM16 4H20V20H16Z')}</button>
     </div>
@@ -31,9 +35,21 @@ export function missionCaption(story: Mission, replay: boolean, advance: () => v
   const speaker = root.querySelector('strong')!;
   const line = root.querySelector('p')!;
   const steps = root.querySelectorAll('i');
-  const [toggle, finish, next] = root.querySelectorAll('button');
+  const [sound, toggle, finish, next] = root.querySelectorAll('button');
+  function showSound() {
+    const on = audio.musicOn || audio.sfxOn;
+    sound.innerHTML = renderIcons(on ? ICON.sound : ICON.mute);
+    sound.setAttribute('aria-pressed', String(on));
+  }
+  showSound();
+  sound.addEventListener('click', () => {
+    audio.toggleAll();
+    showSound();
+  });
   function togglePause() {
     story.paused = !story.paused;
+    if (story.paused) audio.dialogue?.pause();
+    else audio.dialogue?.resume();
     toggle.innerHTML = story.paused ? play : pause;
     toggle.setAttribute('aria-label', story.paused ? 'Resume intro' : 'Pause intro');
   }
@@ -43,9 +59,9 @@ export function missionCaption(story: Mission, replay: boolean, advance: () => v
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') {
       const first = document.activeElement === root;
-      if (first || document.activeElement === (e.shiftKey ? toggle : next)) {
+      if (first || document.activeElement === (e.shiftKey ? sound : next)) {
         e.preventDefault();
-        (e.shiftKey ? next : toggle).focus();
+        (e.shiftKey ? next : sound).focus();
       }
       return;
     }

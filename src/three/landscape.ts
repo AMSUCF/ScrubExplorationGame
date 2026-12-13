@@ -25,13 +25,23 @@ export function landscapeLighting(scene: T.Scene, hero = false) {
   const size = hero ? 5 : 13;
   sun.shadow.mapSize.setScalar(hero ? 1536 : 1024);
   Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.1, far: 65 });
+  sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias = hero ? 0.009 : 0.033;
   sun.shadow.bias = -0.00028;
   sun.shadow.radius = 3;
   scene.add(sun, sun.target, hemi, back);
+  // Snap in the light's two image axes. Translating a fractional shadow texel
+  // makes the same leaf or blade sample different depths as the player drives.
+  const offset = new T.Vector3(-12, 18, 7);
+  const right = new T.Vector3().crossVectors(sun.up, offset).normalize();
+  const up = new T.Vector3().crossVectors(offset, right).normalize();
+  const texel = (2 * size) / sun.shadow.mapSize.x;
   function follow(x: number, z: number) {
-    sun.position.set(x - 12, 18, z + 7);
-    sun.target.position.set(x, 0, z);
+    const center = sun.target.position.set(x, 0, z);
+    const u = center.dot(right), v = center.dot(up);
+    center.addScaledVector(right, Math.round(u / texel) * texel - u);
+    center.addScaledVector(up, Math.round(v / texel) * texel - v);
+    sun.position.copy(center).add(offset);
   }
   follow(0, 0);
   const fog = new T.FogExp2(0xfff4cd, hero ? 0.062 : 0.033);

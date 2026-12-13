@@ -67,6 +67,7 @@ export function animal(parent: T.Object3D, kind: Species) {
     legs.push(pivot);
   };
   const neck = group(torso);
+  let lowerBill: T.Mesh | undefined;
   const fur = kind === 'cat' ? 0xe48036 : 0xb8733f;
   const tail: T.Group[] = [];
   if (kind === 'tortoise') {
@@ -107,7 +108,12 @@ export function animal(parent: T.Object3D, kind: Species) {
     head.ball(blue, [0, 0.032, 0.01], [0.16, 0.154, 0.176], [0, 0, 0], 24);
     head.ball(0xf6f2dd, [0, -0.038, 0.068], [0.145, 0.102, 0.135], [0, 0, 0], 20);
     head.rod(dark, [0, 0.022, 0.15], [0, 0.006, 0.336], 0.048, 0.003, 12);
-    head.rod(0x55616b, [0, 0.008, 0.162], [0, 0.004, 0.286], 0.031, 0.003);
+    const bill = new Shapes();
+    bill.rod(0x39424d, [0, 0, 0], [0, 0, 0.149], 0.036, 0.004, 12);
+    lowerBill = bill.mesh();
+    lowerBill.scale.y = 0.59;
+    lowerBill.position.set(0, -0.003, 0.17);
+    neck.add(lowerBill);
     for (const side of [-1, 1]) {
       head.ball(0x244776, [side * 0.112, 0.017, 0.082], [0.046, 0.062, 0.101], [0, side * -0.31, 0], 16);
       head.ball(0x79b7ec, [side * 0.117, 0.078, 0.081], [0.036, 0.021, 0.077], [0, side * -0.35, 0], 16);
@@ -233,5 +239,5 @@ export function animal(parent: T.Object3D, kind: Species) {
   }
   // The guide and shelf use a resting pose without running the walking animation.
   if (tail.length) animate(1.46, false);
-  return { root, neck, animate };
+  return { root, neck, lowerBill, animate };
 }

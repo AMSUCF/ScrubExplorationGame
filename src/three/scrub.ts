@@ -10,10 +10,11 @@ import { mulberry32 } from '../systems/rng';
 import { isOverlayOpen } from '../ui/overlays';
 import { butterfly } from './cover';
 import { flower, plant } from './flora';
+import { groundShade } from './groundShade';
 import { elevation, groundCover, horizon, landscapeLighting, terrain } from './landscape';
 import { PlayView } from './play';
 import { carrier, debris, station } from './props';
-import { clamp, contact, disposeTree, group, Point, Shapes } from './shapes';
+import { clamp, disposeTree, group, Point, Shapes } from './shapes';
 import { stage } from './stage';
 import { animal } from './wildlife';
 
@@ -23,6 +24,7 @@ type Resident = {
   species: string;
   body?: ReturnType<typeof plant>;
   actor?: ReturnType<typeof animal>;
+  moveShade?: ReturnType<typeof groundShade>;
   base?: number;
   wing?: ReturnType<typeof butterfly>;
 };
@@ -33,6 +35,7 @@ export class Scrub extends PlayView {
   private patches = groundCover(this.scene, this.lite);
   private lighting = landscapeLighting(this.scene);
   private sand = terrain(this.scene);
+  private moveBotShade = groundShade(this.sand.geometry, this.scene, this.shade, 1.44, 1.16, 0.84);
   private residents = new Map<number, Resident>();
   private waiting = carrier();
   private rainTime = 0;
@@ -45,7 +48,6 @@ export class Scrub extends PlayView {
   private fieldDay = -1;
   private season: ReturnType<typeof seasonOf>;
   private water?: T.Mesh;
-  private lastPosition = new T.Vector3();
   private clock = 0;
   private tutorial = '';
   private next?: (key: string) => void;
@@ -66,11 +68,10 @@ export class Scrub extends PlayView {
       const model = station(st.kind, state.homeLevel);
       if (st.kind === 'pad') o.add(this.waiting);
       o.add(model);
-      contact(o, this.shade, isPod ? 4.89 : 2.25, isPod ? 3.93 : 2.07, 0.79);
+      groundShade(this.sand.geometry, o, this.shade, isPod ? 4.89 : 2.25, isPod ? 3.93 : 2.07, 0.79);
       if (this.lite) {
-        const shadow = contact(o, this.shade, isPod ? 5.7 : 2.43, isPod ? 4.25 : 2.22, 0.37);
-        shadow.position.x = isPod ? 0.83 : 0.37;
-        shadow.position.z = isPod ? -0.54 : -0.22;
+        groundShade(this.sand.geometry, o, this.shade, isPod ? 5.7 : 2.43, isPod ? 4.25 : 2.22,
+          0.37, isPod ? 0.83 : 0.37, isPod ? -0.54 : -0.22);
       }
       this.register(st.kind, o, isPod ? 1.62 : 0.73, isPod ? 2.64 : 1.23);
     }
@@ -130,7 +131,6 @@ export class Scrub extends PlayView {
   play(select: (key: string) => void) {
     this.next = select;
     this.guide();
-    stage?.invalidate();
   }
   private guide() {
     const s = this.state;
@@ -174,7 +174,6 @@ export class Scrub extends PlayView {
     this.bot.crate.visible = !!s.crate;
     this.waiting.visible = s.pad.length + s.padAnoles > 0;
     this.syncFire();
-    stage?.invalidate();
   }
 
   private removeResident(id: number, old: Resident) {
@@ -246,11 +245,10 @@ export class Scrub extends PlayView {
       else if (species === 'tire') height = 0.34;
       radius = Math.max(radius, 0.361);
     }
-    contact(root, this.shade, radius * 2.84, radius * 2.47, isAnimal(e) ? 0.8 : 0.57);
+    const place = groundShade(this.sand.geometry, root, this.shade, radius * 2.84, radius * 2.47, isAnimal(e) ? 0.8 : 0.57);
+    if (instance.actor) instance.moveShade = place;
     if (height > 1.22 && this.lite) {
-      const shadow = contact(root, this.shade, radius * 2.9, radius * 2.19, 0.37);
-      shadow.position.x = height * 0.33;
-      shadow.position.z = -height * 0.22;
+      groundShade(this.sand.geometry, root, this.shade, radius * 2.9, radius * 2.19, 0.37, height * 0.33, -height * 0.22);
     }
     this.register(String(e.id), root, radius, height);
     this.residents.set(e.id, instance);
@@ -358,11 +356,7 @@ export class Scrub extends PlayView {
     sky.position.copy(this.camera.position);
     sky.material.uniforms.zenith.value.copy(this.skyColor).lerp(fog.color, this.rain).lerp(this.duskColor, dusk);
     sky.material.uniforms.horizon.value.copy(fog.color);
-    if (this.lastPosition.distanceToSquared(this.bot.root.position) > 2) {
-      follow(x, z);
-      this.lastPosition.copy(this.bot.root.position);
-      stage?.invalidate();
-    }
+    follow(x, z);
     if (this.weather) {
       this.weather.position.set(x, 0, z);
       const fall = Math.min(0.12, Math.max(0, t - this.rainTime)) * 21;
@@ -405,6 +399,7 @@ export class Scrub extends PlayView {
     if (!isOverlayOpen()) this.clock = time;
     const t = this.clock;
     const bot = this.bot.root;
+    this.moveBotShade(bot.position);
     const angle = clamp(0.614 + (this.zoom - 1) * 0.81, 0.224, 1.195);
     const d = this.zoom * (11.7 + clamp(0.96 - w / h, 0, 0.63) * 7.9);
     const aim = bot.position.clone();
@@ -436,6 +431,7 @@ export class Scrub extends PlayView {
         const moving = Math.abs(dx) + Math.abs(dz) > 0.00001;
         if (moving) actor.root.rotation.y = Math.atan2(dx, dz);
         root.position.set(e.x / TILE, elevation(e.x / TILE, e.y / TILE), e.y / TILE);
+        instance.moveShade?.();
         if (!(e.species === 'iguana' && this.state.weather.kind === 'cold')) actor.animate(e.id + t, moving);
       }
       if (body) {

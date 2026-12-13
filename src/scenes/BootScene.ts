@@ -1,10 +1,11 @@
-import { artUrl } from '../art/url';
+import { artUrl, assetUrl } from '../art/url';
 import { stage, startCover } from '../three/stage';
 import { cover } from '../three/cover';
 import Phaser from 'phaser';
 import { DOM_ONLY, generateEffectTextures } from '../art/effects';
 import { buildGround, generateTextures } from '../art/placeholders';
 import { services } from '../services';
+import { STORY } from '../systems/mission';
 import { loadGame } from '../systems/save';
 import { GameState, newGame } from '../systems/state';
 import { showTitle } from '../ui/overlays';
@@ -31,6 +32,7 @@ export class BootScene extends Phaser.Scene {
       document.querySelector('[role="progressbar"]')?.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     });
     this.load.json('art-manifest', artUrl('manifest.json'));
+    for (const { id } of STORY) this.load.binary('voice:' + id, assetUrl(`voices/${id}.mp3`));
     this.load.on('filecomplete-json-art-manifest', (_key: string, _type: string, keys: unknown) => {
       if (!Array.isArray(keys)) return;
       for (const k of keys) if (typeof k === 'string' && !DOM_ONLY.has(k)) this.load.image(`art:${k}`, artUrl(k + '.png'));

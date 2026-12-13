@@ -19,7 +19,11 @@ export function makeBot(parent: T.Object3D, portrait = false) {
   shell.box(green, [0, -0.018, 0.106], [1.067, 0.752, 0.646], 0.31, [0, 0, 0], portrait ? 5 : 3);
   shell.box(ink, [0, -0.018, 0.152], [1.019, 0.698, 0.613], 0.301, [0, 0, 0], portrait ? 8 : 3);
   shell.box(0x213948, [0, -0.024, 0.185], [0.97, 0.647, 0.612], 0.3, [0, 0, 0], portrait ? 6 : 3);
-  shell.ring(0x67f5d4, [0, -0.045, 0.498], 0.075, 0.013, [0, 0, Math.PI * 1.17], Math.PI * 0.66, 14);
+  const smile = new Shapes();
+  smile.ring(0x67f5d4, [0, 0, 0], 0.075, 0.013, [0, 0, Math.PI * 1.17], Math.PI * 0.66, 14);
+  const mouth = smile.mesh(0.17, false);
+  mouth.position.set(0, -0.045, 0.498);
+  head.add(mouth);
   for (const side of [-1, 1]) {
     shell.ball(0xff936e, [0.335 * side, -0.121, 0.451], [0.064, 0.032, 0.024], [0, 0.38 * side, 0], detail);
     shell.rod(green, [0.51 * side, 0, -0.046], [0.59 * side, 0, -0.046], 0.176, 0.165, detail);
@@ -125,5 +129,5 @@ export function makeBot(parent: T.Object3D, portrait = false) {
     }
   }
   animate(0);
-  return { root, head, arms, crate, animate };
+  return { root, head, arms, mouth, crate, animate };
 }

@@ -6,7 +6,7 @@ import type { Target } from '../systems/actions';
 import { renderIcons } from '../ui/icons';
 import { isOverlayOpen } from '../ui/overlays';
 import { makeBot } from './robot';
-import { clamp, contact, group, shadeMap } from './shapes';
+import { clamp, group, shadeMap } from './shapes';
 import { stage, View } from './stage';
 
 export function targetKey(target: Target) {
@@ -53,7 +53,6 @@ export abstract class PlayView implements View {
   private targetYaw = 0;
   private targetZoom = 1;
   private drag?: number;
-  private lastShadow = 0;
   private pulseAt = 0;
   private w = 1;
   private h = 1;
@@ -79,7 +78,6 @@ export abstract class PlayView implements View {
     this.hand.setAttribute('aria-label', 'Go to the tutorial target');
     this.markers.append(this.hand);
     document.getElementById('ui')!.prepend(this.markers);
-    contact(this.bot.root, this.shade, 1.83, 1.47, 0.84);
     this.bot.root.scale.setScalar(0.787);
     this.register('robot', this.bot.root, 0.47, 1.17);
     this.cursor.rotation.x = this.pulse.rotation.x = -Math.PI / 2;
@@ -308,10 +306,6 @@ export abstract class PlayView implements View {
       this.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * speed;
       this.bot.root.rotation.y = this.heading;
       this.bot.animate(t, busy || body.body?.velocity.lengthSq() ? 1 : 0, body.texture.key === 'robot_happy', this.working);
-      if (now - this.lastShadow > 120 && (busy || body.body?.velocity.lengthSq() || this.working)) {
-        stage?.invalidate();
-        this.lastShadow = now;
-      }
     }
   }
 

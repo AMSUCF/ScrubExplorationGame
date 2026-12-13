@@ -41,11 +41,25 @@ try {
     await button('Watch opening story').tap();
     await scene('acorn').waitFor();
     assert.equal(await page.evaluate(() => !!window.__stage()), !flat);
+    await page.waitForFunction(() => window.__audio.dialogue?.level > 0.05);
     await page.keyboard.press('Space');
     await button('Resume intro').waitFor();
+    const offset = await page.evaluate(() => window.__audio.dialogue.offset);
+    assert.ok(offset > 0, 'Paused mid-line');
     const at = await clock();
     await page.waitForTimeout(350);
     assert.equal(await clock(), at, 'Pause freezes the story');
+    assert.equal(await page.evaluate(() => window.__audio.dialogue.source), undefined);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => !!window.__audio.dialogue.source?.buffer);
+    const resumed = await page.evaluate(() => window.__audio.ctx.currentTime - window.__audio.dialogue.start);
+    assert.ok(resumed >= offset, 'Resume continues from the paused word');
+    await page.keyboard.press('Space');
+    const sound = page.locator('.mission-sound');
+    await sound.tap();
+    await page.waitForFunction(() => window.__audio.sfxBus.gain.value < 0.01);
+    await sound.tap();
+    await page.waitForFunction(() => window.__audio.sfxBus.gain.value > 0.95);
     for (const [id, words] of [['acorn', /acorns/], ['grass', /cogongrass/], ['arrival', /restore the Florida scrub/], ['restore', /native plants/]]) {
       if (id === 'grass') await page.keyboard.press('ArrowRight');
       else if (id !== 'acorn') await button('Next scene').tap();
@@ -54,6 +68,13 @@ try {
       await root.waitFor();
       await button('Resume intro').waitFor();
       assert.match(await root.locator('p').innerText(), words);
+      const spoken = await page.evaluate(async () => {
+        const line = window.__audio.dialogue;
+        const clip = await line.clip;
+        const beat = window.__game.scene.getScene('Intro').story.beat;
+        return !line.source && clip?.duration > 2 && beat.voiceAt + clip.duration <= beat.duration;
+      });
+      assert.ok(spoken, 'The full line fits the scene and stays paused for ' + id);
       const visible = await root.locator('button, img, p, strong').evaluateAll(els => els.every(el => {
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && r.x >= 0 && r.y >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
@@ -61,10 +82,11 @@ try {
       assert.ok(visible, 'Readable controls and caption for ' + id);
     }
     await button('Resume intro').tap();
-    await page.waitForFunction(() => window.__game.scene.getScene('Intro').story.seconds > 0.05);
+    await page.waitForFunction(() => window.__audio.dialogue.level > 0.05);
     if (flat) await page.keyboard.press('Escape');
     else await button('Return to title').tap();
     await button('Watch opening story').waitFor();
+    assert.ok(await page.evaluate(() => !window.__audio.dialogue.source && !window.__audio.dialogue.clip));
     assert.equal(await save(), before, 'Replay never writes to the save');
     assert.equal(await page.locator('.mission').count(), 0);
     if (!flat) {

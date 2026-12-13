@@ -6,16 +6,19 @@ const path = (name) => resolve('dist', name);
 const read = (name) => readFileSync(path(name), 'utf8');
 const encode = (name) => readFileSync(path(name)).toString('base64');
 let html = read('index.html');
-const mime = { json: 'application/json', webp: 'image/webp', png: 'image/png' };
+const mime = { json: 'application/json', webp: 'image/webp', png: 'image/png', mp3: 'audio/mpeg' };
 const files = {};
-for (const file of readdirSync(path('art'))) {
-  const type = mime[file.split('.').pop()];
-  if (type) files[file] = [type, encode('art/' + file)];
+for (const folder of ['art', 'voices']) {
+  for (const file of readdirSync(path(folder))) {
+    const type = mime[file.split('.').pop()];
+    const key = folder + '/' + file;
+    if (type) files[key] = [type, encode(key)];
+  }
 }
-const embed = `globalThis.scrubArt = {};
+const embed = `globalThis.scrubAssets = {};
 for (const [file,[type,text]] of Object.entries(${JSON.stringify(files)})) {
   const bytes = Uint8Array.from(atob(text), c=>c.charCodeAt(0));
-  globalThis.scrubArt[file] = URL.createObjectURL(new Blob([bytes],{type}));
+  globalThis.scrubAssets[file] = URL.createObjectURL(new Blob([bytes],{type}));
 }`;
 const licenses = [
   'node_modules/three/LICENSE',
@@ -30,7 +33,7 @@ html = html.replace(
 );
 html = html
   .replace(/<link rel="preload"[^>]+>/g, '')
-  .replace('./art/robot.png', () => 'data:image/png;base64,' + files['robot.png'][1])
+  .replace('./art/robot.png', () => 'data:image/png;base64,' + files['art/robot.png'][1])
   .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, (_, file) => {
     const js = read(file).replace(/<\/script/gi, '<\\/script');
     return `<script>${embed}</script><script type="module">${js}</script>`;

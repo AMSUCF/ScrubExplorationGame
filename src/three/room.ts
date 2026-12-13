@@ -7,7 +7,6 @@ import { PlayView, targetKey } from './play';
 import { contact, group, Point, polar, Shapes } from './shapes';
 import { landscapeLighting } from './landscape';
 import { plant } from './flora';
-import { stage } from './stage';
 
 const wood = 0xb9733e,
   cream = 0xffedc6,
@@ -132,6 +131,7 @@ export class Room extends PlayView {
     visit: (key: string) => void,
   ) {
     super();
+    contact(this.bot.root, this.shade, 1.83, 1.47, 0.84);
     this.size = ROOM_SIZES[state.homeLevel];
     const { w, h } = this.size;
     const light = landscapeLighting(this.scene);
@@ -203,7 +203,6 @@ export class Room extends PlayView {
         label.setAttribute('aria-label', 'Visit ' + name);
       }
     }
-    stage?.invalidate();
   }
   height() {
     return 0;

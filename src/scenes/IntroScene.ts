@@ -34,7 +34,10 @@ export class IntroScene extends Phaser.Scene {
     audio.ambient('day');
     if (stage) {
       this.cameras.main.setAlpha(0);
-      stage.display(missionFilm(() => this.story.frame(this.reduced.matches)));
+      stage.display(missionFilm(
+        () => this.story.frame(this.reduced.matches),
+        () => this.reduced.matches ? 0 : audio.dialogue?.level ?? 0,
+      ));
     } else {
       this.illustration = illustratedMission(this);
     }
@@ -48,6 +51,7 @@ export class IntroScene extends Phaser.Scene {
     document.addEventListener('visibilitychange', resetClock);
     this.reduced.addEventListener('change', redraw);
     this.events.once('shutdown', () => {
+      audio.dialogue?.stop();
       document.removeEventListener('visibilitychange', resetClock);
       this.reduced.removeEventListener('change', redraw);
       this.caption.remove();
@@ -58,24 +62,27 @@ export class IntroScene extends Phaser.Scene {
 
   private cut(): void {
     this.caption.update();
-    switch (this.story.beat.id) {
-      case 'acorn': audio.animal('jay', { vol: 0.65 }); break;
-      case 'grass': audio.animal('jay', { vol: 0.85 }); break;
-      case 'arrival':
-        if (this.reduced.matches) audio.robot('wake');
-        else audio.sfx('whoosh', { vol: 0.75 });
-        break;
-      case 'restore': audio.robot('happy'); break;
-    }
+    const { id, voiceAt } = this.story.beat;
     // Draw on a manual cut too, even while paused.
     if (this.story.index > 0) stage?.render(0);
     this.illustration?.(this.story.frame(this.reduced.matches));
+    audio.dialogue?.cue(this.cache.binary.get('voice:' + id), voiceAt, this.story.paused);
     this.lastTime = performance.now();
+    if (this.story.paused) return;
+    switch (id) {
+      case 'acorn': audio.animal('jay', { vol: 0.52 }); break;
+      case 'arrival':
+        if (this.reduced.matches) audio.robot('wake', { vol: 0.58 });
+        else audio.sfx('whoosh', { vol: 0.64 });
+        break;
+      case 'restore': audio.robot('happy', { vol: 0.65 }); break;
+    }
   }
 
   private finish(): void {
     if (this.done) return;
     this.done = true;
+    audio.dialogue?.stop();
     this.caption.remove();
     if (this.state) {
       this.state.introSeen = true;
@@ -99,7 +106,8 @@ export class IntroScene extends Phaser.Scene {
     if (index !== this.story.index) return this.cut();
     if (this.story.beat.id === 'arrival' && !this.reduced.matches) {
       if (before < LAND && this.story.seconds >= LAND) audio.sfx('land');
-      if (before < WAKE && this.story.seconds >= WAKE) audio.robot('wake');
+      const chime = WAKE - 0.25;
+      if (before < chime && this.story.seconds >= chime) audio.robot('wake', { vol: 0.42 });
     }
     stage?.render(delta, this.story.paused || this.reduced.matches);
     this.illustration?.(this.story.frame(this.reduced.matches));

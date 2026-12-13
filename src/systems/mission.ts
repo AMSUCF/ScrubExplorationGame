@@ -1,19 +1,19 @@
 /** The story's clock drives the two renderers, captions and sound cues together. */
 export const STORY = [
   {
-    id: 'acorn', actor: 'jay', duration: 5, still: 0.45,
+    id: 'acorn', actor: 'jay', duration: 4.5, still: 0.45, voiceAt: 0.51,
     line: 'I hide acorns in the sand. Some grow into scrub oaks!',
   },
   {
-    id: 'grass', actor: 'jay', duration: 5, still: 2.1,
+    id: 'grass', actor: 'jay', duration: 5, still: 2.1, voiceAt: 0.22,
     line: 'But invasive cogongrass is taking over our open sand. Can anyone help?',
   },
   {
-    id: 'arrival', actor: 'robot', duration: 5.5, still: 4.6,
+    id: 'arrival', actor: 'robot', duration: 6.15, still: 4.6, voiceAt: 2.43,
     line: 'I’m Scrub Bot! My mission is to restore the Florida scrub.',
   },
   {
-    id: 'restore', actor: 'robot', duration: 5.5, still: 3.59,
+    id: 'restore', actor: 'robot', duration: 5.35, still: 3.59, voiceAt: 0.4,
     line: 'Let’s pull cogongrass and grow native plants so wildlife can come home!',
   },
 ] as const;
