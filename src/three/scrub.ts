@@ -11,8 +11,9 @@ import { isOverlayOpen } from '../ui/overlays';
 import { butterfly } from './cover';
 import { flower, plant } from './flora';
 import { groundShade } from './groundShade';
-import { elevation, groundCover, horizon, landscapeLighting, terrain } from './landscape';
+import { elevation, groundCover, landscapeLighting, terrain } from './landscape';
 import { PlayView } from './play';
+import { preserveBoundary } from './preserve';
 import { carrier, debris, station } from './props';
 import { clamp, disposeTree, group, Point, Shapes } from './shapes';
 import { stage } from './stage';
@@ -23,6 +24,7 @@ type Resident = {
   signature: string;
   species: string;
   body?: ReturnType<typeof plant>;
+  canopy?: T.Box3;
   actor?: ReturnType<typeof animal>;
   moveShade?: ReturnType<typeof groundShade>;
   base?: number;
@@ -31,7 +33,7 @@ type Resident = {
 
 export class Scrub extends PlayView {
   private lite = stage?.lite ?? false;
-  private backdrop = horizon(this.scene, false, this.lite);
+  private boundary = preserveBoundary(this.scene, this.lite);
   private patches = groundCover(this.scene, this.lite);
   private lighting = landscapeLighting(this.scene);
   private sand = terrain(this.scene);
@@ -219,6 +221,10 @@ export class Scrub extends PlayView {
       mesh.rotation.y = attach ? 0 : e.id * 2.392;
       root.add(mesh);
       instance.body = mesh;
+      // Vines can reach away from their small tap target into a nearby tree.
+      // Measure the actual foliage once, including its growth and orientation.
+      root.updateMatrixWorld();
+      instance.canopy = new T.Box3().setFromObject(mesh);
       const charred = native && e.burnedDay === this.state.day;
       instance.base = charred ? 0x675041 : choked ? 0xc0ad86 : 0xffffff;
       mesh.material.color.setHex(instance.base);
@@ -414,7 +420,6 @@ export class Scrub extends PlayView {
     const { x, z } = bot.position;
     this.atmosphere(t, x, z);
     const low = this.zoom < 0.87;
-    this.backdrop.visible = low || x < 11 || z < 11 || x > 45 || (z > 33 && this.yaw > 1.6);
     this.lighting.sky.visible = low;
     for (const patch of this.patches) {
       if (!patch.geometry.boundingSphere) patch.geometry.computeBoundingSphere();
@@ -454,7 +459,8 @@ export class Scrub extends PlayView {
         dz = hit.root.position.z - z;
       const near = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw);
       const lateral = Math.abs(dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw));
-      const foliage = this.residents.get(Number(key))?.body;
+      const resident = this.residents.get(Number(key));
+      const foliage = resident?.body;
       // Wide crowns can hide the robot even when the trunk is off to one side.
       const clearance = foliage && hit.radius > 1.5 ? hit.radius + 0.28 : hit.radius * 0.72 + 0.15;
       const blocking =
@@ -462,17 +468,22 @@ export class Scrub extends PlayView {
         lateral < clearance &&
         near < (hit.height - 0.36) / Math.tan(0.614 + (this.zoom - 1) * 0.81);
       // Keep a plant selectable and its field marks visible even if it is in front of the player.
-      if (foliage) {
+      if (foliage && resident.canopy) {
         const mat = foliage.material;
-        if (mat.transparent !== blocking) {
-          mat.transparent = blocking;
-          mat.opacity = blocking ? 0.19 : 1;
-          mat.depthWrite = !blocking;
-          mat.side = blocking ? T.FrontSide : T.DoubleSide;
+        // Dozens of overlapping leaves can become opaque when the camera is in the crown.
+        const gap = resident.canopy.distanceToPoint(this.camera.position);
+        const opacity = blocking ? (hit.radius > 1.5 ? 0.07 : 0.12) : 1;
+        mat.opacity = opacity * T.MathUtils.smoothstep(gap, 0.16, 1.25);
+        const fading = mat.opacity < 1;
+        if (mat.transparent !== fading) {
+          mat.transparent = fading;
+          mat.depthWrite = !fading;
+          mat.side = fading ? T.FrontSide : T.DoubleSide;
           mat.needsUpdate = true;
         }
       } else hit.root.visible = !blocking;
     }
     this.finish(time);
+    this.boundary(bot.position, this.camera);
   }
 }

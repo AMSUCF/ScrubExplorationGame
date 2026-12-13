@@ -165,8 +165,8 @@ export const GUIDE: GuideEntry[] = [
     category: 'hazard',
     facts: [
       'A tortoise looking for food can get tangled in old wire.',
-      'A fence can split one home into two.',
-      'An opening helps wildlife reach food, shelter and mates.',
+      'A low wire fence can cut a tortoise off from its food.',
+      'A tortoise can walk under a wooden rail if the gap is big enough.',
     ],
     helped: 'Remove the fence so animals can walk through.',
   },

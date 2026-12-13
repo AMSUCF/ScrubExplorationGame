@@ -3,7 +3,7 @@ import { LAND, WAKE, type Frame } from '../systems/mission';
 import { mulberry32, pick } from '../systems/rng';
 import { butterfly } from './cover';
 import { flower, palmetto, plant, tuft } from './flora';
-import { horizon, landscapeLighting, pebbles, terrain } from './landscape';
+import { storyHorizon, landscapeLighting, pebbles, terrain } from './landscape';
 import { debris, pod } from './props';
 import { makeBot } from './robot';
 import { contact, group, Point, polar, shadeMap, Shapes, tau } from './shapes';
@@ -17,7 +17,7 @@ function clearing(scene: T.Scene) {
   const rng = mulberry32(342);
   const light = landscapeLighting(scene, true);
   terrain(scene, true);
-  horizon(scene, true, true);
+  storyHorizon(scene, true);
   const brush = new Shapes();
   for (const side of [-1, 1]) {
     const oak = plant('oak', side + 48, 3, false, false, undefined, stage?.lite);

@@ -110,9 +110,14 @@ export function terrain(scene: T.Scene, hero = false) {
     }
   });
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  tex.repeat.set(24, 24);
+  // Extend the sand beneath the distant pines without changing the field's
+  // tile scale, texture alignment or triangle spacing used for ground shadows.
+  const segments = hero ? 36 : 120;
+  const extent = hero ? 88 : (88 * segments) / 92;
+  tex.repeat.setScalar((24 * extent) / 88);
+  tex.offset.setScalar((24 - tex.repeat.x) / 2);
   tex.anisotropy = 2;
-  const g = new T.PlaneGeometry(88, 88, hero ? 36 : 92, hero ? 36 : 92);
+  const g = new T.PlaneGeometry(extent, extent, segments, segments);
   g.rotateX(-Math.PI / 2);
   if (!hero) g.translate(MAP_W / 2, 0, MAP_H / 2);
   const pos = g.attributes.position,
@@ -144,8 +149,8 @@ export function terrain(scene: T.Scene, hero = false) {
   return ground;
 }
 
-/** Layered low scrub with sparse, open crowns of sand pines above the shrub line. */
-export function horizon(scene: T.Scene, hero = false, lite = false) {
+/** Compressed backdrop for the title and story's fixed camera. */
+export function storyHorizon(scene: T.Scene, lite = false) {
   const rng = mulberry32(144);
   const colors = [0x6c933f, 0x4c894a, 0x86ae4a, 0x93a63f, 0x3a753b];
   const border = new Shapes();
@@ -162,18 +167,8 @@ export function horizon(scene: T.Scene, hero = false, lite = false) {
         0.49,
       );
   }
-  for (let i = 0; i < (hero ? 112 : lite ? 158 : 360); i++) {
-    let x, z;
-    if (hero) {
-      x = (rng() - 0.5) * 52;
-      z = -10 - rng() * 25;
-    } else {
-      const side = i % 4;
-      const margin = rng() * 6 + 0.55;
-      x = side < 2 ? (side ? MAP_W + margin : -margin) : rng() * MAP_W;
-      z = side < 2 ? rng() * MAP_H : side === 2 ? MAP_H + margin : -margin;
-    }
-    const o: Point = [x, hero ? 0 : elevation(x, z), z];
+  for (let i = 0; i < 112; i++) {
+    const o: Point = [(rng() - 0.5) * 52, 0, -10 - rng() * 25];
     bush(o, 0.83 + rng() * 2.24);
     if (i % 5) continue;
     const h = 3 + rng() * 6.47;
@@ -199,9 +194,8 @@ export function horizon(scene: T.Scene, hero = false, lite = false) {
     }
   }
   const backdrop = border.mesh(0, false);
-  if (hero) backdrop.scale.y = 0.43;
+  backdrop.scale.y = 0.43;
   scene.add(backdrop);
-  return backdrop;
 }
 
 export function pebbles(s: Shapes, rng: Rng, o: Point, size: number) {

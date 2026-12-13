@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { mulberry32, pick } from '../systems/rng';
 import { flower, palmetto, plant, tuft } from './flora';
-import { horizon, landscapeLighting, pebbles, terrain } from './landscape';
+import { storyHorizon, landscapeLighting, pebbles, terrain } from './landscape';
 import { pod } from './props';
 import { makeBot } from './robot';
 import { clamp, contact, group, Point, polar, shadeMap, Shapes, tau } from './shapes';
@@ -39,7 +39,7 @@ export function cover() {
     rng = mulberry32(1989);
   const light = landscapeLighting(scene, true);
   terrain(scene, true);
-  horizon(scene, true);
+  storyHorizon(scene);
   const bot = makeBot(scene, true),
     tortoise = animal(scene, 'tortoise'),
     jay = animal(scene, 'jay');

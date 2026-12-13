@@ -85,7 +85,7 @@ export const LINES = {
   lookAtEdge: 'Look along the edge of the scrub for new arrivals.',
   lookForStorm: 'Watch the sky. You’ll learn about this when a storm comes.',
   lookForFire: 'You’ll learn about this when fire comes to the scrub.',
-  tortoiseHint: 'Clear the fences and restore at least sixty-five percent of Sand Scrub.',
+  tortoiseHint: 'Clear the old wire fences and restore at least sixty-five percent of Sand Scrub.',
   mouseHint: 'Help a tortoise return and dig a burrow for this neighbor.',
   indigoHint: 'Help tortoises dig two burrows and move the tegus to pickup.',
   jayHint: 'Restore sixty percent of Oak Scrub. Grow six healthy oaks there, trim thickets and help the cats find homes.',

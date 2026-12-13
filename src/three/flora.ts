@@ -35,13 +35,44 @@ export function tuft(s: Shapes, rng: Rng, o: Point, size: number, dry = false, c
   }
 }
 
+/** Distant sand pines. Tapered, leaning trunks and loose sprays of needles. */
+export function sandPine(s: Shapes, rng: Rng, o: Point, h: number) {
+  const bend = polar(o, 0, 0, h * 0.42);
+  const lean = rng() * tau;
+  const top = polar(bend, lean, h * 0.1, h * 0.58);
+  s.rod(0x755038, o, bend, 0.148, 0.108, 6);
+  s.rod(0x80593b, bend, top, 0.108, 0.028, 5);
+  for (let j = 0; j < 12; j++) {
+    const f = j / 12, a = lean + j * 2.4;
+    const fork = polar(top, lean + Math.PI, h * f * 0.09, -h * f * 0.522);
+    const radius = (0.06 + f * 0.24) * h;
+    const end = polar(fork, a, radius, 0.22 + rng() * 0.49);
+    s.rod(0x6e4a2f, fork, end, 0.064, 0.019, 4);
+    for (let i = 0; i < 4; i++) {
+      const b = polar(end, a + i * 2.4, i * 0.126, -0.2 + rng() * 0.22);
+      const c = pick(rng, [0x245734, 0x375f34, 0x47733a, 0x69923a]);
+      // Uneven needle sprays break up the silhouette at the top of the ridge.
+      const center = polar(b, a, 0.1, 0.29);
+      for (let k = 0; k < 8; k++) {
+        const angle = a + (k * tau) / 8;
+        const tip = polar(center, angle, 0.29 + rng() * 0.43, rng() * 0.51);
+        const left = polar(center, angle - 1.54, 0.34);
+        const right = polar(center, angle + 1.54, 0.34);
+        s.face(b, left, tip, c, [0.32, 0.9, 1.34]);
+        s.face(b, tip, right, c, [0.32, 1.34, 0.82]);
+      }
+    }
+  }
+}
+
 /** Saw palmetto. Individual pleated segments radiate from each long petiole. */
-export function palmetto(s: Shapes, rng: Rng, o: Point, scale = 1, blossom = false) {
+export function palmetto(s: Shapes, rng: Rng, o: Point, scale = 1, blossom = false, distant = false) {
   const base = polar(o, 1.7, scale * 0.18, scale * 0.18);
   s.rod(0x785734, polar(o, -1.8, scale * 0.58), base, scale * 0.19, scale * 0.127);
-  for (let i = 0; i < 16; i++) {
+  const fansPerPlant = distant ? 7 : 16, blades = distant ? 4 : 9;
+  for (let i = 0; i < fansPerPlant; i++) {
     const a = i * 2.4,
-      tilt = (i / 16) * 1.23 + 0.16 + rng() * 0.25;
+      tilt = (i / fansPerPlant) * 1.23 + 0.16 + rng() * 0.25;
     const reach = scale * (0.72 + rng() * 0.34);
     const center = polar(base, a, reach * Math.sin(tilt), reach * Math.cos(tilt));
     s.rod(0x94a832, base, center, scale * 0.029, scale * 0.018, 5);
@@ -51,12 +82,14 @@ export function palmetto(s: Shapes, rng: Rng, o: Point, scale = 1, blossom = fal
       const q = polar(center, a, Math.sin(tilt) * d * Math.cos(angle), Math.cos(tilt) * d * Math.cos(angle) + ridge);
       return polar(q, a + Math.PI / 2, Math.sin(angle) * d, (-0.18 * d * d) / scale);
     };
-    for (let j = -9; j <= 9; j++) {
-      const ang = j * 0.152;
+    const step = distant ? 0.32 : 0.152;
+    const half = distant ? 0.163 : 0.077;
+    for (let j = -blades; j <= blades; j++) {
+      const ang = j * step;
       const tip = dir(ang, len * (0.83 + rng() * 0.19));
       const crease = dir(ang, len * 0.47, scale * 0.045);
-      const l = dir(ang - 0.077, len * 0.56),
-        r = dir(ang + 0.077, len * 0.56);
+      const l = dir(ang - half, len * 0.56),
+        r = dir(ang + half, len * 0.56);
       s.face(center, l, crease, c, [0.35, 0.72, 1.08]);
       s.face(center, crease, r, c, [0.45, 1.26, 0.83]);
       s.face(l, tip, crease, c, [0.72, 1.1, 1.08]);

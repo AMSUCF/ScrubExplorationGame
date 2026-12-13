@@ -105,8 +105,18 @@ export function debris(kind: HazardId | 'burrow', hp: number) {
   const s = new Shapes();
   switch (kind) {
     case 'fence':
-      s.box(0x996138, [0, 0.53, 0], [0.17, 1.09, 0.17], 0.016, [-0.047, 0, 0.09]);
-      for (let i = 0; i < hp; i++) s.box(0xc98b4b, [0, 0.388 + i * 0.347, 0.056], [0.13, 0.169, 1.059], 0.013, [0.064, 0, 0]);
+      // Old, sagging wire matches the removable hazard in the guide and recycler.
+      s.box(0x865139, [0, 0.46, 0], [0.14, 1.11, 0.146], 0.014, [-0.047, 0, 0.1]);
+      for (let i = 0; i < hp; i++) {
+        const y = 0.32 + i * 0.41;
+        const pin: Point = [0.081 - y * 0.1, y, 0];
+        s.ring(0xa3532a, pin, 0.069, 0.024, [0, 0, 0]);
+        for (const side of [-1, 1]) {
+          const end: Point = [0.04, y - 0.113, side * 0.51];
+          s.rod(0x633624, pin, end, 0.026, 0.025, 6);
+          s.rod(0xb4552a, [0.05, y - 0.13, side * 0.18], [0.05, y + 0.024, side * 0.33], 0.027, 0.012, 5);
+        }
+      }
       break;
     case 'tire':
       s.ring(0x28333a, [0, 0.158, 0], 0.384, 0.131, [1.57, 0, 0]);

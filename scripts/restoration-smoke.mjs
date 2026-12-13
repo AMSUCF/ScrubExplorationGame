@@ -59,7 +59,7 @@ try {
   await touch({ x: 110, y: 346 }, { x: 430, y: 346 });
   assert.equal((await work()).cuts.length, 0);
   assert.equal((await work()).brushes, 1);
-  assert.match(await page.locator('.care-feedback').textContent(), /caught the blade/);
+  assert.match(await page.locator('.care-feedback').textContent(), /The branch is safe! Try a short swipe/);
   await touch({ x: 114, y: 346 }, { x: 162, y: 346 });
   assert.deepEqual((await work()).cuts, [0]);
   await page.getByRole('button', { name: 'Pause vine care' }).click();
@@ -102,7 +102,7 @@ try {
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Wildlife', exact: true }).click();
   await page.locator('.monitor.in').waitFor();
-  assert.match(await page.locator('.monitor').textContent(), /Clear the old fences/);
+  assert.match(await page.locator('.monitor').textContent(), /Clear the old wire fences/);
   assert.match(await page.locator('.monitor').textContent(), /Healthy scrub oaks/);
   await page.screenshot({ path: 'screenshots/refined-monitor.png' });
   await page.getByRole('button', { name: 'Close', exact: true }).click();

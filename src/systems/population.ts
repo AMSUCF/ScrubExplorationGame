@@ -56,7 +56,7 @@ export function speciesNeeds(s: GameState, species: NativeAnimalId): Need[] {
   switch (species) {
     case 'tortoise':
       return [
-        { icon: 'fence', met: !has(s, 'fence', 'sand'), forArrival: true, label: 'Clear the old fences in Sand Scrub' },
+        { icon: 'fence', met: !has(s, 'fence', 'sand'), forArrival: true, label: 'Clear the old wire fences in Sand Scrub' },
         { icon: worstIn(s, 'sand'), met: zoneHealth(s, 'sand') >= 65, forArrival: true, label: `Sand Scrub: ${zoneHealth(s, 'sand')} / 65% restored` },
         { icon: 'tegu', met: !has(s, 'tegu'), forArrival: false, label: 'Safely relocate the tegus' },
       ];
