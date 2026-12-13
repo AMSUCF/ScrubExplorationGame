@@ -1,4 +1,6 @@
-// Wordless heads-up display: battery, day, zone health, and an icon inventory.
+import { bindVoice, listen, stopReading } from './reading';
+import { LINES, type Line } from '../data/lines';
+import { taskLine } from '../systems/tasks';
 import { audio } from '../audio';
 import { BAG_CAPACITY, JAR_CAPACITY } from '../config';
 import { ICON } from '../data/icons';
@@ -88,7 +90,7 @@ export class Hud {
     const sound = el('button', 'icon-btn', buttons);
     sound.setAttribute('aria-label', 'Sound');
     const paintSound = () => {
-      const on = audio.musicOn || audio.sfxOn;
+      const on = audio.soundOn;
       sound.innerHTML = renderIcons(`${on ? ICON.sound : ICON.mute}<small>Sound</small>`);
       sound.setAttribute('aria-pressed', String(on));
     };
@@ -201,18 +203,27 @@ export class Hud {
     this.set('inv', inv, () => (this.inventory.innerHTML = renderIcons(inv)));
     const list = goals.map((t) => `<li class="${t.done ? 'done' : ''}">${t.done ? ICON.done : t.icon}<span>${t.label}</span><small>${t.done ? 'Done!' : `${t.progress}/${t.goal} · +${t.reward} parts`}</small></li>`).join('');
     this.set('tasks', `${this.tasksOpen}:${list}`, () => {
+      const opening = this.tasks.hidden && this.tasksOpen;
+      stopReading(this.tasks);
       this.tasks.hidden = !this.tasksOpen || !goals.length;
-      this.tasks.innerHTML = renderIcons(`<h3>Today’s little list</h3><ul>${list}</ul>`);
+      if (this.tasks.hidden) return;
+      this.tasks.innerHTML = renderIcons(`<div class="read-heading"><h3>Today’s goals</h3>${listen}</div><ul>${list}</ul>`);
+      const left = goals.filter(t => !t.done).map(taskLine);
+      bindVoice(this.tasks, left.length ? left : 'allGoals', opening);
     });
-    const firstGrass = state.entities.some(e => e.kind === 'invasivePlant' && e.species === 'cogon' && e.tx >= FIRST_RESCUE.tx && e.tx <= FIRST_RESCUE.tx + 1 && e.ty >= FIRST_RESCUE.ty && e.ty <= FIRST_RESCUE.ty + 1);
-    const hint = state.location === 'home' || tutorialActive(state) ? ''
-      : state.fires.length ? 'Tap the flames to contain the fire or let old scrub renew.'
-      : !state.scanned.includes('cogon') && state.entities.some(e => e.kind === 'invasivePlant' && e.species === 'cogon') ? 'Tap the white-plumed grass and choose Scan.'
-      : firstGrass && state.day === 1 ? 'Pull both clumps of cogon grass to free the rosemary.'
-      : state.entities.some(e => e.kind === 'invasivePlant' && e.tx === VINE_ROOT.tx && e.ty === VINE_ROOT.ty && e.species === 'airpotato') ? 'Follow the vine up the oak near home. Try untangling it.'
-      : state.stats.planted === 0 ? 'Gather seeds from native plants and grow them in your pod.'
-      : 'Watch for returning wildlife. Try saying hello!';
-    this.set('hint', hint, () => { this.hint.textContent = hint; this.hint.hidden = !hint; });
+    const hint: Line | '' = state.location === 'home' || tutorialActive(state) ? ''
+      : state.fires.length ? 'fireAlert'
+      : !state.scanned.includes('cogon') && state.entities.some(e => e.kind === 'invasivePlant' && e.species === 'cogon') ? 'freeScan'
+      : state.day === 1 && state.entities.some(e => e.kind === 'invasivePlant' && e.species === 'cogon' && e.tx >= FIRST_RESCUE.tx && e.tx <= FIRST_RESCUE.tx + 1 && e.ty >= FIRST_RESCUE.ty && e.ty <= FIRST_RESCUE.ty + 1) ? 'freePull'
+      : state.entities.some(e => e.kind === 'invasivePlant' && e.tx === VINE_ROOT.tx && e.ty === VINE_ROOT.ty && e.species === 'airpotato') ? 'freeVine'
+      : state.stats.planted === 0 ? 'freeGrow' : 'freeWild';
+    this.set('hint', hint, () => {
+      stopReading(this.hint);
+      this.hint.hidden = !hint;
+      if (!hint) return;
+      this.hint.innerHTML = `<span>${LINES[hint]}</span>${listen}`;
+      bindVoice(this.hint, hint, !this.tasksOpen && !document.querySelector('.overlay:not(.out)'));
+    });
   }
 
   /** CSS px from the top of the screen covered by the topbar, inventory and (when it sits there) the coach. */
@@ -230,6 +241,7 @@ export class Hud {
   /** The HUD outlives the play scenes. Keep the previous run's messages out of a fresh game. */
   resetForNewGame(): void {
     if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
+    stopReading(this.root);
     this.toastTimer = null;
     this.message.hidden = true;
     this.message.textContent = '';

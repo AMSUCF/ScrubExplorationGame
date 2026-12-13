@@ -1,6 +1,8 @@
 // The tutorial's coach: a small card under the HUD with the robot, the current step, and a progress
 // bar. It advances the tutorial as steps are done, cheers each one, and highlights the buttons to
 // press (HUD, home navigation, nursery and action tray). The scene draws the hand in the world.
+import { bindVoice, listen, readingIn, stopReading } from './reading';
+import { LINES } from '../data/lines';
 import { audio } from '../audio';
 import { ICON } from '../data/icons';
 import { services } from '../services';
@@ -10,7 +12,7 @@ import { renderIcons } from './icons';
 
 /** How often the coach re-checks the steps and redraws (ms). */
 const SYNC_MS = 160;
-const CHEER_MS = 1300;
+const CHEER_MS = 440;
 const CHEERS = ['Nice work!', 'Wonderful!', 'You did it!', 'Lovely!', 'Just right!', 'Well done!'];
 
 const safe = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -29,6 +31,7 @@ export class Coach {
   private state: GameState | null = null;
   private current: Guidance | null = null;
   private key = '';
+  private toRead = false;
   private glowing = new Set<Element>();
   private minimized = false;
   private cheerUntil = 0;
@@ -135,6 +138,7 @@ export class Coach {
     // Behind a card the coach keeps its space, so nothing below it jumps around.
     this.root.classList.toggle('behind', overlay);
     if (!g) {
+      stopReading(this.root);
       // Drop the coach's height immediately so the free-play marker can use that space.
       if (this.key !== '' || this.height !== 0) {
         this.key = '';
@@ -148,13 +152,19 @@ export class Coach {
     }
     const cheering = now < this.cheerUntil;
     const key = cheering ? `cheer|${this.minimized}|${this.cheer}` : `${this.minimized}|${g.index}|${g.title}|${g.text}|${g.ack}|${g.detour}`;
-    if (key === this.key) return;
+    if (key === this.key) {
+      if (this.toRead && !overlay) this.read(g);
+      return;
+    }
+    stopReading(this.root);
     const fresh = !this.key.startsWith(cheering ? 'cheer' : `${this.minimized}|${g.index}|`);
     this.key = key;
     this.root.classList.toggle('minimized', this.minimized);
     this.root.classList.toggle('cheering', cheering);
     this.root.classList.toggle('detour', !!g.detour);
     this.root.innerHTML = renderIcons(cheering ? this.cheerHtml() : this.minimized ? this.pillHtml(g) : this.cardHtml(g));
+    this.toRead = !cheering && !this.minimized;
+    if (this.toRead && !overlay) this.read(g);
     if (fresh) {
       this.root.classList.remove('arrive');
       void this.root.offsetWidth;
@@ -163,11 +173,18 @@ export class Coach {
     this.measure(true);
   }
 
+  private read(g: Guidance): void {
+    const list = this.hud.querySelector<HTMLElement>('.today-list');
+    if (list && readingIn(list)) return;
+    this.toRead = false;
+    bindVoice(this.root, g.text.endsWith(LINES.low) ? [g.voice, 'low'] : g.voice);
+  }
+
   private cardHtml(g: Guidance): string {
     const pct = Math.round((g.index / g.total) * 100);
     const eyebrow = g.detour ? 'A little detour' : safe(g.chapterName);
     return `<div class="coach-card">
-      <img class="coach-bot" src="${services.icon('robot')}" alt="" />
+      <div class="coach-reader"><img class="coach-bot" src="${services.icon('robot')}" alt="" />${listen}</div>
       <div class="coach-body">
         <div class="coach-eyebrow"><span class="coach-chapter">${eyebrow} ·</span><span class="coach-count" aria-label="step ${g.index + 1} of ${g.total}">${g.index + 1}/${g.total}</span></div>
         <h2 class="coach-title">${safe(g.title)}</h2>

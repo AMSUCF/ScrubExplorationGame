@@ -1,3 +1,4 @@
+import { LINES, type Clip } from '../data/lines';
 import { INVASIVE_PLANTS, speciesName } from '../data/species';
 import { ZONE_NAME } from '../data/map';
 import { Target, isRegrowing } from '../systems/actions';
@@ -10,46 +11,58 @@ export function burnHistory(s: GameState, tx: number, ty: number, age = areaAge(
   return `Last burned ${age === 0 ? 'today' : age === 1 ? 'yesterday' : `${age} days ago`} · ${FIRE_STATE_INFO[fireState(age)].name}`;
 }
 
-export function targetInfo(s: GameState, target: Target): { name: string; detail: string } {
-  if (target.type === 'self') return { name: 'Your little robot', detail: 'Plant a seedling in front of you, or head home to recharge.' };
+export interface TargetInfo { name: string; detail: string; voice: Clip }
+
+export function targetInfo(s: GameState, target: Target): TargetInfo {
+  if (target.type === 'self') {
+    const voice = Object.values(s.seedlings).some(n => n > 0) ? 'self' : 'goHome';
+    return { name: 'Your little robot', voice, detail: LINES[voice] };
+  }
   if (target.type === 'fire') {
     // Describe the ground the flames are moving into, not the tiles already burning.
     const age = fuelAge(s, target.tx, target.ty);
-    return { name: `Fire in the ${ZONE_NAME[zoneOf(target.tx, target.ty)]}`, detail: `${burnHistory(s, target.tx, target.ty, age)}. ${FIRE_STATE_INFO[fireState(age)].note}` };
+    return { voice: 'fireAlert', name: `Fire in the ${ZONE_NAME[zoneOf(target.tx, target.ty)]}`, detail: `${burnHistory(s, target.tx, target.ty, age)}. ${FIRE_STATE_INFO[fireState(age)].note}` };
   }
   if (target.type === 'station') {
-    return { pod: { name: 'Home sweet pod', detail: 'Your nursery, workshop, and a soft place to recharge.' }, recycler: { name: 'Recycling station', detail: 'Turn gathered litter and bulbils into useful parts. Sort them by material for a bonus.' }, pad: { name: 'Wildlife pickup', detail: 'Leave rescued animals here for a safe overnight pickup.' } }[target.station.kind];
+    const { kind } = target.station;
+    const name = { pod: 'Home sweet pod', recycler: 'Recycling station', pad: 'Wildlife pickup' }[kind];
+    const voice = ({ pod: 'home', recycler: 'recycler', pad: 'pickup' } as const)[kind];
+    return { name, voice, detail: LINES[voice] };
   }
   if (target.type === 'home') {
     const names = { cradle: 'Charging cradle', monitor: 'Wildlife monitor', board: 'Little memories', bench: 'Workshop', slot: 'Nursery jar', vase: 'Your flower vase', window: 'A view of the scrub', door: 'Back outside' };
-    const details = { cradle: 'Sleep until morning. Your battery recharges and watered seedlings grow.', monitor: 'See who has come home, what the habitat still needs, and where the scrub is ready for fire.', board: 'First sightings, portraits, burrow neighbors and postcards.', bench: 'Spend recycled parts on room, battery, and nursery upgrades.', slot: 'Sow a seed, add water each day, and pot up when it is ready.', vase: 'A few native sprigs make this little home yours.', window: 'A sunny little window.', door: 'The scrub is waiting for you.' };
-    return { name: names[target.item.kind], detail: details[target.item.kind] };
+    const voice = ({ cradle: 'rest', monitor: 'wildlife', board: 'board', bench: 'workshop', slot: 'nursery',
+      vase: 'vase', window: 'window', door: 'door' } as const)[target.item.kind];
+    return { name: names[target.item.kind], detail: LINES[voice], voice };
   }
   const e = target.entity;
-  if (e.kind === 'burrow') return { name: 'Gopher tortoise burrow', detail: 'A safe underground home shared by hundreds of kinds of little neighbors. Fire passes right over it.' };
+  if (e.kind === 'burrow') return { name: 'Gopher tortoise burrow', voice: 'burrow', detail: LINES.burrow };
+  const voice: Clip = s.scanned.includes(e.species) ? `find-${e.species}` : 'inspect';
   const name = speciesName(e.species);
+  if (voice === 'inspect') return { name, voice, detail: LINES.inspect };
   const history = 'tx' in e ? burnHistory(s, e.tx, e.ty) : '';
   if (e.kind === 'nativePlant') {
     const detail = isChoked(s, e)
-      ? chokingVines(s, e).length ? 'Climbing vines are shading this native. Free its leaves before collecting seeds.' : 'Crowding plants are stealing its sunlight. Clear the nearby invasives first.'
-      : e.burnedDay !== undefined && s.day - e.burnedDay < 3 ? 'Burned back to its roots, and already resprouting. Fire is part of its life.'
-      : isRegrowing(s, e) ? 'A little seedling settling in. Give it two mornings before harvesting.'
+      ? chokingVines(s, e).length ? 'Vines are blocking the sun. Free the leaves before you collect seeds.' : 'This plant needs sunlight. Pull the weeds around it first.'
+      : e.burnedDay !== undefined && s.day - e.burnedDay < 3 ? 'New leaves are growing from roots that survived the fire!'
+      : isRegrowing(s, e) ? 'Give this seedling two mornings to grow before you collect seeds.'
       : (e.bloomUntil ?? 0) >= s.day ? 'Blooming after the fire! Its berries come in double right now.'
-      : 'A healthy native! Gather seeds for your nursery, or a sprig for home.';
-    return { name, detail: `${detail} ${history}.` };
+      : 'Collect seeds for the nursery or a sprig for your vase.';
+    return { name, voice: e.species === 'oak' && chokingVines(s, e).length ? 'busyOak' : voice,
+      detail: `${detail} ${history}.` };
   }
   if (e.kind === 'invasivePlant') {
-    const detail = e.species === 'airpotato' ? 'Snip safely, gather every bulbil, then gently unwind the vine. Your work saves if you leave.'
-      : e.species === 'pepper' ? `${e.hp} of ${INVASIVE_PLANTS.pepper.hp} stems left. Cut them one at a time to open the canopy.`
-      : e.species === 'cogon' ? 'Pulling lifts the clump, but runners in the sand may sprout again. Digging out the roots clears it for good.'
+    const detail = e.species === 'airpotato' ? 'Snip the vine, bag the air potatoes and gently pull it free. You can stop and come back.'
+      : e.species === 'pepper' ? `${e.hp} of ${INVASIVE_PLANTS.pepper.hp} stems left. Cut one at a time to let light through.`
+      : e.species === 'cogon' ? 'Pull to make room fast. Dig to get the hidden stems that can grow back.'
       : 'Loosen the roots and lift this patch to give native plants space.';
-    return { name, detail };
+    return { name, voice, detail };
   }
   if (e.kind === 'hazard') {
-    if (e.species === 'thicket') return { name, detail: `${e.hp > 1 ? `${e.hp} careful trims remaining. ` : ''}Trimming opens it up; a fire renews it. ${history}.` };
-    return { name, detail: `${e.hp > 1 ? `${e.hp} careful steps remaining. ` : ''}Clear this litter to make the scrub safer for wildlife.` };
+    if (e.species === 'thicket') return { name, voice, detail: `${e.hp > 1 ? `${e.hp} careful trims remaining. ` : ''}Trim branches to let the sun in. ${history}.` };
+    return { name, voice, detail: `${e.hp > 1 ? `${e.hp} careful steps remaining. ` : ''}Clear the way so animals can move safely.` };
   }
-  if (e.kind === 'nativeAnimal') return { name, detail: 'Say hello, or take a portrait. A small, unhurried encounter can bring a little surprise.' };
-  if (e.species === 'iguana' && s.weather.kind === 'cold') return { name, detail: 'Stiff from the frosty morning and easy to scoop up. A gentle rescue.' };
-  return { name, detail: 'A gentle rescue: help this neighbor reach a safer home.' };
+  if (e.kind === 'nativeAnimal') return { name, voice, detail: 'Say hello or try taking a photo. Watch for a little surprise!' };
+  if (e.species === 'iguana' && s.weather.kind === 'cold') return { name, voice, detail: 'The cold has slowed this lizard down. Let Scrub Bot help.' };
+  return { name, voice, detail: 'Let Scrub Bot carry this animal to the wildlife team.' };
 }

@@ -81,7 +81,7 @@ Close-up activities share one layout (play area plus notebook), work with touch,
 | Activity | Where | How it plays | Outcome |
 | --- | --- | --- | --- |
 | Vine care | Air potato on a native | Safe snips, drag 3 bulbils to the bag, pull downward | Frees the host; +1 part if no branch was brushed |
-| Hold the line | Tap a flame → Contain | A 9×9 close-up of the real ground: the fire keeps spreading every second. Tap flames to spray (water tank), tap dry ground to rake firebreaks (1 energy each) | Stars for protecting natives; the world keeps whatever happened |
+| Hold the line | Tap a flame → Contain | A 9×9 close-up of the real ground: fire begins spreading after the first spray or rake. Tap flames to spray (water tank), tap dry ground to rake firebreaks (1 energy each) | Stars for protecting natives; the world keeps whatever happened |
 | Portrait | Native animal (camera, level 2) | Drag the viewfinder to frame the animal, wait for the lens to focus, catch a signature pose (tortoise munching, mouse sitting up, jay on sentinel watch, indigo raising its head). 3 shots | Best stars per species on the corkboard; first 3-star portrait: +2 parts |
 | Roots and all | Cogon (rhizome probe, level 3) | Trace every pale runner outward from the clump to each green shoot within 50 s; runners only count when connected to the clump | Complete: the clump and joined cogon (up to 7) lifted with no resprouting. Partial: clump lifted, runners may resprout |
 | Burrow scope | Burrow (level 5, once a day each) | Lower a light down the tunnel; tap neighbors in the light before shy ones scoot deeper | Gopher frog, scarab beetle and camel cricket join the guide (+1 part each) |
@@ -116,7 +116,7 @@ Every new game, whether from the title or ⏸ → Start fresh, asks **How would 
 - **Show me around**: the guided tutorial below.
 - **I know the way**: straight in, with the original gentle hints line and the first-day pointer. Back returns to the title (or the game) without starting anything.
 
-The tutorial follows the real first-rescue layout by the pod and teaches the whole daily rhythm over the first three days. It is a coach, not a script:
+The tutorial follows the first rescue by the pod and teaches the daily rhythm over the first three days. Players can explore between steps.
 - **The coach card** sits under the HUD: the robot, the chapter, the step (`3/20`), a short goal and one or two sentences of how. Each finished step gets a quick cheer and chime. It can be tucked into a slim pill (⌃), skipped (two taps), and turned back on from ⏸ → Tutorial. It steps back behind cards and close-ups, keeping its space so nothing jumps.
 - **Pointing**: a tapping hand with ripples sits on the next thing to tap. Off screen, or under the HUD, a badge at the view's edge points the way. The button to press glows gold with a tapping finger: HUD buttons, the pod's navigation, the jar's button in the nursery, and the action tray's button.
 - **Progress**: steps finish on what the player has actually done, judged from the game state or from moments the scenes report. They can be done in any order, and a step that is already done is passed at once. Nothing is locked, so free play always works.
@@ -133,7 +133,7 @@ The tutorial follows the real first-rescue layout by the pod and teaches the who
 | Grow it back (day 3) | Pot up the seedling · Plant it on open sand · "The scrub is yours" |
 
 ## Sound
-- **Web Audio** mixes the opening dialogue with synthesized music, ambience and effects.
+- **Web Audio** mixes the spoken story and field guidance with synthesized music, ambience and effects. Music and ambient sounds soften during speech.
   - Audio starts on the first tap (a browser requirement) and pauses when the tab is hidden.
   - The game remembers the player's music and effects settings.
 - **Music:** generative.
@@ -147,6 +147,8 @@ The tutorial follows the real first-rescue layout by the pod and teaches the who
   - Indoors: muffled, with bubbling jars.
 - **Voices:**
   - Four recorded synthetic lines follow the opening captions. The jay’s lower bill and the robot’s smile respond to the voice amplitude. Reduced motion keeps the stills and plays the same dialogue. Advancing stops the current voice, and the game can still play with captions if a clip is unavailable.
+  - Scrub Bot reads the coach card, daily goals and activity directions. The jay reads discoveries, extra facts and the 3D field marks. Use the speaker to stop or replay a reading. A new page replaces any unfinished line. The Voices switch in Pause is separate from music and effects.
+  - The first sorting item waits for a bin, digging starts on the first trace and fire spread in the close-up starts on the first successful move. Players can listen at their own pace. Selecting an animal pauses its wandering while the tray is open. It can still flee a fire.
   - The robot bleeps by mood: happy, love, sad, surprise, proud, question, curious, yawn, wake.
   - Each animal has a stylized call. Calls are panned and attenuated by distance, and play on sightings, thought bubbles, scans, greetings and captures.
   - Invasive critters occasionally make themselves heard from the brush.

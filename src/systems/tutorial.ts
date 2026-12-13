@@ -8,7 +8,8 @@
 import { BAG_CAPACITY, CHOKE_RADIUS, TILE } from '../config';
 import type { HomeItemKind } from '../data/home';
 import { BASE_CENTER, FIRST_BOTTLE, FIRST_RESCUE, StationKind, VINE_OAK, VINE_ROOT, inBounds, tileCenter, zoneAt } from '../data/map';
-import { INVASIVE_PLANTS, InvasiveAnimalId, SpeciesId, speciesName } from '../data/species';
+import { LINES, type Line } from '../data/lines';
+import { INVASIVE_PLANTS } from '../data/species';
 import type { Verb } from './actions';
 import { trayStage } from './nursery';
 import {
@@ -62,6 +63,7 @@ export interface Guidance {
   total: number;
   title: string;
   text: string;
+  voice: Line;
   pointer: Pointer | null;
   /** CSS selectors for buttons to highlight: HUD, home navigation, nursery and action-tray buttons. */
   glow: string[];
@@ -79,7 +81,7 @@ interface Step {
   /** Where the step happens; the coach first sends the robot there. */
   where: 'outside' | 'home' | 'any';
   title: string;
-  text(s: GameState, ctx: CoachContext): string;
+  voice(s: GameState, ctx: CoachContext): Line;
   pointer?(s: GameState, ctx: CoachContext): Pointer | null;
   glow?(s: GameState): string[];
   ack?: string;
@@ -156,17 +158,11 @@ function vineTarget(s: GameState): Entity | undefined {
   return oak && isChoked(s, oak) ? oak : root;
 }
 
-const ANIMAL_NAME: Record<InvasiveAnimalId, string> = { cat: 'feral cat', tegu: 'Argentine tegu', iguana: 'green iguana', anole: 'brown anole' };
-
 const animalTarget = (s: GameState, ctx: CoachContext) => nearest(s, robotAt(s, ctx), isInvasiveAnimal);
 
 function litterTarget(s: GameState, ctx: CoachContext): HazardEntity | undefined {
   return at(s, FIRST_BOTTLE, isLitter) ?? nearest(s, robotAt(s, ctx), isLitter);
 }
-
-const lower = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
-/** ", Scan it" for something the robot hasn't met yet. */
-const scanFirst = (s: GameState, species: SpeciesId) => (s.scanned.includes(species) ? '' : ', Scan it');
 
 const hasSeeds = (s: GameState) => NATIVE_PLANTS.some((p) => s.seeds[p] > 0);
 const potted = (s: GameState) => NATIVE_PLANTS.some((p) => s.seedlings[p] > 0) || s.stats.planted > 0;
@@ -211,24 +207,23 @@ const STEPS: Step[] = [
   // Day 1, outside: a first rescue right by the pod.
   {
     id: 'move', chapter: 0, where: 'outside', title: 'Roll around',
-    text: (_s, c) => c.desktop
-      ? 'Hello, little helper! Click the sand to drive there, or use the arrow keys or WASD.'
-      : 'Hello, little helper! Tap the sand to drive there, or hold and drag to steer.',
+    voice: (_s, c) => c.desktop ? 'keys' : 'move',
     pointer: () => ({ kind: 'point', ...tileCenter(BASE_CENTER.tx - 3, BASE_CENTER.ty - 4) }),
     done: (_s, did) => did('move') > 0,
   },
   {
     id: 'scan', chapter: 0, where: 'outside', title: 'Scan something new',
-    text: () => 'That tall, white-plumed grass doesn’t belong here. Tap it, then choose Scan to learn what it is.',
+    voice: () => 'scan',
     pointer: (s) => entity(nearest(s, tileCenter(FIRST_RESCUE.tx, FIRST_RESCUE.ty), isCogon)),
     glow: () => verbs('scan'),
     done: (s) => s.scanned.includes('cogon'),
   },
   {
-    id: 'pull', chapter: 0, where: 'outside', title: 'Pull the invaders',
-    text: (s) => {
-      const n = chokers(s).length;
-      return `Cogon is invasive: it crowds out native plants. Pull ${n === 1 ? 'the last invader' : `the ${n} invaders`} around the little rosemary.`;
+    id: 'pull', chapter: 0, where: 'outside', title: 'Free the rosemary',
+    voice: (s) => {
+      const plants = chokers(s);
+      if (plants.length > 2 || plants.some(e => e.species !== 'cogon')) return 'morePull';
+      return plants.length === 1 ? 'lastPull' : 'pull';
     },
     pointer: (s) => entity(chokers(s)[0]),
     glow: () => verbs('scan', 'remove'),
@@ -239,7 +234,7 @@ const STEPS: Step[] = [
   },
   {
     id: 'seeds', chapter: 1, where: 'outside', title: 'Gather seeds',
-    text: (s) => `The rosemary can breathe again! Tap it${scanFirst(s, 'rosemary')}, then Collect seeds to grow more at home.`,
+    voice: (s) => s.scanned.includes('rosemary') ? 'seedsReady' : 'seeds',
     pointer: (s, c) => {
       const r = firstRosemary(s);
       if (r && seedReady(s, r)) return entity(r);
@@ -250,10 +245,9 @@ const STEPS: Step[] = [
   },
   {
     id: 'litter', chapter: 1, where: 'outside', title: 'Tidy up litter',
-    text: (s, c) => {
-      const e = litterTarget(s, c);
-      const name = e ? lower(speciesName(e.species)) : 'litter';
-      return `Litter isn’t safe for wildlife. Tap the ${name}${e ? scanFirst(s, e.species) : ''}, then Pick it up. It goes in your bag.`;
+    voice: (s, c) => {
+      const target = litterTarget(s, c);
+      return target && s.scanned.includes(target.species) ? 'litterReady' : target?.species === 'bottle' ? 'tapBottle' : 'litter';
     },
     pointer: (s, c) => entity(litterTarget(s, c)),
     glow: () => verbs('scan', 'remove'),
@@ -261,16 +255,14 @@ const STEPS: Step[] = [
   },
   {
     id: 'vine', chapter: 1, where: 'outside', title: 'Free the oak',
-    text: (s) => bagTooFull(s)
-      ? 'Your bag is too full for the vine’s bulbils. Empty it at the recycling station by your pod first.'
-      : `Air potato vines are smothering the big oak. Tap it${scanFirst(s, 'oak')}, then choose Free the vines.`,
+    voice: (s) => bagTooFull(s) ? 'bagFull' : s.scanned.includes('oak') ? 'vineReady' : 'vine',
     pointer: (s) => (bagTooFull(s) ? { kind: 'station', station: 'recycler' } : entity(vineTarget(s))),
     glow: (s) => (bagTooFull(s) ? verbs('recycle') : verbs('scan', 'rescue', 'remove')),
     done: (s, did) => did('vine') > 0 || !at(s, VINE_ROOT, isVine),
   },
   {
     id: 'recycle', chapter: 1, where: 'outside', title: 'Recycle',
-    text: () => 'Bring your bag to the recycling station by your pod and choose Recycle. Litter becomes useful parts.',
+    voice: () => 'recycle',
     pointer: () => ({ kind: 'station', station: 'recycler' }),
     glow: () => verbs('recycle'),
     done: (s, did) => did('recycle') > 0 || did('sort') > 0 || s.bag === 0,
@@ -278,32 +270,28 @@ const STEPS: Step[] = [
   // Day 1, inside the pod.
   {
     id: 'home', chapter: 2, where: 'any', title: 'Head home',
-    text: () => 'Actions use energy (the green meter, top left). Your pod is home: tap it, then choose Go inside.',
+    voice: () => 'home',
     pointer: () => ({ kind: 'station', station: 'pod' }),
     glow: () => verbs('enter', 'goHome'),
     done: (s) => s.location === 'home',
   },
   {
     id: 'sow', chapter: 2, where: 'home', title: 'Sow a seed',
-    text: (s) => {
-      if (s.trays.some((t) => t.seed)) return 'Now choose Water. Seeds only grow on nights after they’ve been watered.';
-      if (!hasSeeds(s)) return 'You’ll need a seed first. Collect some from a healthy native plant outside.';
-      return `Welcome home! Open the Nursery and sow ${s.seeds.rosemary > 0 ? 'a rosemary seed' : 'one of your seeds'} in a jar.`;
-    },
+    voice: (s) => s.trays.some((t) => t.seed) ? 'waterFirst' : hasSeeds(s) ? 'sow' : 'noSeeds',
     pointer: (s) => jarPointer(workJar(s)),
     glow: (s) => (s.trays.some((t) => t.seed) ? [nav('nursery'), jar('water', workJar(s)), ...verbs('water')] : [nav('nursery'), jar('sow', workJar(s)), ...verbs('sow')]),
     done: (s) => s.trays.some((t) => t.seed && (t.watered || t.growth > 0)) || potted(s),
   },
   {
     id: 'monitor', chapter: 2, where: 'home', title: 'Meet the neighbors',
-    text: () => 'Open the Wildlife monitor to see which animals could come home, and what each one still needs.',
+    voice: () => 'monitor',
     pointer: () => ({ kind: 'home', item: 'monitor' }),
     glow: () => [nav('wildlife'), ...verbs('monitor')],
     done: (_s, did) => did('monitor') > 0,
   },
   {
     id: 'sleep', chapter: 2, where: 'home', title: 'Rest and recharge',
-    text: () => 'Good work today! Tap Rest, then Sleep. Your energy refills and watered seeds grow overnight.',
+    voice: () => 'sleep',
     pointer: () => ({ kind: 'home', item: 'cradle' }),
     glow: () => [nav('rest'), ...verbs('sleep')],
     done: (_s, did) => did('night') > 0,
@@ -311,52 +299,46 @@ const STEPS: Step[] = [
   // Day 2.
   {
     id: 'goals', chapter: 3, where: 'any', title: 'Today’s little list',
-    text: () => 'Good morning! Each day brings three small goals for bonus parts. Tap Today to see yours.',
+    voice: () => 'goals',
     glow: () => [TODAY_CHIP],
     done: (s, did) => did('tasks') > 0 || !s.tasks?.length,
   },
   {
     id: 'water', chapter: 3, where: 'home', title: 'Water every day',
-    text: (s) => {
-      if (!s.trays.some((t) => t.seed)) return 'Open the Nursery, sow a seed and water it. Seeds grow on watered nights.';
-      return s.trays.some((t) => t.seed && t.growth > 0)
-        ? 'Your seed sprouted! Seeds need water every day: open the Nursery and water it again.'
-        : 'Your seed didn’t grow without water. Open the Nursery and water it each day.';
-    },
+    voice: (s) => !s.trays.some((t) => t.seed) ? 'waterNew'
+      : s.trays.some((t) => t.seed && t.growth > 0) ? 'water' : 'waterDry',
     pointer: (s) => jarPointer(workJar(s)),
     glow: (s) => (s.trays.some((t) => t.seed) ? [nav('nursery'), jar('water', workJar(s)), ...verbs('water')] : [nav('nursery'), jar('sow', workJar(s)), ...verbs('sow')]),
     done: (s) => s.trays.some((t) => t.seed && t.growth > 0 && (t.watered || trayStage(t) === 'ready')) || potted(s),
   },
   {
-    id: 'capture', chapter: 3, where: 'outside', title: 'Relocate an invader',
-    text: (s, c) => {
-      const a = animalTarget(s, c);
-      if (!a) return 'Some animals don’t belong here either. When you meet one, Scan it, then Capture it.';
-      return `Some animals don’t belong here either. Find the ${ANIMAL_NAME[a.species]}${scanFirst(s, a.species)}, then Capture it. It’s never harmed.`;
+    id: 'capture', chapter: 3, where: 'outside', title: 'Help an animal',
+    voice: (s, c) => {
+      const target = animalTarget(s, c);
+      if (!target) return 'capture';
+      return s.scanned.includes(target.species) ? 'capturedScan' : `capture-${target.species}`;
     },
     pointer: (s, c) => entity(animalTarget(s, c)),
     glow: () => verbs('scan', 'capture'),
     done: (s, did) => did('capture') > 0 || !!s.crate || s.jar > 0 || !s.entities.some(isInvasiveAnimal),
   },
   {
-    id: 'dropoff', chapter: 3, where: 'outside', title: 'Drop it at the pad',
-    text: () => 'Carry it to the wildlife pickup by your pod and choose Drop off. It’s collected safely overnight.',
+    id: 'dropoff', chapter: 3, where: 'outside', title: 'Visit wildlife pickup',
+    voice: () => 'dropoff',
     pointer: () => ({ kind: 'station', station: 'pad' }),
     glow: () => verbs('dropoff'),
     done: (s, did) => did('dropoff') > 0 || (!s.crate && s.jar === 0),
   },
   {
     id: 'guide', chapter: 3, where: 'any', title: 'Your field guide',
-    text: () => 'Everything you scan is saved in your field guide, with facts to explore. Tap Guide to take a look.',
+    voice: () => 'guide',
     glow: () => [GUIDE_BUTTON],
     // Opening an entry from the action tray counts too.
     done: (_s, did) => did('guide') + did('info') > 0,
   },
   {
     id: 'sleep2', chapter: 3, where: 'any', title: 'Another night of growing',
-    text: (s) => s.location === 'home'
-      ? 'Explore as long as you like, then Rest in your cradle. Two watered nights grow a seedling.'
-      : 'Explore as long as you like, then head home to rest. Two watered nights grow a seedling.',
+    voice: (s) => s.location === 'home' ? 'sleepIn' : 'sleep2',
     pointer: (s) => (s.location === 'home' ? { kind: 'home', item: 'cradle' } : null),
     glow: (s) => (s.location === 'home' ? [nav('rest'), ...verbs('sleep')] : verbs('enter', 'goHome')),
     done: (_s, did) => did('night') > 1,
@@ -364,13 +346,8 @@ const STEPS: Step[] = [
   // Day 3.
   {
     id: 'pot', chapter: 4, where: 'home', title: 'Pot up your seedling',
-    text: (s) => {
-      if (readyJar(s) >= 0) return 'Good morning! Your seedling is ready. Open the Nursery and choose Pot up.';
-      if (!s.trays.some((t) => t.seed)) return 'Sow a seed in the Nursery and water it each day. Two watered nights grow a seedling.';
-      return s.trays.some((t) => t.seed && t.watered)
-        ? 'Your seedling needs one more night. Rest in your cradle, and it will be ready by morning.'
-        : 'Your seedling needs another watered night. Water it, then rest in your cradle.';
-    },
+    voice: (s) => readyJar(s) >= 0 ? 'pot' : !s.trays.some((t) => t.seed) ? 'waterNew'
+      : s.trays.some((t) => t.seed && t.watered) ? 'oneNight' : 'oneDrink',
     pointer: (s) => jarPointer(readyJar(s) >= 0 ? readyJar(s) : workJar(s)),
     glow: (s) => {
       if (readyJar(s) >= 0) return [nav('nursery'), jar('pot', readyJar(s)), ...verbs('pot')];
@@ -381,16 +358,14 @@ const STEPS: Step[] = [
   },
   {
     id: 'plant', chapter: 4, where: 'outside', title: 'Plant it outside',
-    text: (s, c) => inClearing(s, c)
-      ? 'Drive out of the home clearing onto open sand, then tap your robot and choose Plant.'
-      : 'Tap your robot and choose Plant. It plants on the open sand just in front of you.',
+    voice: (s, c) => inClearing(s, c) ? 'clearing' : 'plant',
     pointer: (s, c) => (inClearing(s, c) ? openSand(s) : { kind: 'self' }),
     glow: () => verbs('plant'),
     done: (s) => s.stats.planted > 0,
   },
   {
     id: 'finale', chapter: 4, where: 'any', title: 'The scrub is yours', ack: 'Let’s grow!',
-    text: () => `That’s the rhythm of the scrub: clear, rescue, grow, plant and rest. As it heals, tortoises, mice, scrub-jays and indigo snakes come home. Here are ${GRADUATION_PARTS} parts for your Workshop!`,
+    voice: () => 'finale',
     done: (_s, did) => did('ack:finale') > 0,
   },
 ];
@@ -447,9 +422,6 @@ export function setTutorialTips(s: GameState, on: boolean): void {
   if (s.tutorial && !s.tutorial.done) s.tutorial.off = !on;
 }
 
-const AWAY_OUT = 'This next part is outdoors. Tap the door mat at the bottom of the room to head out.';
-const AWAY_IN = 'This next part is inside your pod. Tap the pod, then choose Go inside.';
-
 /** What the coach should say and point at for the current step. */
 export function guidance(s: GameState, ctx: CoachContext = {}): Guidance | null {
   const t = s.tutorial;
@@ -463,17 +435,18 @@ export function guidance(s: GameState, ctx: CoachContext = {}): Guidance | null 
     const fire = [...s.fires].sort((a, b) => Math.hypot(a.tx * TILE - r.x, a.ty * TILE - r.y) - Math.hypot(b.tx * TILE - r.x, b.ty * TILE - r.y))[0];
     return {
       ...base, title: 'A fire is burning', detour: true,
-      text: 'Tap the flames and choose: contain the fire, or let it renew old, overgrown scrub. The tutorial will wait.',
+      text: LINES.fireAlert, voice: 'fireAlert',
       pointer: { kind: 'fire', tx: fire.tx, ty: fire.ty }, glow: verbs('contain', 'watchFire'),
     };
   }
   if (step.where === 'outside' && s.location === 'home') {
-    return { ...base, text: AWAY_OUT, pointer: { kind: 'home', item: 'door' }, glow: verbs('exit'), detour: true };
+    return { ...base, text: LINES.awayOut, voice: 'awayOut', pointer: { kind: 'home', item: 'door' }, glow: verbs('exit'), detour: true };
   }
   if (step.where === 'home' && s.location === 'outside') {
-    return { ...base, text: AWAY_IN, pointer: { kind: 'station', station: 'pod' }, glow: verbs('enter', 'goHome'), detour: true };
+    return { ...base, text: LINES.awayIn, voice: 'awayIn', pointer: { kind: 'station', station: 'pod' }, glow: verbs('enter', 'goHome'), detour: true };
   }
-  let text = step.text(s, ctx);
-  if (s.location === 'outside' && s.battery <= 10 && step.id !== 'home') text += ' Low on energy? Head home and sleep to recharge.';
-  return { ...base, text, pointer: step.pointer?.(s, ctx) ?? null, glow: step.glow?.(s) ?? [], ack: step.ack };
+  const voice = step.voice(s, ctx);
+  let text: string = LINES[voice];
+  if (s.location === 'outside' && s.battery <= 10 && step.id !== 'home') text += ' ' + LINES.low;
+  return { ...base, text, voice, pointer: step.pointer?.(s, ctx) ?? null, glow: step.glow?.(s) ?? [], ack: step.ack };
 }

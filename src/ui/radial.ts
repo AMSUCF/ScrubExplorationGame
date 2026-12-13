@@ -1,4 +1,6 @@
 // A stable, labelled action tray. World targets stay visible instead of hiding behind a ring.
+import { bindVoice, listen, stopReading } from './reading';
+import type { TargetInfo } from './targetInfo';
 import { audio } from '../audio';
 import { ICON } from '../data/icons';
 import { Action } from '../systems/actions';
@@ -22,7 +24,7 @@ export class RadialMenu {
   private actions: Action[] = [];
   private onPick: ((a: Action) => void) | null = null;
   private onClose: (() => void) | null = null;
-  private context = { name: '', detail: '' };
+  private context: TargetInfo = { name: '', detail: '', voice: 'inspect' };
   private key = '';
   open = false;
 
@@ -33,7 +35,7 @@ export class RadialMenu {
     parent.appendChild(this.root);
     const activate = (e: Event) => {
       const button = (e.target as Element).closest<HTMLElement>('button');
-      if (!button) return;
+      if (!button || button.hasAttribute('data-listen')) return;
       e.stopPropagation(); e.preventDefault();
       if (button.hasAttribute('data-close-action')) { this.onClose?.(); return; }
       if (button.dataset.i !== undefined) this.pick(Number(button.dataset.i));
@@ -51,21 +53,20 @@ export class RadialMenu {
 
   setActions(actions: Action[]): void {
     this.actions = actions;
-    const key = `${this.context.name}|${this.context.detail}|` + actions.map(a => `${a.verb}${a.param}${a.enabled}${a.block}${a.cost}${a.parts}`).join('|');
+    const key = `${this.context.name}|${this.context.detail}|${this.context.voice}|` + actions.map(a => `${a.verb}${a.param}${a.enabled}${a.block}${a.cost}${a.parts}`).join('|');
     if (key === this.key) return;
+    stopReading(this.root);
     this.key = key;
     this.root.innerHTML = renderIcons(`<section class="action-panel" aria-label="Actions for ${safe(this.context.name)}">
-      <header><div><h2>${safe(this.context.name)}</h2><p>${safe(this.context.detail)}</p></div><button class="action-close" data-close-action aria-label="Dismiss actions">${ICON.close}</button></header>
+      <header><div><h2>${safe(this.context.name)}</h2><p>${safe(this.context.detail)}</p></div>${listen}<button class="action-close" data-close-action aria-label="Dismiss actions">${ICON.close}</button></header>
       <div class="action-options">${actions.map((a, i) => {
         const icon = a.tex ? `<img class="tex" src="${services.icon(a.tex)}" alt=""/><span class="verb">${a.icon}</span>` : `<span class="emoji">${a.icon}</span>`;
         const cost = a.parts !== undefined ? `${ICON.parts} ${a.parts} parts` : a.cost ? `${ICON.battery} ${a.cost} energy` : 'No energy';
         return `<button class="rbtn${a.enabled ? '' : ' off'}" data-i="${i}" data-verb="${a.verb}" aria-label="${safe(a.label)}" aria-disabled="${!a.enabled}" title="${safe(a.enabled ? a.label : blocked(a))}"><span class="action-art">${icon}</span><span class="action-label">${safe(a.label)}</span><span class="action-cost">${a.enabled ? cost : safe(blocked(a))}</span><span class="kbd">${i + 1}</span></button>`;
       }).join('')}</div><p class="action-hint" role="status"></p></section>`);
+    bindVoice(this.root, this.context.voice, false);
     requestAnimationFrame(() => this.root.classList.add('in'));
   }
-
-  // Retain the scene API; the labelled tray stays anchored safely above the screen edge.
-  moveTo(_x: number, _y: number): void {}
 
   pick(i: number): void {
     const action = this.actions[i];
@@ -78,6 +79,6 @@ export class RadialMenu {
     this.onPick?.(action);
   }
 
-  hide(): void { this.open = false; this.root.hidden = true; this.root.classList.remove('in'); this.key = ''; }
-  destroy(): void { this.root.remove(); }
+  hide(): void { stopReading(this.root); this.open = false; this.root.hidden = true; this.root.classList.remove('in'); this.key = ''; }
+  destroy(): void { stopReading(this.root); this.root.remove(); }
 }

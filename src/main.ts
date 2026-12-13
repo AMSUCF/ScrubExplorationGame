@@ -9,6 +9,7 @@ import './seasons.css';
 import './tutorial.css';
 import './scrub.css';
 import './mission.css';
+import './reading.css';
 import { audio } from './audio';
 import { BootScene } from './scenes/BootScene';
 import { HomeScene } from './scenes/HomeScene';

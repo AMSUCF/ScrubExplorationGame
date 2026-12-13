@@ -1,12 +1,13 @@
 import { artUrl } from '../art/url';
 import { fieldLens } from '../three/fieldLens';
-// Modal cards. Everything is pictures and numbers except the field guide, which is the robot's
-// reference book and keeps its written facts.
+import { LINES, type Line, type Clip } from '../data/lines';
+import { taskLine } from '../systems/tasks';
+import { bindVoice, listen, stopReading } from './reading';
 import { ICON } from '../data/icons';
 import { CATEGORY_LABEL, Category, GUIDE, GUIDE_BY_ID, GuideEntry, NativeAnimalId, SpeciesId, speciesName } from '../data/species';
 import { NightSummary } from '../systems/dayCycle';
 import { zoneHealth } from '../systems/habitat';
-import { NATIVE_ANIMALS, speciesNeeds, trend } from '../systems/population';
+import { NATIVE_ANIMALS, canArrive, speciesNeeds, trend } from '../systems/population';
 import { GameState, Postcard } from '../systems/state';
 import type { LevelUp } from '../systems/progress';
 import { audio } from '../audio';
@@ -28,6 +29,7 @@ let openCount = 0;
 const icon: IconSource = (key) => services.icon(key);
 
 export function overlay(className: string, html: string): { root: HTMLElement; close: () => void } {
+  stopReading();
   const root = document.createElement('div');
   root.className = `overlay ${className}`;
   root.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-label="${className === 'title' ? 'Scrub Bot' : className}">${renderIcons(html)}</div>`;
@@ -48,6 +50,7 @@ export function overlay(className: string, html: string): { root: HTMLElement; c
   const close = () => {
     if (closed) return;
     closed = true;
+    stopReading(root);
     root.classList.add('out');
     setTimeout(() => root.remove(), 180);
     openCount--;
@@ -94,21 +97,22 @@ export function chooseBeginning(): Promise<boolean | null> {
   return new Promise((resolve) => {
     const { root, close } = overlay(
       'begin',
-      `<div class="eyebrow">${ICON.sparkle} A fresh beginning</div>
+      `<div class="read-heading"><div class="eyebrow">${ICON.sparkle} A fresh beginning</div>${listen}</div>
        <h2>How would you like to begin?</h2>
-       <p class="begin-lede">Either way, your pod lands in the same wild, tangled scrub.</p>
+       <p class="begin-lede">${LINES.begin}</p>
        <div class="begin-options">
          <button class="begin-option guided" data-begin="tutorial" aria-label="Start with the tutorial">
            <img src="${icon('robot')}" alt="" />
-           <span class="begin-copy"><b>Show me around</b><small>A friendly guide for your first three days: clearing, rescuing, growing and planting.</small><em>${ICON.heart} Best for first-time helpers</em></span>
+           <span class="begin-copy"><b>Show me around</b><small>Let Scrub Bot guide your first three days.</small><em>${ICON.heart} Best for first-time helpers</em></span>
          </button>
          <button class="begin-option" data-begin="free" aria-label="Start without the tutorial">
            <img src="${icon('pod0')}" alt="" />
-           <span class="begin-copy"><b>I know the way</b><small>Jump straight in. Little hints and the field guide are always there if you need them.</small></span>
+           <span class="begin-copy"><b>I know the way</b><small>Explore at your own pace with hints and a field guide.</small></span>
          </button>
        </div>
        <button class="begin-back" data-begin="back" aria-label="Back">${ICON.back}<span>Back</span></button>`,
     );
+    bindVoice(root, 'begin');
     root.querySelector('.card')?.setAttribute('aria-label', 'How would you like to begin?');
     const done = (pick: boolean | null) => {
       close();
@@ -120,7 +124,7 @@ export function chooseBeginning(): Promise<boolean | null> {
       else if (act === 'back') done(null);
     });
     onEscape(root, () => done(null));
-    focusFirst(root);
+    root.querySelector<HTMLButtonElement>('[data-begin]')?.focus({ preventScroll: true });
   });
 }
 
@@ -132,7 +136,7 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
        <div class="title-wash"></div>
        <div class="title-controls">
          <button class="title-story" data-act="story" aria-label="Watch opening story"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="4" width="20" height="16" rx="4"/><path fill="currentColor" stroke="none" d="M10 7.5 17 12 10 16.5Z"/></svg>Story</button>
-         <button class="icon-btn title-sound" data-act="sound" aria-label="Sound" aria-pressed="${audio.musicOn || audio.sfxOn}">${audio.musicOn || audio.sfxOn ? ICON.sound : ICON.mute}</button>
+         <button class="icon-btn title-sound" data-act="sound" aria-label="Sound" aria-pressed="${audio.soundOn}">${audio.soundOn ? ICON.sound : ICON.mute}</button>
          <button class="icon-btn" data-act="help" aria-label="How to play">?</button>
        </div>
        <main class="title-copy">
@@ -156,13 +160,13 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
       const act = btn?.dataset.act;
       if (choosing) return;
       if (act === 'help') {
-        const help = overlay('instructions', `<h2>How to play</h2>
-          <p>Help Scrub Bot restore a patch of Florida scrub so native animals can return.</p>
-          <p><b>Explore.</b> Tap the sand to drive, or use the arrow keys. Tap a plant or animal to visit it. Choose Scan to learn about it.</p>
-          <p><b>Restore.</b> Pull invasive grass, pick up litter and free native plants. Collect their seeds and grow them in the nursery.</p>
-          <p><b>Recharge.</b> Tap Scrub Bot to go home. Sleep in the pod to start a new day. Your progress saves in this browser.</p>
+        const help = overlay('instructions', `<div class="read-heading"><h2>How to play</h2>${listen}</div>
+          <p>${LINES.help}</p>
+          <p>Pick up litter and pull weeds to help wildlife come home.</p>
+          <p>Sleep in the pod to recharge. Your game saves here as you play.</p>
           ${document.documentElement.classList.contains('in-3d') ? '<p><b>Look around.</b> Use the camera arrows to turn and the magnifier to change your view. On a keyboard, use Q, R and V.</p>' : ''}
           <button class="primary" data-close>Got it</button>`);
+        bindVoice(help.root, 'help');
         const done = () => { help.close(); btn?.focus(); };
         help.root.querySelector('[data-close]')!.addEventListener('click',done);
         onEscape(help.root, done);
@@ -172,7 +176,7 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
       if (act === 'sound') {
         audio.unlock();
         audio.toggleAll();
-        const on = audio.musicOn || audio.sfxOn;
+        const on = audio.soundOn;
         btn!.innerHTML = renderIcons(on ? ICON.sound : ICON.mute);
         btn!.setAttribute('aria-pressed', String(on));
         return;
@@ -220,15 +224,14 @@ export function showDiscovery(id: SpeciesId): Promise<void> {
   return new Promise((resolve) => {
     const { root, close } = overlay(
       'discovery',
-      `<div class="eyebrow">${ICON.sparkle} ${CATEGORY_LABEL[g.category]}</div>
+      `<div class="read-heading"><div class="eyebrow">${ICON.sparkle} ${CATEGORY_LABEL[g.category]}</div>${listen}</div>
        <img class="hero" src="${icon(id)}" alt="" />
-       <h2>${escape(g.name)}</h2>
-       ${g.sci ? `<div class="sci">${escape(g.sci)}</div>` : ''}
-       <p>${escape(g.facts[0])}</p>
-       <p class="helped">${escape(g.helped)}</p>
-       <button class="primary big-icon" data-close aria-label="Close">✔</button>`,
+       ${discoveryText(g)}
+       <button class="primary" data-close aria-label="Close">Got it</button>`,
     );
-    const release = fieldLens(root, g);
+    const page: Clip[] = [`find-${id}`];
+    const release = fieldLens(root, g, page);
+    bindVoice(root, page);
     const done = () => {
       release();
       close();
@@ -236,8 +239,14 @@ export function showDiscovery(id: SpeciesId): Promise<void> {
     };
     root.querySelector('[data-close]')!.addEventListener('click', done);
     onEscape(root, done);
-    focusFirst(root);
+    root.querySelector<HTMLButtonElement>('[data-close]')!.focus({ preventScroll: true });
   });
+}
+
+function discoveryText(g: GuideEntry): string {
+  return `<h2>${escape(g.name)}</h2>
+    <p class="field-fact">${escape(g.facts[0])}</p>
+    <p class="helped"><b>How to help</b>${escape(g.helped)}</p>`;
 }
 
 const CATEGORY_ORDER: Category[] = ['nativeAnimal', 'nativePlant', 'burrowGuest', 'invasivePlant', 'invasiveAnimal', 'hazard', 'scrubForce'];
@@ -248,9 +257,9 @@ export function showFieldGuide(state: GameState, openId?: SpeciesId): Promise<vo
     const found = GUIDE.filter((g) => state.scanned.includes(g.id)).length;
     const sections = CATEGORY_ORDER.map((cat) => {
       const items = GUIDE.filter((g) => g.category === cat)
-        .map((g) => {
+        .map((g, i) => {
           const known = state.scanned.includes(g.id);
-          return `<button class="entry${known ? '' : ' unknown'}" data-id="${g.id}" aria-label="${known ? escape(g.name) : 'Unknown'}">
+          return `<button class="entry${known ? '' : ' unknown'}" data-id="${g.id}" aria-label="${known ? escape(g.name) : `Unknown · ${CATEGORY_LABEL[cat]} ${i + 1}`}">
             <img src="${icon(g.id)}" alt="" /><span>${known ? escape(g.name) : '?'}</span></button>`;
         })
         .join('');
@@ -265,13 +274,41 @@ export function showFieldGuide(state: GameState, openId?: SpeciesId): Promise<vo
     );
     const detail = root.querySelector<HTMLElement>('.detail')!;
     const body = root.querySelector<HTMLElement>('.guide-body')!;
+    const card = root.querySelector<HTMLElement>('.card')!;
+    let scroll = 0;
     let release: (() => void) | undefined;
+    let returnTo: HTMLButtonElement | null = null;
     const openDetail = (id: SpeciesId) => {
       release?.();
-      detail.innerHTML = renderIcons(renderDetail(GUIDE_BY_ID[id], state));
-      if (state.scanned.includes(id)) release = fieldLens(detail, GUIDE_BY_ID[id]);
+      stopReading(detail);
+      const g = GUIDE_BY_ID[id];
+      const known = state.scanned.includes(id);
+      const hint = guideHint(g, state);
+      const page: Clip[] = known ? [`find-${id}`, `more-${id}`] : [hint];
+      returnTo = body.querySelector(`[data-id="${id}"]`);
+      detail.innerHTML = renderIcons(`<div class="read-heading">
+          <button class="back" data-back aria-label="Back">← Back</button>${listen}</div>
+        <img class="hero${known ? '' : ' unknown'}" src="${icon(id)}" alt="" />
+        ${known ? `${discoveryText(g)}
+          <div class="field-extra"><h3>Did you know?</h3>
+            <p>${escape(g.facts.slice(1).join(' '))}</p>
+            ${g.sci ? `<p class="sci">Scientific name · <i>${escape(g.sci)}</i></p>` : ''}</div>`
+        : `<h2>Field clue</h2><p class="field-fact">${LINES[hint]}</p>
+          ${g.category === 'nativeAnimal' && hint !== 'ready' ? needsRow(state, id as NativeAnimalId, true) : ''}`}`);
+      if (known) release = fieldLens(detail, g, page);
       detail.hidden = false;
       body.hidden = true;
+      card.scrollTop = 0;
+      bindVoice(detail, page);
+      focusFirst(detail);
+    };
+    const back = () => {
+      stopReading(detail);
+      release?.(); release = undefined;
+      detail.hidden = true;
+      body.hidden = false;
+      card.scrollTop = scroll;
+      returnTo?.focus({ preventScroll: true });
     };
     const done = () => {
       release?.();
@@ -281,37 +318,29 @@ export function showFieldGuide(state: GameState, openId?: SpeciesId): Promise<vo
     root.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
       if (target.closest('[data-close]')) return done();
-      if (target.closest('[data-back]')) {
-        release?.(); release = undefined;
-        detail.hidden = true;
-        body.hidden = false;
-        return;
-      }
+      if (target.closest('[data-back]')) return back();
       const id = target.closest<HTMLElement>('.entry')?.dataset.id as SpeciesId | undefined;
-      if (id) openDetail(id);
+      if (id) {
+        scroll = card.scrollTop;
+        openDetail(id);
+      }
     });
     if (openId) openDetail(openId);
-    onEscape(root, done);
-    focusFirst(root);
+    else focusFirst(root);
+    onEscape(root, () => detail.hidden ? done() : back());
   });
 }
 
-function renderDetail(g: GuideEntry, state: GameState): string {
-  const known = state.scanned.includes(g.id);
-  let body: string;
-  if (known) {
-    body = `<h2>${escape(g.name)}</h2>${g.sci ? `<div class="sci">${escape(g.sci)}</div>` : ''}
-       <ul>${g.facts.map((f) => `<li>${escape(f)}</li>`).join('')}</ul>
-       <p class="helped">${escape(g.helped)}</p>`;
-  } else if (g.category === 'nativeAnimal') {
-    body = `<h2>?</h2>${needsRow(state, g.id as NativeAnimalId, true)}`;
-  } else if (g.hint) {
-    body = `<h2>?</h2><p class="helped">${escape(g.hint)}</p>`;
-  } else {
-    body = `<h2>?</h2><p class="pict">${ICON.scan}</p>`;
+function guideHint(g: GuideEntry, state: GameState): Line {
+  if (g.category === 'nativeAnimal') {
+    const animal = g.id as NativeAnimalId;
+    return canArrive(state, animal) ? 'ready' : `${animal}Hint`;
   }
-  return `<button class="back" data-back aria-label="Back">←</button>
-    <img class="hero${known ? '' : ' unknown'}" src="${icon(g.id)}" alt="" />${body}`;
+  if (g.category === 'burrowGuest') return 'lookInBurrow';
+  if (g.id === 'edge') return 'lookAtEdge';
+  if (g.id === 'storm') return 'lookForStorm';
+  if (g.id === 'fire') return 'lookForFire';
+  return 'unknown';
 }
 
 // --- wildlife pictograms --------------------------------------------------------------------
@@ -347,6 +376,10 @@ function postcardHtml(p: Postcard): string {
 
 export function showMorning(summary: NightSummary, state: GameState): Promise<void> {
   return new Promise((resolve) => {
+    const voice: Line = summary.wonTonight ? 'win'
+      : summary.arrived.length ? `jay-${summary.arrived[0]}`
+      : summary.ready ? 'potReady' : summary.grew ? 'newSprout' : summary.unwatered ? 'dryMorning'
+      : ['storm', 'hurricane'].includes(summary.weather.kind) ? 'stormMorning' : 'welcome';
     const tiles: string[] = [];
     for (const sp of summary.arrived) tiles.push(`<div class="tile star">${img(sp)}<span>${ICON.star}</span><small>Welcome home,<br>${escape(speciesName(sp))}!</small></div>`);
     for (const p of summary.pops) {
@@ -357,7 +390,7 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
     if (f) {
       tiles.push(`<div class="tile fire">${img('ui_fire')}<span>${f.renewed}</span><small>Patches of scrub renewed by fire</small></div>`);
       if (f.thickets) tiles.push(`<div class="tile">${img('thicket')}<span>−${f.thickets}</span><small>Thickets opened by fire</small></div>`);
-      if (f.lost) tiles.push(`<div class="tile warn">${img('resprout')}<span>−${f.lost}</span><small>Young plants lost: it burned too soon</small></div>`);
+      if (f.lost) tiles.push(`<div class="tile warn">${img('resprout')}<span>−${f.lost}</span><small>Young plants needed more time</small></div>`);
     }
     if (summary.sprouts.natives) tiles.push(`<div class="tile star">${img('rosemary')}<span>+${summary.sprouts.natives}</span><small>Rosemary sprouted in the fresh ash</small></div>`);
     if (summary.sprouts.invasives) tiles.push(`<div class="tile warn">${img('cogon')}<span>+${summary.sprouts.invasives}</span><small>Old roots sprouted again</small></div>`);
@@ -370,7 +403,7 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
     const arrivals = new Map<string, number>();
     for (const a of summary.arrivals) arrivals.set(a.species, (arrivals.get(a.species) ?? 0) + 1);
     for (const [sp, n] of arrivals) tiles.push(`<div class="tile edge">${img(sp)}<span>+${n}</span><small>Blew in from the edge</small></div>`);
-    if (summary.thickets) tiles.push(`<div class="tile warn">${img('thicket')}<span>+${summary.thickets}</span><small>Overdue for fire: thickets creep in</small></div>`);
+    if (summary.thickets) tiles.push(`<div class="tile warn">${img('thicket')}<span>+${summary.thickets}</span><small>Thick bushes are filling in gaps</small></div>`);
 
     const w = WEATHER[summary.weather.kind], tomorrow = WEATHER[summary.forecast];
     const cal = calendar(summary.day);
@@ -378,7 +411,7 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
       ? `<div class="season-banner"><b>${ICON[summary.season]} ${SEASON_NAME[summary.season]}${cal.dayOfSeason === 1 && cal.season === 'spring' ? `, year ${cal.year}` : ''}</b>${escape(SEASON_NOTE[summary.season])}</div>`
       : '';
     const win = summary.wonTonight
-      ? `<div class="win">🌅 ${NATIVE_ANIMALS.map((a) => img(a)).join('')} ${ICON.heart}<p>Everyone is home! But the edges never rest. Keep caring for your scrub.</p></div>`
+      ? `<div class="win">🌅 ${NATIVE_ANIMALS.map((a) => img(a)).join('')} ${ICON.heart}<p>Keep exploring together!</p></div>`
       : '';
     const goals = summary.tasks.length
       ? `<div class="goals"><h3>${ICON.task} Today’s little list</h3><ul>${summary.tasks.map((t) => `<li>${t.icon} ${escape(t.label)} <small>(+${t.reward} parts)</small></li>`).join('')}</ul></div>`
@@ -387,8 +420,8 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
     const quiet = tiles.length === 0 && summary.postcards.length === 0 ? `<p class="pict">🌙 ${ICON.sparkle}</p>` : '';
     const { root, close } = overlay(
       'morning',
-      `<div class="morning-heading">Good morning, little helper.</div><div class="sunrise">${ICON[cal.season]}<b>Day ${summary.day}</b></div>
-       <div class="forecast"><span>${w.icon} ${escape(w.name)}: ${escape(w.note)}</span><span>Tomorrow ${tomorrow.icon} ${escape(tomorrow.name)}</span></div>
+      `<div class="read-heading"><div class="morning-heading">${LINES[voice]}</div>${listen}</div><div class="sunrise">${ICON[cal.season]}<b>Day ${summary.day}</b></div>
+       <div class="forecast"><span>${w.icon} ${escape(w.name)} · ${escape(w.note)}</span><span>Tomorrow ${tomorrow.icon} ${escape(tomorrow.name)}</span></div>
        ${season}
        ${win}
        <div class="tiles">${tiles.join('')}</div>
@@ -401,12 +434,13 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
          .join('')}</div>
        <button class="primary" data-close aria-label="Start the day">▶ Start the day</button>`,
     );
+    bindVoice(root, [voice, ...summary.tasks.map(taskLine)]);
     const done = () => {
       close();
       resolve();
     };
+    root.querySelector<HTMLButtonElement>('[data-close]')!.focus({ preventScroll: true });
     root.querySelector('[data-close]')!.addEventListener('click', done);
-    focusFirst(root);
   });
 }
 
@@ -436,7 +470,7 @@ export function showMonitor(state: GameState): Promise<void> {
       const back = pop > 0;
       const t = trend(state, sp);
       const arrow = t > 0 ? ICON.up : t < 0 ? ICON.down : '';
-      return `<div class="mon-row${back ? '' : ' away'}">${img(sp, back ? 'mon-animal' : 'mon-animal unknown')}
+      return `<div class="mon-row${back ? '' : ' away'}" data-animal="${sp}"><div class="mon-listen">${img(sp, back ? 'mon-animal' : 'mon-animal unknown')}${listen}</div>
         <div class="mon-details"><div class="mon-identity"><h3>${escape(speciesName(sp))}</h3><b class="mon-pop">${back ? `${pop} ${pop === 1 ? 'neighbor' : 'neighbors'} ${arrow}` : 'Not home yet'}</b><span>${back ? `${state.sightings[sp] ?? 0} sightings` : 'How to welcome them'}</span></div>
         ${needsRow(state, sp, !back)}${back ? sparkline(state, sp) : ''}</div></div>`;
     }).join('');
@@ -444,7 +478,7 @@ export function showMonitor(state: GameState): Promise<void> {
       .map((z) => {
         const h = zoneHealth(state, z);
         const fire = zoneFire(state, z);
-        return `<div class="mon-zone">${img(z === 'sand' ? 'palmetto' : z)}<span>${ZONE_NAME[z]}</span><span class="bar"><i style="width:${h}%"></i></span><b>${h}% restored</b><span class="fire-state">${ICON.fire} Typically burned ${fire.age} days ago · ${FIRE_STATE_INFO[fire.state].name}${fire.overdue > 0.15 ? ` · ${Math.round(fire.overdue * 100)}% overdue` : ''}</span></div>`;
+        return `<div class="mon-zone">${img(z === 'sand' ? 'palmetto' : z)}<span>${ZONE_NAME[z]}</span><span class="bar"><i style="width:${h}%"></i></span><b>${h}% restored</b><span class="fire-state">${ICON.fire} Last fire about ${fire.age} days ago · ${FIRE_STATE_INFO[fire.state].name}${fire.overdue > 0.15 ? ` · ${Math.round(fire.overdue * 100)}% overdue` : ''}</span></div>`;
       })
       .join('');
     const pressure = incursionPressure(state);
@@ -453,19 +487,27 @@ export function showMonitor(state: GameState): Promise<void> {
     const { root, close } = overlay(
       'monitor',
       `<div class="screen">
-         <div class="monitor-heading"><div><div class="eyebrow">Home is a healthier habitat</div><h2>Our little neighbors</h2><p>Day ${state.day} · Meet their needs to help them return.</p></div>
-           <button class="icon-btn" data-close aria-label="Close">✕</button></div>
+         <div class="monitor-heading"><div><div class="eyebrow">Day ${state.day} · Wildlife</div><h2>Our little neighbors</h2><p>${LINES.wildlife}</p></div>
+           ${listen}<button class="icon-btn" data-close aria-label="Close">✕</button></div>
          ${rows}
          <div class="mon-zones">${zones}</div>
          <div class="mon-stats">
            <span>${img('cogon')}${s.invasivesRemoved}<small class="stat-label">cleared</small></span><span>${ICON.bag}${s.trashCollected}<small class="stat-label">trash gathered</small></span>
            <span>${ICON.plant}${s.planted}<small class="stat-label">planted</small></span><span>${ICON.truck}${s.relocated}<small class="stat-label">relocated</small></span>
          </div>
-         <div class="mon-fire"><h3>${ICON.fire} Fire history</h3><p>Scrub needs fire about every 20 days here, but not much sooner. Burn the gold and orange ground; protect the green.</p>${fireMap(state)}</div>
-         <div class="mon-edge"><h3>${ICON.edge} Edge watch</h3><p>Seeds, pets and litter keep arriving from roads and yards: ${s.arrivals ?? 0} so far. Tonight’s pressure is ${pressure > 3.5 ? 'very high (storm!)' : pressure > 2.2 ? 'high' : pressure > 1.4 ? 'moderate' : 'low'}. Healthy natives planted near the edge help hold the line.</p></div>
+         <div class="mon-fire"><div class="read-heading"><h3>${ICON.fire} Fire history</h3>${listen}</div><p>${LINES.risk} About 20 game days stand for years in real life.</p>${fireMap(state)}</div>
+         <div class="mon-edge"><div class="read-heading"><h3>${ICON.edge} Edge watch</h3>${listen}</div><p>${LINES.edgeHelp} So far, ${s.arrivals ?? 0} new arrivals have come in. The chance of more tonight is ${pressure > 3.5 ? 'very high (storm!)' : pressure > 2.2 ? 'high' : pressure > 1.4 ? 'moderate' : 'low'}.</p></div>
          <div class="mon-progress"><span>${ICON.level} Level ${lv.level} · ${escape(lv.title)}</span><span>${ICON.camera} ${Object.keys(state.portraits ?? {}).length}/4 portraits</span><span>${ICON.scope} ${state.guests.length}/3 burrow neighbors</span><span>${ICON.info} ${state.scanned.length}/${GUIDE.length} in the guide</span><span>${ICON.fire} ${s.burned ?? 0} patches renewed · ${s.contained ?? 0} fires contained</span></div>
        </div>`,
     );
+    bindVoice(root, 'wildlife');
+    for (const sp of NATIVE_ANIMALS) {
+      const row = root.querySelector<HTMLElement>(`[data-animal="${sp}"]`)!;
+      const clip: Clip = !canArrive(state, sp) ? `${sp}Hint` : state.populations[sp] ? `find-${sp}` : 'ready';
+      bindVoice(row, clip, false, speciesName(sp));
+    }
+    bindVoice(root.querySelector('.mon-fire')!, 'risk', false, 'fire history');
+    bindVoice(root.querySelector('.mon-edge')!, 'edgeHelp', false, 'edge watch');
     const done = () => {
       close();
       resolve();
@@ -490,17 +532,17 @@ export function showBoard(state: GameState): Promise<void> {
       .join('');
     const extras = `${portraits ? `<div class="board-section"><h3>${ICON.camera} Portraits</h3><div class="portraits">${portraits}</div></div>` : ''}
       ${state.guests.length ? `<div class="board-section"><h3>${ICON.scope} Burrow neighbors</h3><div class="guests">${guests}</div></div>` : ''}`;
-    const empty = !photos && !cards && !portraits ? `<p class="pict">${ICON.board} ${ICON.question}</p>` : '';
     const { root, close } = overlay(
       'board',
       `<div class="cork">
          <button class="icon-btn close-corner" data-close aria-label="Close">✕</button>
+         <div class="board-note"><p>${LINES.board}</p>${listen}</div>
          <div class="photos">${photos}</div>
          <div class="postcards">${cards}</div>
          ${extras}
-         ${empty}
        </div>`,
     );
+    bindVoice(root, 'board');
     const done = () => {
       close();
       resolve();
@@ -525,6 +567,7 @@ export function showMenu(state: GameState): Promise<'resume' | 'new'> {
        <div class="row">
          <button class="primary big-icon" data-act="resume" aria-label="Resume">▶<span class="menu-label">Keep exploring</span></button>
          <button class="big-icon toggle${audio.musicOn ? '' : ' muted'}" data-act="music" aria-label="Music" aria-pressed="${audio.musicOn}">🎵<span class="menu-label">Music</span></button>
+         <button class="big-icon toggle${audio.voiceOn ? '' : ' muted'}" data-act="voice" aria-label="Voices" aria-pressed="${audio.voiceOn}">${ICON.sound}<span class="menu-label">Voices</span></button>
          <button class="big-icon toggle${audio.sfxOn ? '' : ' muted'}" data-act="sfx" aria-label="Sound effects" aria-pressed="${audio.sfxOn}">🔔<span class="menu-label">Sounds</span></button>
          ${tutorialUnfinished(state) ? `<button class="big-icon toggle${tutorialActive(state) ? '' : ' muted'}" data-act="tips" aria-label="Tutorial tips" aria-pressed="${tutorialActive(state)}"><img class="menu-bot" src="${icon('robot')}" alt="" /><span class="menu-label">Tutorial</span></button>` : ''}
          ${document.fullscreenEnabled ? '<button class="big-icon" data-act="full" aria-label="Fullscreen">⛶</button>' : ''}
@@ -534,10 +577,9 @@ export function showMenu(state: GameState): Promise<'resume' | 'new'> {
     root.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
       const act = btn?.dataset.act;
-      if (act === 'music' || act === 'sfx') {
-        if (act === 'music') audio.toggleMusic();
-        else audio.toggleSfx();
-        const on = act === 'music' ? audio.musicOn : audio.sfxOn;
+      if (act === 'music' || act === 'sfx' || act === 'voice') {
+        audio.toggle(act);
+        const on = audio[`${act}On`];
         btn!.classList.toggle('muted', !on);
         btn!.setAttribute('aria-pressed', String(on));
         return;
@@ -571,18 +613,20 @@ export function showMenu(state: GameState): Promise<'resume' | 'new'> {
 /** A new stewardship level: its title and whatever new tool or perk came with it. */
 export function showLevelUp(ups: LevelUp[]): Promise<void> {
   const top = ups[ups.length - 1];
+  const voice: Line = ([, , 'camera', 'probe', 'torch', 'scopeTool'] as const)[top.level] ?? 'level';
   const unlocks = ups.flatMap((u) => u.unlocks);
   audio.sfx('levelUp');
   return new Promise((resolve) => {
     const { root, close } = overlay(
       'levelup',
-      `<div class="eyebrow">${ICON.level} Stewardship level</div>
+      `<div class="read-heading"><div class="eyebrow">${ICON.level} Scrub care level</div>${listen}</div>
        <div class="lv-badge">${top.level}</div>
        <h2>${escape(top.title)}</h2>
-       <p>The scrub is a little wilder, and a little safer, because of you.</p>
+       <p>${LINES[voice]}</p>
        ${unlocks.length ? `<div class="lv-unlocks">${unlocks.map((u) => `<div class="lv-unlock">${u.icon}<div><b>${escape(u.name)}</b><small>${escape(u.note)}</small></div></div>`).join('')}</div>` : ''}
        <button class="primary" data-close aria-label="Wonderful">${ICON.done} Wonderful</button>`,
     );
+    bindVoice(root, voice);
     const done = () => {
       close();
       resolve();

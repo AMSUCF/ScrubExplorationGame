@@ -462,6 +462,11 @@ try {
     await l.shot(`tutorial-${name}-tray`);
     await l.verb('scan');
     await l.closeCard('discovery');
+    // The scan leaves more actions than the initial single Scan button.
+    await p.locator('.rbtn[data-verb="remove"].tut-glow').waitFor();
+    const expanded = await l.dock.boundingBox(), tip = await p.locator('.coach').boundingBox();
+    assert(tip.y + tip.height <= expanded.y + 2, `${name}: the expanded tray overlaps the coach`);
+    await l.shot(`tutorial-${name}-actions`);
     await l.scene('w.goHome()');
     await l.active('Home');
     await p.waitForTimeout(1200);

@@ -1,4 +1,6 @@
 import { artUrl } from '../art/url';
+import { bindVoice, listen } from './reading';
+import { LINES } from '../data/lines';
 import { audio } from '../audio';
 import { ICON } from '../data/icons';
 import { speciesName } from '../data/species';
@@ -20,10 +22,10 @@ export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity 
   const work = vine.care;
   return new Promise(resolve => {
     const { root, close } = overlay('vine-care', `
-      <header class="care-header"><div><div class="eyebrow">Little acts of restoration</div><h2>Room to breathe</h2><p>Free the air potato vine${host ? ` from this ${speciesName(host.species).toLowerCase()}` : ''}.</p></div>
-      <button class="care-pause" data-pause aria-label="Pause vine care">${ICON.close}<span>Save & leave</span></button></header>
+      <header class="care-header"><div><div class="eyebrow">Vine rescue</div><h2>Room to breathe</h2><p>Free the air potato vine${host ? ` from this ${speciesName(host.species).toLowerCase()}` : ''}.</p></div>
+      ${listen}<button class="care-pause" data-pause aria-label="Pause vine care">${ICON.close}<span>Save & leave</span></button></header>
       <div class="care-layout"><div class="care-stage"><svg class="care-canvas" viewBox="0 0 540 540" aria-label="Vine restoration work area"><defs><radialGradient id="care-sun"><stop stop-color="#fff9da"/><stop offset="1" stop-color="#e6dfbf"/></radialGradient></defs><g class="care-art"></g><path class="care-stroke" fill="none" stroke="#fff3bf" stroke-width="5" stroke-linecap="round"/></svg></div>
-      <aside class="care-notebook"><div class="care-steps"></div><div class="care-instruction" aria-live="polite"></div><div class="care-tip">${ICON.plant}<span>Protect the native branches.<br>There’s no hurry here.</span></div><p class="care-feedback" role="status"></p><div class="care-cost">${ICON.battery} 4 energy when finished<br>${ICON.bag} Room for 3 bulbils needed</div><button class="primary care-finish" disabled>${ICON.done}<span>Back to the scrub</span></button><p class="care-keyboard">Touch or mouse: swipe and drag.<br>Keyboard: Tab to a gold mark, then Enter.</p></aside></div>`);
+      <aside class="care-notebook"><div class="care-steps"></div><div class="care-instruction" aria-live="polite"></div><div class="care-tip">${ICON.plant}<span>Take your time. Your work is saved.</span></div><p class="care-feedback" role="status"></p><div class="care-cost">${ICON.battery} 4 energy when finished<br>${ICON.bag} Room for 3 bulbils needed</div><button class="primary care-finish" disabled>${ICON.done}<span>Back to the scrub</span></button><p class="care-keyboard">Touch or mouse: swipe and drag.<br>Keyboard: Tab to a gold mark, then Enter.</p></aside></div>`);
     const canvas = root.querySelector<SVGSVGElement>('.care-canvas')!;
     const art = root.querySelector<SVGGElement>('.care-art')!;
     const trail = root.querySelector<SVGPathElement>('.care-stroke')!;
@@ -35,14 +37,16 @@ export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity 
 
     const paint = (message = '') => {
       const stage = careStage(work);
+      const voice = stage === 'pull' ? 'unwind' : stage === 'done' ? 'vineDone' : stage;
+      if (root.dataset.stage !== stage) bindVoice(root, voice);
       root.dataset.stage = stage;
       const current = stage === 'snip' ? 0 : stage === 'bag' ? 1 : 2;
       root.querySelector('.care-steps')!.innerHTML = steps.map((s, i) => `<span class="${i < current || stage === 'done' ? 'complete' : i === current ? 'current' : ''}"><b>${i + 1}</b>${s}</span>`).join('');
       root.querySelector('.care-instruction')!.innerHTML = {
-        snip: `<h3>Small snips, safe branches</h3><p>Swipe across each <strong>gold snip mark</strong>. Leave the thick, pale-outlined native branches alone.</p><strong>${work.cuts.length} / 3 stems cut</strong>`,
-        bag: `<h3>Catch tomorrow’s vines</h3><p>Drag the three brown <strong>bulbils into the satchel</strong>. Left on the ground, they can grow again.</p><strong>${work.bagged.length} / 3 bulbils gathered</strong>`,
-        pull: '<h3>A gentle goodbye</h3><p>The stems are cut and the bulbils are safe. <strong>Drag the loose vine downward</strong> to ease it off its host.</p>',
-        done: `<h3>Look at that little patch of sunlight.</h3><p>${work.brushes === 0 ? 'Careful hands! You kept every native branch safe. +1 recycled part.' : 'Patient work makes a difference. Every native branch is safe.'}</p><strong>A butterfly found the sunshine.</strong>`,
+        snip: `<h3>Find the gold circles</h3><p>${LINES.snip}</p><strong>${work.cuts.length} / 3 stems cut</strong>`,
+        bag: `<h3>Catch the air potatoes</h3><p>${LINES.bag}</p><strong>${work.bagged.length} / 3 bulbils gathered</strong>`,
+        pull: `<h3>One last tug</h3><p>${LINES.unwind}</p>`,
+        done: `<h3>${LINES.vineDone}</h3><p>${work.brushes === 0 ? 'You kept every branch safe! +1 recycled part.' : 'You freed the tree!'}</p><strong>A butterfly found the sunshine.</strong>`,
       }[stage];
       status.textContent = message;
       finish.disabled = stage !== 'done';
@@ -105,10 +109,10 @@ export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity 
       if (stage === 'snip') {
         const result = cutStroke(work, gesture.points);
         if (result === 'cut') changed('A little snip. The native branch is safe.');
-        else { onProgress(); paint(result === 'branch' ? 'Easy there! The robot caught the blade. Try a short swipe across a gold mark, away from the native branch.' : 'Make a short swipe through a gold snip mark.'); }
+        else { onProgress(); paint(result === 'branch' ? 'The branch is safe! Try a short swipe over a gold circle.' : 'Make a short swipe through a gold snip mark.'); }
       } else if (stage === 'bag') {
         if (bagBulbil(work, gesture.bulbil, at)) changed('One less vine for tomorrow.', 'pickup');
-        else paint('Drop each brown bulbil inside the dashed satchel circle.');
+        else paint('Drop each air potato in the circle around the bag.');
       } else if (stage === 'pull') {
         if (pullVine(work, gesture.points[0], at)) changed('Free at last. Hello, sunshine!', 'pull');
         else paint('Start on the little hand and draw the loose vine downward.');

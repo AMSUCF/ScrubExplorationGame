@@ -70,6 +70,15 @@ try {
       if (beat.voiceAt + clip.duration > beat.duration) throw Error('Truncated line in ' + beat.id);
       report['dialogue:' + beat.id] = stats(clip);
     }
+    const { LINES } = await import('/src/data/lines.ts');
+    const { GUIDE } = await import('/src/data/species.ts');
+    const ids = [...Object.keys(LINES), ...GUIDE.flatMap(g => ['find-' + g.id, 'more-' + g.id])];
+    for (const id of ids) {
+      const response = await fetch(assetUrl('voices/' + id + '.mp3'));
+      if (!response.ok) throw Error('Missing voice for ' + id);
+      const clip = await decoder.decodeAudioData(await response.arrayBuffer());
+      report['field:' + id] = stats(clip);
+    }
     const sounds = [
       ...Object.keys(SFX).map((k) => [`sfx:${k}`, (s) => SFX[k](s)]),
       ...['happy', 'love', 'sad', 'surprise', 'proud', 'question', 'curious', 'yawn', 'wake'].map((m) => [`robot:${m}`, (s) => robotVoice(s, m)]),

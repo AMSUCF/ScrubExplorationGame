@@ -5,7 +5,7 @@ import { services } from '../../services';
 import { ANIMAL_HOME } from '../../systems/habitat';
 import { POSE_NAME, Shot, animalPose, lensFocus, shotStars } from '../../systems/minigames/portrait';
 import { renderIcons } from '../icons';
-import { frameLoop, minigameShell, stars } from './shell';
+import { frameLoop, minigameShell, stars, resultLine } from './shell';
 
 export interface PortraitResult {
   stars: number;
@@ -25,7 +25,7 @@ export function showPortrait(species: NativeAnimalId, seed: number): Promise<Por
   return new Promise((resolve) => {
     const { root, stage, notebook, feedback, close } = minigameShell(
       'portrait',
-      { eyebrow: 'Wildlife camera · Portrait', title: speciesName(species), subtitle: 'Slow and quiet. Frame it, wait for focus, then click.' },
+      { eyebrow: 'Wildlife camera · Portrait', title: speciesName(species) },
       `<div class="pt-frame" tabindex="0" aria-label="Viewfinder. Drag or use arrow keys to frame the animal.">
          <div class="pt-scene" style="background-image:url('${services.icon(`ground_${zone}`)}')">
            ${decor.map((d, i) => `<img class="pt-decor" src="${services.icon(d)}" alt="" style="left:${18 + i * 30}%;top:${i % 2 ? 62 : 46}%"/>`).join('')}
@@ -97,12 +97,13 @@ export function showPortrait(species: NativeAnimalId, seed: number): Promise<Por
       void frame.offsetWidth;
       frame.classList.add('flash');
       strip.insertAdjacentHTML('beforeend', `<figure class="pt-print"><img src="${services.icon(species)}" alt="" style="${shot.hidden ? 'opacity:.2;' : ''}filter:blur(${((1 - shot.focus) * 2).toFixed(1)}px);transform:translate(${(-shot.dx * 60).toFixed(0)}%, ${(-shot.dy * 60).toFixed(0)}%)"/><figcaption>${stars(n)}</figcaption></figure>`);
-      feedback.textContent = n === 3 ? 'A beautiful portrait!' : n === 2 ? 'Lovely! Sharp and well framed.' : n === 1 ? 'Recognizable, at least. Try to center it and wait for focus.' : shot.hidden ? 'It slipped out of sight.' : 'Mostly sand and leaves. Keep it in the ring.';
+      feedback.textContent = n === 3 ? 'A beautiful portrait!' : n === 2 ? 'Lovely! Sharp and well framed.' : n === 1 ? 'You caught it! Try waiting for the focus bar to fill.' : shot.hidden ? 'It slipped out of sight.' : 'Try again when the animal is inside the ring.';
       paintFilm();
       if (shots >= FILM) finish();
     };
     const finish = () => {
       done = true;
+      resultLine(root, best > 0 ? 'jay-photoDone' : 'jay-photoTry');
       stop();
       const btn = notebook.querySelector<HTMLButtonElement>('.pt-done')!;
       btn.hidden = false;

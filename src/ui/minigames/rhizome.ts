@@ -4,7 +4,7 @@ import { services } from '../../services';
 import { Point } from '../../systems/vineCare';
 import { RHIZOME_SIZE, digComplete, digStars, generateRhizome, newDig, tipsFound, traceStroke } from '../../systems/minigames/rhizome';
 import { renderIcons } from '../icons';
-import { frameLoop, minigameShell, stars, svgPoint } from './shell';
+import { frameLoop, minigameShell, stars, svgPoint, resultLine } from './shell';
 
 export interface DigResult {
   complete: boolean;
@@ -22,7 +22,7 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
   return new Promise((resolve) => {
     const { root, stage, notebook, feedback, close } = minigameShell(
       'rhizome',
-      { eyebrow: 'Rhizome probe', title: 'Roots and all', subtitle: 'Cogon creeps through the sand on hidden runners. Follow every one.' },
+      { eyebrow: 'Rhizome probe', title: 'Roots and all' },
       `<svg class="rz-canvas" viewBox="0 0 ${S} ${S}" aria-label="Sand with hidden cogon runners">
          <image href="${services.icon('dig_sand')}" width="${S}" height="${S}" preserveAspectRatio="none"/>
          <g class="rz-runners"></g><g class="rz-tips"></g>
@@ -32,7 +32,7 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
       `<div class="rz-progress"></div>
        <div class="rz-timer"><i></i></div>
        <ul class="mg-tips"><li><b>Start at the clump</b> and drag along the faint lines in the sand.</li>
-         <li>Runners only count when they <b>connect back to the clump</b>.</li>
+         <li>The clock starts when you touch the sand. Use Enter to trace with a keyboard.</li>
          <li>Reach every <b>green shoot</b> before the sand settles.</li></ul>
        <div class="rz-result" hidden></div>
        <button class="primary rz-done" hidden>${ICON.done}<span>Lift the clump</span></button>`,
@@ -71,6 +71,7 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
       stopClock();
       const n = digStars(r, work, elapsed);
       const complete = digComplete(r, work);
+      resultLine(root, complete ? 'jay-digDone' : 'jay-digTry');
       const result = notebook.querySelector<HTMLElement>('.rz-result')!;
       result.hidden = false;
       result.innerHTML = `<h3>${complete ? 'Every runner found!' : timeUp ? 'The sand settles.' : 'Partly dug.'}</h3>${stars(n)}<p>${complete ? 'This patch, and the clumps joined to it, won’t come back.' : 'You lift the clump, but a few runners stay behind and may sprout again.'}</p>`;
@@ -79,8 +80,9 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
       audio.sfx(complete ? 'rescue' : 'pull');
     };
 
+    let started = false;
     const stopClock = frameLoop(root, (dt) => {
-      if (finished) return;
+      if (!started || finished) return;
       elapsed += dt;
       timer.style.width = `${Math.max(0, 1 - elapsed / TIME_LIMIT) * 100}%`;
       if (elapsed >= TIME_LIMIT) finish(true);
@@ -89,6 +91,7 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
     svg.addEventListener('pointerdown', (e) => {
       if (finished || stroke) return;
       e.preventDefault();
+      started = true;
       stroke = { id: e.pointerId, pts: [svgPoint(svg, e)] };
       svg.setPointerCapture(e.pointerId);
     });
@@ -110,7 +113,7 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
       trail.setAttribute('d', '');
       paint();
       if (digComplete(r, work)) finish(false);
-      else feedback.textContent = 'Keep going: start from a lit runner and follow it outward.';
+      else feedback.textContent = 'Start on a glowing stem and follow it out.';
     };
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', end);
@@ -125,6 +128,7 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
       if (e.key === 'Escape') return leave();
       if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === svg && !finished) {
         e.preventDefault();
+        started = true;
         const next = r.nodes.findIndex((_, i) => i > 0 && !work.covered[i] && work.covered[r.parent[i]]);
         if (next > 0) traceStroke(r, work, [r.nodes[r.parent[next]], r.nodes[next]]);
         paint();

@@ -4,7 +4,7 @@ import { services } from '../../services';
 import { BINS, BIN_OF, Bin, ITEM_NAME, sortBonus } from '../../systems/minigames/sorting';
 import { BagItem } from '../../systems/state';
 import { renderIcons } from '../icons';
-import { frameLoop, minigameShell } from './shell';
+import { frameLoop, minigameShell, resultLine } from './shell';
 
 const BELT_SECONDS = 7;
 const ITEM_TEX: Record<BagItem, string> = { bottle: 'bottle', can: 'can', fence: 'fence', plastic: 'plastic', tire: 'tire', balloon: 'balloon', bulbil: 'vine_bulbil' };
@@ -24,12 +24,12 @@ export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
   return new Promise((resolve) => {
     const { root, stage, notebook, feedback, close } = minigameShell(
       'sort',
-      { eyebrow: 'Recycling station', title: 'Sort it out', subtitle: 'Right bin, right future. Careful sorting earns bonus parts.' },
+      { eyebrow: 'Recycling station', title: 'Sort it out' },
       `<div class="so-belt"><div class="so-track"></div><img class="so-item" alt="" draggable="false"/></div>
        <div class="so-queue"></div>
        <div class="so-bins">${BINS.map((b) => `<button class="so-bin so-${b.id}" data-bin="${b.id}"><b>${b.name}</b><small>${b.note}</small></button>`).join('')}</div>`,
       `<div class="so-score"></div>
-       <ul class="mg-tips"><li><b>Drag</b> the item on the belt into a bin, or <b>tap a bin</b>.</li><li>Items that reach the end are recycled without a bonus.</li></ul>
+       <ul class="mg-tips"><li>Tap a bin or drag the item into it. The belt starts after your first choice.</li><li>If an item slips by, you still get a part!</li></ul>
        <div class="so-result" hidden></div>
        <button class="primary so-done" hidden>${ICON.parts}<span>Collect parts</span></button>`,
       'Leave',
@@ -61,7 +61,7 @@ export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
         feedback.textContent = `${ITEM_NAME[it][0].toUpperCase()}${ITEM_NAME[it].slice(1)}: ${WHY[it]}`;
       } else {
         audio.sfx('sortMiss');
-        feedback.textContent = bin ? `Not quite: that ${ITEM_NAME[it]} belongs in ${BINS.find((b) => b.id === BIN_OF[it])!.name}. ${WHY[it]}` : `The ${ITEM_NAME[it]} rolled off the belt. Recycled, no bonus.`;
+        feedback.textContent = bin ? `Try ${BINS.find((b) => b.id === BIN_OF[it])!.name} for the ${ITEM_NAME[it]} next time. ${WHY[it]}` : `The ${ITEM_NAME[it]} slipped by. It still gets recycled!`;
       }
       current++;
       progress = 0;
@@ -71,6 +71,7 @@ export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
     };
     const finish = () => {
       done = true;
+      resultLine(root, 'jay-sortDone');
       stop();
       const bonus = sortBonus(correct, items.length);
       const result = notebook.querySelector<HTMLElement>('.so-result')!;
@@ -80,7 +81,8 @@ export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
       notebook.querySelector<HTMLButtonElement>('.so-done')!.focus({ preventScroll: true });
     };
     const stop = frameLoop(root, (dt) => {
-      if (done || drag) return;
+      // The first piece waits for a choice, even if a player replays the instructions.
+      if (done || drag || current === 0) return;
       progress += dt / BELT_SECONDS;
       item.style.left = `${8 + progress * 80}%`;
       if (progress >= 1) place(null);
@@ -121,6 +123,7 @@ export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
     notebook.querySelector('.so-done')!.addEventListener('click', leave);
     root.querySelector('[data-leave]')!.addEventListener('click', leave);
     root.addEventListener('keydown', (e) => e.key === 'Escape' && leave());
+    item.style.left = '40%';
     belt.setAttribute('aria-label', 'Conveyor belt');
     paint();
     stage.querySelector<HTMLButtonElement>('.so-bin')!.focus({ preventScroll: true });

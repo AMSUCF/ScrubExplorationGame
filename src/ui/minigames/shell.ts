@@ -1,5 +1,7 @@
 // Shared layout for the close-up activities: a header, a square play area and a side notebook.
 // Mirrors the vine-care encounter so every mini-game feels like part of the same field kit.
+import { bindVoice, listen } from '../reading';
+import { LINES, type Line } from '../../data/lines';
 import { ICON } from '../../data/icons';
 import { overlay } from '../overlays';
 
@@ -11,14 +13,15 @@ export interface ShellParts {
   close: () => void;
 }
 
-export function minigameShell(kind: string, head: { eyebrow: string; title: string; subtitle: string }, stage: string, notebook: string, leaveLabel = 'Leave'): ShellParts {
+export function minigameShell(kind: 'fireline' | 'scope' | 'rhizome' | 'portrait' | 'sort', head: { eyebrow: string; title: string }, stage: string, notebook: string, leaveLabel = 'Leave'): ShellParts {
   const { root, close } = overlay(
     `mg mg-${kind}`,
-    `<header class="mg-header"><div><div class="eyebrow">${head.eyebrow}</div><h2>${head.title}</h2><p class="mg-subtitle">${head.subtitle}</p></div>
-       <button class="mg-leave" data-leave aria-label="${leaveLabel}">${ICON.close}<span>${leaveLabel}</span></button></header>
+    `<header class="mg-header"><div><div class="eyebrow">${head.eyebrow}</div><h2>${head.title}</h2><p class="mg-subtitle">${LINES[kind]}</p></div>
+       ${listen}<button class="mg-leave" data-leave aria-label="${leaveLabel}">${ICON.close}<span>${leaveLabel}</span></button></header>
      <div class="mg-layout"><div class="mg-stage">${stage}</div>
        <aside class="mg-notebook">${notebook}<p class="mg-feedback" role="status" aria-live="polite"></p></aside></div>`,
   );
+  bindVoice(root, kind);
   return {
     root,
     stage: root.querySelector<HTMLElement>('.mg-stage')!,
@@ -26,6 +29,12 @@ export function minigameShell(kind: string, head: { eyebrow: string; title: stri
     feedback: root.querySelector<HTMLElement>('.mg-feedback')!,
     close,
   };
+}
+
+/** Replace the directions with feedback when the last move is made. */
+export function resultLine(root: HTMLElement, line: Line): void {
+  root.querySelector('.mg-subtitle')!.textContent = LINES[line];
+  bindVoice(root, line);
 }
 
 export function stars(n: number, of = 3): string {

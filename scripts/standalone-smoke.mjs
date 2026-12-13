@@ -70,6 +70,7 @@ try {
     await page.getByRole('button', { name: 'Look in 3D' }).click();
     const model = page.locator('.specimen canvas');
     await model.waitFor();
+    if (id === 'jay') await page.waitForFunction(() => document.querySelector('.detail .is-reading') && window.__audio.dialogue.level > 0);
     assert.ok(await model.getAttribute('aria-label'), id + ' has no accessible name');
     await page.screenshot({ path: 'screenshots/specimen-' + id + '.png' });
     await page.getByRole('button', { name: 'Turn specimen right' }).click();

@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { LINES, type Clip } from '../data/lines';
+import { bindVoice } from '../ui/reading';
 import { audio } from '../audio';
 import { GuideEntry, InvasivePlantId, NativePlantId } from '../data/species';
 import { AnimalEntity } from '../systems/state';
@@ -10,31 +12,14 @@ import { animal } from './wildlife';
 type Animal = AnimalEntity['species'];
 type Subject = NativePlantId | InvasivePlantId | Animal;
 
-const fieldMarks: Record<Subject, string> = {
-  oak: 'Follow the low, twisting branches to the small, unlobed leaves.',
-  hickory: 'Look for leaflets paired along a stem. Several leaflets make up one hickory leaf.',
-  rosemary: 'Can you find the tiny, needle-like leaves arranged in rings along each stem?',
-  palmetto: 'Look along a long leaf stalk. See how many pleated segments open out into one fan?',
-  cogon: 'Find the fluffy white plumes above the blades. Natal grass has pink plumes.',
-  natal: 'Look for rosy seed heads. They fade to a silvery color as the seeds ripen.',
-  airpotato: 'Follow a climbing stem. Can you spot a brown bulbil hiding under a heart-shaped leaf?',
-  pepper: 'Look for clusters of bright red fruit among the glossy green leaves.',
-  tortoise: 'Compare the broad digging feet with the high, rounded shell. The plates on the shell are called scutes.',
-  jay: 'Notice the pale throat and the smooth blue head. A Florida scrub-jay has no pointed crest.',
-  mouse: 'Find the line where the cinnamon fur gives way to the pale belly.',
-  indigo: 'Turn toward the head. Look for a warm patch of color under the chin.',
-  iguana: 'Look behind the jaw for a large round scale, then follow the row of spines along the back.',
-  tegu: 'Follow the black and pale bands down the tail. The strong legs help this lizard dig.',
-  anole: 'Look below the chin. That colorful throat fan is called a dewlap.',
-  cat: 'Look at the forward-facing eyes. They help a cat judge the distance to a small animal.',
-};
+const fieldMarks = (id: Subject) => `jay-see-${id}` as const;
 
 // A small, on-demand canvas keeps the paused landscape visible behind the guide.
 // Reuse it across visits and draw only in response to a turn.
 let viewer: T.WebGLRenderer | undefined;
 
-export function fieldLens(container: HTMLElement, entry: GuideEntry): () => void {
-  if (!stage || !(entry.id in fieldMarks)) return () => {};
+export function fieldLens(container: HTMLElement, entry: GuideEntry, page: Clip[]): () => void {
+  if (!stage || !(fieldMarks(entry.id as Subject) in LINES)) return () => {};
   const id = entry.id as Subject;
   const photo = container.querySelector<HTMLImageElement>('.hero')!;
   const lens = document.createElement('section');
@@ -45,7 +30,7 @@ export function fieldLens(container: HTMLElement, entry: GuideEntry): () => void
       <button data-mode>Look in 3D</button>
       <button data-turn="1" aria-label="Turn specimen right" hidden>↷</button>
     </div>
-    <p hidden>${fieldMarks[id]}</p>`;
+    <p hidden>${LINES[fieldMarks(id)]}</p>`;
   photo.after(lens);
   const mode = lens.querySelector('button[data-mode]')!;
   const notes = lens.querySelector('p')!;
@@ -97,6 +82,7 @@ export function fieldLens(container: HTMLElement, entry: GuideEntry): () => void
     if (show && !open()) return;
     mode.textContent = show ? 'See illustration' : 'Look in 3D';
     photo.hidden = show;
+    bindVoice(container, show ? fieldMarks(id) : page, show);
     notes.hidden = box.hidden = !show;
     for (const el of lens.querySelectorAll<HTMLButtonElement>('[data-turn]')) el.hidden = !show;
   });

@@ -1,15 +1,16 @@
-/** One speaker at a time. The scene supplies the MP3 bytes from Phaser's preload cache. */
+/** One speaker at a time. Use preloaded story audio or a line fetched on demand. */
 export class Dialogue {
   private clips = new WeakMap<ArrayBuffer, Promise<AudioBuffer | null>>();
   private clip?: Promise<AudioBuffer | null>;
   private source?: AudioBufferSourceNode;
+  private ended?: () => void;
   private start = 0;
   // A negative offset is the remaining lead-in, e.g. while the pod is descending.
   private offset = 0;
 
   constructor(private ctx: AudioContext, private output: AudioNode) {}
 
-  cue(bytes: ArrayBuffer | undefined, delay: number, paused: boolean): void {
+  cue(bytes: ArrayBuffer | undefined, delay: number, paused: boolean, ended?: () => void): void {
     this.stop();
     if (!bytes) return;
     let clip = this.clips.get(bytes);
@@ -18,6 +19,7 @@ export class Dialogue {
       clip = this.ctx.decodeAudioData(bytes.slice(0)).catch(() => null);
       this.clips.set(bytes, clip);
     }
+    this.ended = ended;
     this.clip = clip;
     this.offset = -delay;
     if (!paused) this.resume();
@@ -30,7 +32,17 @@ export class Dialogue {
     this.start = this.ctx.currentTime - this.offset;
     void this.clip.then((buffer) => {
       // The reader may already have skipped, paused or moved to another scene.
-      if (this.source !== node || !buffer || this.offset >= buffer.duration) return;
+      if (this.source !== node) return;
+      const finish = () => {
+        if (this.source !== node) return;
+        node.disconnect();
+        this.source = undefined;
+        const ended = this.ended;
+        this.ended = undefined;
+        ended?.();
+      };
+      if (!buffer || this.offset >= buffer.duration) return finish();
+      node.onended = finish;
       node.buffer = buffer;
       node.connect(this.output);
       const seek = Math.max(0, this.offset);
@@ -43,6 +55,7 @@ export class Dialogue {
     const node = this.source;
     if (!node) return;
     this.offset = this.ctx.currentTime - this.start;
+    node.onended = null;
     if (node.buffer) node.stop();
     node.disconnect();
     this.source = undefined;
@@ -51,6 +64,7 @@ export class Dialogue {
   stop(): void {
     this.pause();
     this.clip = undefined;
+    this.ended = undefined;
   }
 
   /** The beak and digital smile follow the actual syllables, including quiet pauses. */

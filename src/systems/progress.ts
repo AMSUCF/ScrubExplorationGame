@@ -9,10 +9,10 @@ export type ToolId = 'camera' | 'probe' | 'torch' | 'scope';
 export const TOOL_LEVEL: Record<ToolId, number> = { camera: 2, probe: 3, torch: 4, scope: 5 };
 
 export const TOOL_INFO: Record<ToolId, { name: string; icon: string; note: string }> = {
-  camera: { name: 'Wildlife camera', icon: ICON.camera, note: 'Take portraits of your wild neighbors. Steady framing and sharp focus earn stars.' },
-  probe: { name: 'Rhizome probe', icon: ICON.dig, note: 'Trace cogon’s underground runners and dig out whole clumps for good.' },
-  torch: { name: 'Drip torch', icon: ICON.torch, note: 'Light careful prescribed burns in ready scrub on calm days.' },
-  scope: { name: 'Burrow scope', icon: ICON.scope, note: 'Lower a little camera into tortoise burrows to meet who lives inside.' },
+  camera: { name: 'Wildlife camera', icon: ICON.camera, note: 'Hold the picture steady to earn stars.' },
+  probe: { name: 'Rhizome probe', icon: ICON.dig, note: 'Follow the hidden stems, called rhizomes.' },
+  torch: { name: 'Drip torch', icon: ICON.torch, note: 'Choose a calm day. Gold patches are ready.' },
+  scope: { name: 'Burrow scope', icon: ICON.scope, note: 'Look for tiny guests in tortoise burrows.' },
 };
 
 const TITLES = ['Sprout', 'Seedling', 'Sapling', 'Scrub Tender', 'Fire Friend', 'Burrow Buddy', 'Habitat Keeper', 'Scrub Guardian', 'Ridge Ranger', 'Wild Steward'];

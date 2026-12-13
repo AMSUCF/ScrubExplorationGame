@@ -73,7 +73,9 @@ try {
   await openOn(`i => i.target.type === 'fire'`);
   await action('Contain the fire').click();
   await page.locator('.mg-fireline.in').waitFor();
-  await page.waitForTimeout(300);
+  const flamesAtOpen = await world('return JSON.stringify(w.state.fires)');
+  await page.waitForTimeout(1500);
+  assert.equal(await world('return JSON.stringify(w.state.fires)'), flamesAtOpen, 'Wait for the first move before spreading fire');
   await shot('4-fireline');
   for (let i = 0; i < 25; i++) {
     const flame = page.locator('.fl-cell.burning').first();
@@ -117,6 +119,7 @@ try {
   await action('Dig out roots').click();
   await page.locator('.mg-rhizome.in').waitFor();
   await page.waitForTimeout(300);
+  assert.equal(await page.locator('.rz-timer i').evaluate(el => el.style.width), '', 'Wait for the first trace before counting down');
   await shot('8-rhizome');
   await page.locator('.rz-canvas').focus();
   for (let i = 0; i < 40 && (await page.locator('.rz-done').isHidden()); i++) await page.keyboard.press('Enter');
@@ -143,7 +146,10 @@ try {
   await openOn(`i => i.target.type === 'station' && i.target.station.kind === 'recycler'`);
   await action('Sort for a bonus').click();
   await page.locator('.mg-sort.in').waitFor();
-  await page.waitForTimeout(300);
+  const position = () => page.locator('.so-item').evaluate(el => el.style.left);
+  const first = await position();
+  await page.waitForTimeout(650);
+  assert.equal(await position(), first, 'Wait for the first choice before moving the belt');
   await shot('11-sort');
   for (const bin of ['Glass', 'Metal', 'Plastic', 'Sealed bag']) {
     await page.locator('.so-bin', { hasText: bin }).click();

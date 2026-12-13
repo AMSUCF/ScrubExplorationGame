@@ -12,16 +12,23 @@ const SETTINGS_KEY = 'scrubbot.audio';
 interface Settings {
   music: boolean;
   sfx: boolean;
+  voice: boolean;
+  muted: boolean;
 }
 
 function loadSettings(): Settings {
+  const defaults = { music: true, sfx: true, voice: true, muted: false };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (raw) return { music: true, sfx: true, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // Older saves used the effects switch for the opening voices.
+      return { ...defaults, voice: saved.sfx ?? true, ...saved };
+    }
   } catch {
     // Storage unavailable — use defaults.
   }
-  return { music: true, sfx: true };
+  return defaults;
 }
 
 export interface PlayOpts {
@@ -34,6 +41,8 @@ class AudioEngine {
   private ctx: AudioContext | null = null;
   dialogue?: Dialogue;
   private musicBus!: GainNode;
+  private voiceBus!: GainNode;
+  private reading = false;
   private sfxBus!: GainNode;
   private ambBus!: GainNode;
   private musicPlayer!: MusicPlayer;
@@ -60,8 +69,9 @@ class AudioEngine {
       this.musicBus = ctx.createGain();
       this.sfxBus = ctx.createGain();
       this.ambBus = ctx.createGain();
-      for (const b of [this.musicBus, this.sfxBus, this.ambBus]) b.connect(master);
-      this.dialogue = new Dialogue(ctx, this.sfxBus);
+      this.voiceBus = ctx.createGain();
+      for (const b of [this.musicBus, this.sfxBus, this.ambBus, this.voiceBus]) b.connect(master);
+      this.dialogue = new Dialogue(ctx, this.voiceBus);
       this.musicPlayer = new MusicPlayer(ctx, this.musicBus);
       this.ambience = new Ambience(ctx, this.ambBus);
 
@@ -87,7 +97,7 @@ class AudioEngine {
       });
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
-    this.musicPlayer.play(this.settings.music ? this.wantTheme : null);
+    this.musicPlayer.play(this.musicOn ? this.wantTheme : null);
     this.ambience.setMode(this.wantAmbience);
     this.weather(this.wantWeather.kind, this.wantWeather.windSpeed);
   }
@@ -99,12 +109,12 @@ class AudioEngine {
   private applySettings(): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    // Leave space for speech, then restore the outdoor mix at the end of the story.
-    const speaking = this.wantTheme === 'intro' && this.settings.sfx;
-    this.musicBus.gain.setTargetAtTime(this.settings.music ? (speaking ? 0.33 : 0.8) : 0, now, 0.12);
-    this.sfxBus.gain.setTargetAtTime(this.settings.sfx ? 1 : 0, now, 0.05);
-    this.ambBus.gain.setTargetAtTime(this.settings.sfx ? (speaking ? 0.34 : 0.9) : 0, now, 0.12);
-    this.musicPlayer.play(this.settings.music ? this.wantTheme : null);
+    const speaking = (this.reading || this.wantTheme === 'intro') && this.voiceOn;
+    this.voiceBus.gain.setTargetAtTime(this.voiceOn ? 1 : 0, now, 0.018);
+    this.musicBus.gain.setTargetAtTime(this.musicOn ? (speaking ? 0.33 : 0.8) : 0, now, 0.12);
+    this.sfxBus.gain.setTargetAtTime(this.sfxOn ? (this.reading && speaking ? 0.55 : 1) : 0, now, 0.05);
+    this.ambBus.gain.setTargetAtTime(this.sfxOn ? (speaking ? 0.34 : 0.9) : 0, now, 0.12);
+    this.musicPlayer.play(this.musicOn ? this.wantTheme : null);
   }
 
   private persist(): void {
@@ -117,29 +127,28 @@ class AudioEngine {
     this.listeners.forEach((fn) => fn());
   }
 
-  get musicOn(): boolean {
-    return this.settings.music;
+  setReading(reading: boolean): void {
+    if (this.reading === reading) return;
+    this.reading = reading;
+    this.applySettings();
   }
 
-  get sfxOn(): boolean {
-    return this.settings.sfx;
-  }
+  get musicOn(): boolean { return !this.settings.muted && this.settings.music; }
+  get sfxOn(): boolean { return !this.settings.muted && this.settings.sfx; }
+  get voiceOn(): boolean { return !this.settings.muted && this.settings.voice; }
+  get soundOn(): boolean { return this.musicOn || this.sfxOn || this.voiceOn; }
 
-  toggleMusic(): void {
-    this.settings.music = !this.settings.music;
+  toggle(channel: 'music' | 'sfx' | 'voice'): void {
+    if (this.settings.muted) this.settings = { muted: false, music: false, sfx: false, voice: false };
+    this.settings[channel] = !this.settings[channel];
     this.persist();
   }
 
-  toggleSfx(): void {
-    this.settings.sfx = !this.settings.sfx;
-    this.persist();
-  }
-
-  /** Quick mute for everything (HUD speaker button). */
+  /** The speaker button remembers the individual switches across a quick mute. */
   toggleAll(): void {
-    const on = !(this.settings.music || this.settings.sfx);
-    this.settings.music = on;
-    this.settings.sfx = on;
+    const { music, sfx, voice } = this.settings;
+    if (!music && !sfx && !voice) this.settings = { music: true, sfx: true, voice: true, muted: false };
+    else this.settings.muted = !this.settings.muted;
     this.persist();
   }
 
@@ -148,7 +157,7 @@ class AudioEngine {
   }
 
   private synth(opts: PlayOpts = {}): Synth | null {
-    if (!this.ctx || !this.settings.sfx || this.ctx.state !== 'running') return null;
+    if (!this.ctx || !this.sfxOn || this.ctx.state !== 'running') return null;
     let out: AudioNode = this.sfxBus;
     if (opts.vol !== undefined && opts.vol !== 1) {
       const g = this.ctx.createGain();

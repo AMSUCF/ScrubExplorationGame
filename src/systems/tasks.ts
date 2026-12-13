@@ -1,4 +1,5 @@
 // "Today's little list": three small, relevant goals each morning, each with a small reward.
+import { LINES, type Line } from '../data/lines';
 import { ICON } from '../data/icons';
 import { Rng, mulberry32 } from './rng';
 import { GameState, NATIVE_PLANTS, isChoked, isRegrowing } from './state';
@@ -28,9 +29,15 @@ interface Candidate {
   kind: TaskKind;
   weight: number;
   goal: number;
-  label: (n: number) => string;
   icon: string;
   reward: number;
+}
+
+/** Both the checklist and its recordings use the same wording, including counts. */
+export function taskLine({ kind, goal }: Pick<DailyTask, 'kind' | 'goal'>): Line {
+  const counted = ['clear', 'trash', 'seeds', 'water', 'greet'].includes(kind);
+  const key = `task-${kind}${counted ? goal : ''}`;
+  return key in LINES ? key as Line : 'goals';
 }
 
 function candidates(s: GameState): Candidate[] {
@@ -51,20 +58,20 @@ function candidates(s: GameState): Candidate[] {
 
   const out: Candidate[] = [];
   const add = (c: Candidate, ok: boolean) => ok && (s.level ?? 1) >= (NEEDS_LEVEL[c.kind] ?? 1) && out.push(c);
-  add({ kind: 'clear', weight: 4, goal: Math.min(5, invasives), label: (n) => `Clear ${n} invasive plants`, icon: ICON.pull, reward: 2 }, invasives >= 2);
-  add({ kind: 'trash', weight: 3, goal: Math.min(3, litter), label: (n) => `Gather ${n} pieces of litter`, icon: ICON.pickup, reward: 1 }, litter >= 1);
-  add({ kind: 'capture', weight: 3, goal: 1, label: () => 'Relocate an invasive animal', icon: ICON.crate, reward: 2 }, animals >= 1);
-  add({ kind: 'seeds', weight: 3, goal: Math.min(2, healthy), label: (n) => `Collect seeds from ${n} native plant${n > 1 ? 's' : ''}`, icon: ICON.seeds, reward: 1 }, healthy >= 1);
-  add({ kind: 'water', weight: 5, goal: thirsty, label: (n) => `Water ${n > 1 ? `all ${n} growing jars` : 'your growing jar'}`, icon: ICON.water, reward: 1 }, thirsty >= 1);
-  add({ kind: 'sow', weight: 3, goal: 1, label: () => 'Sow a seed in the nursery', icon: ICON.seeds, reward: 1 }, haveSeeds && emptyJars > 0);
-  add({ kind: 'plant', weight: 4, goal: 1, label: () => 'Plant a native seedling', icon: ICON.plant, reward: 2 }, seedlings);
-  add({ kind: 'greet', weight: 2, goal: Math.min(2, neighbors), label: (n) => `Say hi to ${n > 1 ? `${n} different neighbors` : 'a wild neighbor'}`, icon: ICON.greet, reward: 1 }, neighbors >= 1);
-  add({ kind: 'photo', weight: 3, goal: 1, label: () => 'Take a 2-star wildlife portrait', icon: ICON.camera, reward: 2 }, neighbors >= 1);
-  add({ kind: 'dig', weight: 3, goal: 1, label: () => 'Dig out a cogon clump, roots and all', icon: ICON.dig, reward: 2 }, cogon >= 1);
-  add({ kind: 'scope', weight: 3, goal: 1, label: () => 'Peek inside a tortoise burrow', icon: ICON.scope, reward: 2 }, burrows >= 1);
-  add({ kind: 'sort', weight: 2, goal: 1, label: () => 'Sort a bag of litter at the recycler', icon: ICON.sort, reward: 1 }, litter >= 2 || s.bag >= 2);
-  add({ kind: 'thicket', weight: 2, goal: 1, label: () => 'Open up an overgrown thicket', icon: ICON.trim, reward: 2 }, thickets >= 1);
-  add({ kind: 'prescribe', weight: 4, goal: 1, label: () => 'Light a prescribed burn in ready scrub', icon: ICON.torch, reward: 3 }, burnable && WEATHER[s.weather.kind].burnOk);
+  add({ kind: 'clear', weight: 4, goal: Math.min(5, invasives), icon: ICON.pull, reward: 2 }, invasives >= 2);
+  add({ kind: 'trash', weight: 3, goal: Math.min(3, litter), icon: ICON.pickup, reward: 1 }, litter >= 1);
+  add({ kind: 'capture', weight: 3, goal: 1, icon: ICON.crate, reward: 2 }, animals >= 1);
+  add({ kind: 'seeds', weight: 3, goal: Math.min(2, healthy), icon: ICON.seeds, reward: 1 }, healthy >= 1);
+  add({ kind: 'water', weight: 5, goal: thirsty, icon: ICON.water, reward: 1 }, thirsty >= 1);
+  add({ kind: 'sow', weight: 3, goal: 1, icon: ICON.seeds, reward: 1 }, haveSeeds && emptyJars > 0);
+  add({ kind: 'plant', weight: 4, goal: 1, icon: ICON.plant, reward: 2 }, seedlings);
+  add({ kind: 'greet', weight: 2, goal: Math.min(2, neighbors), icon: ICON.greet, reward: 1 }, neighbors >= 1);
+  add({ kind: 'photo', weight: 3, goal: 1, icon: ICON.camera, reward: 2 }, neighbors >= 1);
+  add({ kind: 'dig', weight: 3, goal: 1, icon: ICON.dig, reward: 2 }, cogon >= 1);
+  add({ kind: 'scope', weight: 3, goal: 1, icon: ICON.scope, reward: 2 }, burrows >= 1);
+  add({ kind: 'sort', weight: 2, goal: 1, icon: ICON.sort, reward: 1 }, litter >= 2 || s.bag >= 2);
+  add({ kind: 'thicket', weight: 2, goal: 1, icon: ICON.trim, reward: 2 }, thickets >= 1);
+  add({ kind: 'prescribe', weight: 4, goal: 1, icon: ICON.torch, reward: 3 }, burnable && WEATHER[s.weather.kind].burnOk);
   return out;
 }
 
@@ -77,7 +84,7 @@ export function planTasks(s: GameState, rng: Rng = mulberry32(s.seed ^ Math.imul
     let i = pool.findIndex((c) => (roll -= c.weight) < 0);
     if (i < 0) i = pool.length - 1;
     const [c] = pool.splice(i, 1);
-    chosen.push({ kind: c.kind, label: c.label(c.goal), icon: c.icon, goal: c.goal, progress: 0, done: false, reward: c.reward });
+    chosen.push({ kind: c.kind, label: LINES[taskLine(c)], icon: c.icon, goal: c.goal, progress: 0, done: false, reward: c.reward });
   }
   return chosen;
 }

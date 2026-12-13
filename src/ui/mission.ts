@@ -37,7 +37,7 @@ export function missionCaption(story: Mission, replay: boolean, advance: () => v
   const steps = root.querySelectorAll('i');
   const [sound, toggle, finish, next] = root.querySelectorAll('button');
   function showSound() {
-    const on = audio.musicOn || audio.sfxOn;
+    const on = audio.soundOn;
     sound.innerHTML = renderIcons(on ? ICON.sound : ICON.mute);
     sound.setAttribute('aria-pressed', String(on));
   }

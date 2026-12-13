@@ -24,8 +24,6 @@ export interface GuideEntry {
   facts: string[];
   /** Shown once discovered: what the player's actions do for the scrub. */
   helped: string;
-  /** Shown before discovery for returning animals: how to coax them back. */
-  hint?: string;
 }
 
 export const CATEGORY_LABEL: Record<Category, string> = {
@@ -46,11 +44,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Imperata cylindrica',
     category: 'invasivePlant',
     facts: [
-      'Originally from Southeast Asia, it is considered one of the worst weeds in the world.',
-      'It spreads through sharp underground stems called rhizomes and fluffy wind-blown seeds.',
-      'Cogon mats burn extra hot, which makes wildfires more dangerous for scrub animals.',
+      'See those fluffy white tops? The wind carries seeds away from them.',
+      'Hidden stems called rhizomes can grow new shoots.',
+      'Thick patches of this grass can make fires burn hotter.',
     ],
-    helped: 'Pull it early! Left alone, cogon creeps into new ground every night.',
+    helped: 'Pull this grass to give native plants room to grow.',
   },
   {
     id: 'pepper',
@@ -58,11 +56,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Schinus terebinthifolia',
     category: 'invasivePlant',
     facts: [
-      'Brought from South America as a garden shrub, it now covers huge areas of Florida.',
-      'Birds eat its red berries and spread the seeds far and wide.',
-      'It is related to poison ivy, and its sap can make skin itchy.',
+      'Birds eat the red berries and spread the seeds in their droppings.',
+      'People brought this shrub from South America to grow in gardens.',
+      'Its sap can make your skin itch.',
     ],
-    helped: 'Cutting pepper thickets lets sunlight back onto the sand for native plants.',
+    helped: 'Cut the stems to let sunlight reach the sand.',
   },
   {
     id: 'airpotato',
@@ -70,11 +68,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Dioscorea bulbifera',
     category: 'invasivePlant',
     facts: [
-      'This vine from Africa and Asia can grow up to 8 inches in a single day!',
-      'It climbs over shrubs and trees and smothers them in leaves.',
-      'It spreads by little potato-like bulbils that drop and sprout new vines.',
+      'This vine can grow eight inches in one day! Its leaves block the sun.',
+      'Those little lumps are called bulbils.',
+      'Each one can sprout a new vine when it falls to the ground.',
     ],
-    helped: 'Pulling the vine and bagging the bulbils keeps new vines from sprouting.',
+    helped: 'Free the tree and collect the little air potatoes.',
   },
   {
     id: 'natal',
@@ -82,11 +80,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Melinis repens',
     category: 'invasivePlant',
     facts: [
-      'A grass from southern Africa with pretty pink, fluffy seed heads.',
-      'It loves sandy, disturbed ground — exactly like an old, abandoned scrub.',
-      'It crowds out native wildflowers and grasses that pollinators need.',
+      'Look for pink, fluffy seed heads. This grass spreads quickly on bare sand.',
+      'This grass comes from southern Africa.',
+      'When it takes over, bees and butterflies find fewer flowers.',
     ],
-    helped: 'Clearing natal grass opens space for native scrub wildflowers.',
+    helped: 'Clear a patch so wildflowers can grow there.',
   },
 
   // --- Native plants ---------------------------------------------------------
@@ -96,11 +94,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Serenoa repens',
     category: 'nativePlant',
     facts: [
-      'Its leaf stems have tiny saw-like teeth — that is how it got its name.',
-      'Some palmetto patches may be thousands of years old.',
-      'Bears, deer, and birds feast on its berries, and it sprouts right back after fire.',
+      'Look at the leaf stems. Each one has tiny teeth like a saw!',
+      'Some patches have grown for thousands of years.',
+      'After a fire, fresh fans of leaves can sprout again.',
     ],
-    helped: 'Rescued palmettos give you seeds to grow more at the nursery.',
+    helped: 'Grow more palmettos to feed birds and bears.',
   },
   {
     id: 'rosemary',
@@ -108,11 +106,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Ceratiola ericoides',
     category: 'nativePlant',
     facts: [
-      'Not the cooking herb! It is a fragrant shrub that grows on the whitest, sandiest ground.',
-      'Patches of open white sand around it are called "rosemary balds".',
-      'Fire kills the old shrubs, but their seeds sprout in the cleared sand afterward.',
+      'See the pale sand around this shrub? Tiny plants need those sunny gaps.',
+      'We call these open patches rosemary balds.',
+      'After a fire, seeds in the sand grow into new shrubs.',
     ],
-    helped: 'Rosemary balds are home to rare plants and lizards found nowhere else.',
+    helped: 'Collect seeds to grow more rosemary in the nursery.',
   },
   {
     id: 'oak',
@@ -120,11 +118,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Quercus geminata & Q. myrtifolia',
     category: 'nativePlant',
     facts: [
-      'Sand live oak and myrtle oak stay short and shrubby in the scrub.',
-      'Their acorns are the favorite food of the Florida scrub-jay.',
-      'After a fire, scrub oaks resprout from their deep roots.',
+      'This little oak makes a favorite snack of mine. Acorns!',
+      'Sand live oaks and myrtle oaks stay low and bushy.',
+      'After fire, new stems grow from their roots.',
     ],
-    helped: 'Scrub-jays need plenty of short oaks to nest in and gather acorns from.',
+    helped: 'Plant an acorn so more scrub-jays can nest here.',
   },
   {
     id: 'hickory',
@@ -132,11 +130,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Carya floridana',
     category: 'nativePlant',
     facts: [
-      'This hickory grows naturally only in Florida.',
-      'Squirrels and other animals eat its nuts.',
-      'Like many scrub plants, it can resprout after a fire.',
+      'This tree grows wild only in Florida. Can you spot its nuts?',
+      'A hard shell protects the seed inside each nut.',
+      'The tree can grow back from its roots after a fire.',
     ],
-    helped: 'Every native you plant makes the habitat healthier for wildlife.',
+    helped: 'Grow a new hickory to feed hungry squirrels.',
   },
 
   // --- Hazards ---------------------------------------------------------------
@@ -145,72 +143,76 @@ export const GUIDE: GuideEntry[] = [
     name: 'Old tire',
     category: 'hazard',
     facts: [
-      'Rainwater collects in old tires and becomes a nursery for mosquitoes.',
-      'Tires take a very, very long time to break down.',
-      'Recycled tires can become playground surfaces and roads.',
+      'Rain fills old tires with tiny pools where mosquitoes can grow.',
+      'Rubber lasts a long time.',
+      'People can turn old tires into soft playground floors.',
     ],
-    helped: 'Bring trash to the recycler for parts to upgrade your battery.',
+    helped: 'Take the tire to the recycler to earn parts.',
   },
   {
     id: 'bottle',
     name: 'Bottle',
     category: 'hazard',
     facts: [
-      'Small animals like lizards and mice can crawl into bottles and get stuck.',
-      'Plastic breaks into tiny pieces called microplastics that never really go away.',
+      'A mouse can squeeze into a bottle and get stuck inside.',
+      'People can melt old glass to make new jars and bottles.',
     ],
-    helped: 'Every bottle you collect is one less trap for scrub critters.',
+    helped: 'Pick up the bottle to keep little animals safe.',
   },
   {
     id: 'fence',
     name: 'Old fence',
     category: 'hazard',
     facts: [
-      'Old fences cut habitats into pieces and stop animals like gopher tortoises from moving around.',
-      'Loose wire can tangle and hurt wildlife.',
+      'A tortoise looking for food can get tangled in old wire.',
+      'A fence can split one home into two.',
+      'An opening helps wildlife reach food, shelter and mates.',
     ],
-    helped: 'Removing fences lets wildlife travel through the scrub again.',
+    helped: 'Remove the fence so animals can walk through.',
   },
   {
     id: 'thicket',
     name: 'Overgrown thicket',
     category: 'hazard',
     facts: [
-      'Florida scrub needs fire! Natural fires used to sweep through every 5–20 years or so.',
-      'Without fire, scrub grows tall and tangled, and open-sand animals lose their homes.',
-      'Today, trained crews use careful "prescribed burns" to keep scrub healthy.',
+      'When bushes grow into a thick wall, they shade the sunny sand.',
+      'A thick group of bushes is called a thicket.',
+      'Trained crews sometimes use carefully planned fires to keep scrub open.',
     ],
-    helped: 'Trimming overgrowth keeps the scrub low and open. A good fire renews it even better.',
+    helped: 'Trim the branches to open a path for wildlife.',
   },
   {
     id: 'balloon',
     name: 'Stray balloon',
     category: 'hazard',
     facts: [
-      'Released balloons can float hundreds of miles before they come down in wild places.',
-      'Animals can mistake the shiny pieces for food or get tangled in the ribbon.',
+      'A balloon can land far from the party. Birds can get tangled in its ribbon.',
+      'A shiny scrap of balloon can look like food.',
+      'Keeping balloons tied down helps wildlife far away.',
     ],
-    helped: 'Storms carry litter in from roads and yards. Every piece you gather keeps the scrub safer.',
+    helped: 'Pick it up before an animal finds it.',
   },
   {
     id: 'plastic',
     name: 'Plastic bag',
     category: 'hazard',
     facts: [
-      'Plastic bags blow for miles and snag on shrubs like little flags.',
-      'Tortoises and birds can mistake soft plastic for food.',
+      'A tortoise might mistake this bag for a tasty leaf.',
+      'Wind can carry a bag all the way from a street to a shrub.',
+      'A reusable bag can help keep the scrub clean.',
     ],
-    helped: 'Bring it to the recycler and sort it with the other plastics.',
+    helped: 'Pick it up and put it with the plastics at the recycler.',
   },
   {
     id: 'can',
     name: 'Soda can',
     category: 'hazard',
     facts: [
-      'Aluminum can be recycled again and again, forever.',
-      'A recycled can can be back on a store shelf in about two months.',
+      'This can is made of aluminum. We can use that metal again and again.',
+      'A factory can melt an old can and make a new one.',
+      'It could be back on a shelf in just two months!',
     ],
-    helped: 'Metal goes in its own bin at the recycler.',
+    helped: 'Sort the can into the metal bin.',
   },
 
   // --- Invasive animals ------------------------------------------------------
@@ -220,11 +222,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Felis catus',
     category: 'invasiveAnimal',
     facts: [
-      'Outdoor cats are one of the biggest threats to birds and small animals in the U.S.',
-      'It is not the cat’s fault — cats are hunters and need safe homes indoors.',
-      'Keeping pet cats inside keeps both cats and wildlife safer.',
+      'Even a well-fed cat likes to hunt. Birds on the ground need a safe place.',
+      'A feral cat lives away from people.',
+      'Keeping pet cats indoors protects both cats and wildlife.',
     ],
-    helped: 'Crated kitties go to an animal shelter to find a loving family.',
+    helped: 'Help Scrub Bot bring the cat to wildlife pickup.',
   },
   {
     id: 'tegu',
@@ -232,11 +234,12 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Salvator merianae',
     category: 'invasiveAnimal',
     facts: [
-      'A big black-and-white lizard from South America that can grow up to 4 feet long.',
-      'Released and escaped pets now live wild in parts of Florida.',
-      'Tegus eat the eggs of ground-nesting animals — including gopher tortoise eggs.',
+      'This spotted lizard can sniff out tortoise eggs buried in the sand.',
+      'Tegus come from South America.',
+      'Some grow four feet long!',
+      'In real life, give wild lizards plenty of space.',
     ],
-    helped: 'Wildlife officers take tegus away so tortoise nests are safe.',
+    helped: 'Use the wildlife pickup to help protect nests.',
   },
   {
     id: 'iguana',
@@ -244,11 +247,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Iguana iguana',
     category: 'invasiveAnimal',
     facts: [
-      'Native to Central and South America, iguanas have spread across South Florida.',
-      'They munch on native plants and flowers and dig burrows that damage the ground.',
-      'On cold nights they can go stiff and fall out of trees — then warm up and walk away!',
+      'Green iguanas munch on flowers and leaves. Their long tails help them balance.',
+      'Cold can make an iguana so stiff that it falls from a tree.',
+      'It may move again when it warms up.',
     ],
-    helped: 'Relocating iguanas protects native plants and flowers.',
+    helped: 'Help Scrub Bot protect the plants by using wildlife pickup.',
   },
   {
     id: 'anole',
@@ -256,11 +259,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Anolis sagrei',
     category: 'invasiveAnimal',
     facts: [
-      'Now one of the most common lizards in Florida, it came from Cuba and the Bahamas.',
-      'It pushes Florida’s native green anole higher up into the trees.',
-      'Scientists saw green anoles grow bigger, stickier toe pads in just 15 years to cope!',
+      'Watch this tiny lizard dash up a tree! It competes with green anoles for space.',
+      'Brown anoles came from Cuba and the Bahamas.',
+      'Some green anoles now live higher in trees and have bigger toe pads.',
     ],
-    helped: 'Small and speedy — catch them in your jar and drop them at the pad.',
+    helped: 'Scrub Bot can carry it to the pickup pad in a jar.',
   },
 
   // --- Native wildlife -------------------------------------------------------
@@ -270,12 +273,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Gopherus polyphemus',
     category: 'nativeAnimal',
     facts: [
-      'A "keystone species": its burrows average 15 feet long and shelter 350+ other species.',
-      'Gopher tortoises can live 60 years or more.',
-      'They munch on grasses, wildflowers, and fallen fruit in open, sunny scrub.',
+      'One tortoise digs a tunnel called a burrow. Hundreds of other kinds of animals use these tunnels!',
+      'A burrow can be fifteen feet long.',
+      'Its maker eats grasses, flowers and fruit, and can live for over sixty years.',
     ],
-    helped: 'Tortoise burrows give shelter to mice, snakes, frogs, and more.',
-    hint: 'May return when the Sand Scrub is healthy (65%+) and its old fences are gone.',
+    helped: 'Keep the sand open so tortoises can dig.',
   },
   {
     id: 'mouse',
@@ -283,12 +285,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Podomys floridanus',
     category: 'nativeAnimal',
     facts: [
-      'A big-eared, big-footed mouse that lives only in Florida.',
-      'It often makes its home inside gopher tortoise burrows, digging its own side tunnels.',
-      'It is sometimes called the "gopher mouse" because of this.',
+      'This big-eared mouse digs little side tunnels in a tortoise burrow.',
+      'The Florida mouse lives only in Florida.',
+      'Its big feet and long whiskers help it explore at night.',
     ],
-    helped: 'Protecting tortoises protects the mice that share their burrows.',
-    hint: 'Looks for a home in a gopher tortoise burrow.',
+    helped: 'Protect the tortoise and you help the mouse, too.',
   },
   {
     id: 'jay',
@@ -296,12 +297,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Aphelocoma coerulescens',
     category: 'nativeAnimal',
     facts: [
-      'The only bird that lives only in Florida!',
-      'Families stick together: older kids help raise their younger siblings.',
-      'Each jay buries thousands of acorns a year to eat later.',
+      'My whole family helps raise the chicks. Even my older brothers and sisters help!',
+      'We live only in Florida.',
+      'Each year, one scrub-jay can hide thousands of acorns to eat later.',
     ],
-    helped: 'Low, open oak scrub with no prowling cats is perfect jay country.',
-    hint: 'Needs a healthy Oak Scrub (60%+) with 6+ scrub oaks (grow more from acorns!), no overgrown thickets, and no feral cats around.',
+    helped: 'Keep the oaks low and the sand open for us.',
   },
   {
     id: 'indigo',
@@ -309,12 +309,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Drymarchon couperi',
     category: 'nativeAnimal',
     facts: [
-      'The longest native snake in the U.S. — it can top 8 feet!',
-      'It is not venomous, and it even eats venomous snakes like rattlesnakes.',
-      'In winter it often shelters in gopher tortoise burrows.',
+      'This shiny blue-black snake can grow longer than eight feet!',
+      'The eastern indigo is the longest snake native to the United States.',
+      'It has no venom and can even eat rattlesnakes.',
     ],
-    helped: 'Indigos need big, connected habitat with lots of tortoise burrows.',
-    hint: 'Needs 2+ tortoise burrows and no tegus around.',
+    helped: 'Protect tortoise burrows so snakes have winter shelter.',
   },
 
   // --- Burrow neighbors ------------------------------------------------------
@@ -324,12 +323,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Lithobates capito',
     category: 'burrowGuest',
     facts: [
-      'Gopher frogs spend most of their lives tucked inside gopher tortoise burrows.',
-      'Their call sounds like a deep, rumbling snore.',
-      'They hop to nearby ponds to lay eggs, then come home to the burrow.',
+      'Hear a deep snore? That might be a gopher frog calling!',
+      'Gopher frogs hop to ponds to lay eggs.',
+      'They spend much of the rest of the year sheltering underground.',
     ],
-    helped: 'Every tortoise burrow is a little apartment building for neighbors like this one.',
-    hint: 'Peek into a tortoise burrow with the burrow scope.',
+    helped: 'Keep tortoise burrows safe so frogs can hide there.',
   },
   {
     id: 'beetle',
@@ -337,11 +335,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Onthophagus polyphemi',
     category: 'burrowGuest',
     facts: [
-      'Some scarab beetles live only in gopher tortoise burrows, and nowhere else on Earth.',
-      'They recycle the tortoise’s droppings deep underground.',
+      'This little beetle eats tortoise poop. That helps clean the burrow!',
+      'This kind of scarab makes its home in gopher tortoise burrows.',
+      'It depends on the tortoise for food and shelter.',
     ],
-    helped: 'Tiny recyclers! Protecting tortoises protects the beetles that depend on them.',
-    hint: 'Peek into a tortoise burrow with the burrow scope.',
+    helped: 'Protect the burrow and you protect its tiny cleanup crew.',
   },
   {
     id: 'cricket',
@@ -349,11 +347,11 @@ export const GUIDE: GuideEntry[] = [
     sci: 'Ceuthophilus sp.',
     category: 'burrowGuest',
     facts: [
-      'Humpbacked, long-legged crickets hide in the cool, damp dark of the burrow.',
-      'They find their way with very long antennae instead of eyes.',
+      'Long feelers help this cricket find its way through a dark tunnel.',
+      'Those feelers are called antennae.',
+      'Look for long jumping legs and a back shaped like a camel’s hump.',
     ],
-    helped: 'The deep burrow stays cool in summer and mild in winter, a refuge for many small lives.',
-    hint: 'Peek into a tortoise burrow with the burrow scope.',
+    helped: 'Save the burrow to keep its cool hiding place safe.',
   },
 
   // --- Forces of the scrub ---------------------------------------------------
@@ -362,35 +360,34 @@ export const GUIDE: GuideEntry[] = [
     name: 'Fire',
     category: 'scrubForce',
     facts: [
-      'Florida scrub is shaped by fire. Summer lightning used to spark fires every 5–20 years.',
-      'Oaks, palmettos and hickories survive fire and resprout from deep roots within weeks.',
-      'Florida rosemary is killed by fire, but its seeds sprout in the fresh, open sand.',
-      'Too often, and fire burns young plants before they can recover. Too rarely, and the scrub grows tall and tangled.',
-      'Today, trained crews light careful prescribed burns on calm days.',
+      'After a fire, oaks can sprout from roots and rosemary can grow from seeds.',
+      'Lightning can start fires.',
+      'Scrub needs time between fires.',
+      'In this game, about twenty days stand for years in the wild.',
     ],
-    helped: 'In Scrub Bot, time runs fast: ground is ready to burn again about 20 days after a fire.',
+    helped: 'Give young plants time to grow back. Only trained crews plan real burns.',
   },
   {
     id: 'storm',
     name: 'Summer storms',
     category: 'scrubForce',
     facts: [
-      'Florida gets more lightning than any other U.S. state, mostly in summer afternoon storms.',
-      'Rain refills ponds and soaks young plants, and lightning starts natural fires.',
-      'Fall hurricanes bring strong wind that scatters litter and invasive seeds.',
+      'Summer rain helps young plants grow. Lightning can also start a fire.',
+      'Strong winds can carry seeds from a yard to the scrub.',
+      'A hurricane can scatter them even farther.',
     ],
-    helped: 'After a storm, look for new litter and seeds that blew in from outside.',
+    helped: 'Look for litter the wind blew into the scrub.',
   },
   {
     id: 'edge',
     name: 'The habitat edge',
     category: 'scrubForce',
     facts: [
-      'Patches of scrub are surrounded by roads, yards and farms.',
-      'Wind, birds, pets and people keep carrying invasive seeds and animals across the edge.',
-      'Restoration is never finished: caring for a wild place is a forever job.',
+      'Where the scrub meets a road or yard, new seeds can blow in.',
+      'Birds, pets and people can bring seeds here, too.',
+      'Check the edge again after a windy day.',
     ],
-    helped: 'Healthy native plants near the edge make it harder for invaders to settle in.',
+    helped: 'Plant native shrubs near the edge to give weeds less room.',
   },
 ];
 

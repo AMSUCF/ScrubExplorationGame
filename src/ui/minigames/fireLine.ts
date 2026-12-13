@@ -12,7 +12,7 @@ import { GameState } from '../../systems/state';
 import { windFrom } from '../../systems/weather';
 import { renderIcons } from '../icons';
 import { burnHistory } from '../targetInfo';
-import { minigameShell, stars } from './shell';
+import { minigameShell, stars, resultLine } from './shell';
 
 export interface FireLineResult extends FireLineScore {
   left: boolean;
@@ -29,19 +29,19 @@ export function showFireLine(state: GameState, at: { tx: number; ty: number }): 
   const age = fuelAge(state, at.tx, at.ty);
   const fstate = fireState(age);
   const advice = FIRE_STATE_INFO[fstate].good
-    ? 'This scrub is ready for fire, so letting it burn can be the kind choice. Protect fragile seedlings (marked with a sprout).'
-    : 'This ground burned recently. Young sprouts here won’t survive another fire: hold the line!';
+    ? 'Fire can help this patch grow back. Protect young plants marked with a sprout.'
+    : 'This patch burned recently. Protect young sprouts from another fire.';
   const angle = Math.atan2(state.weather.wind.y, state.weather.wind.x);
 
   return new Promise((resolve) => {
     const { root, stage, notebook, feedback, close } = minigameShell(
       'fireline',
-      { eyebrow: `Wildfire · ${ZONE_NAME[zoneOf(at.tx, at.ty)]}`, title: 'Hold the line', subtitle: `${burnHistory(state, at.tx, at.ty, age)}.` },
+      { eyebrow: `Wildfire · ${ZONE_NAME[zoneOf(at.tx, at.ty)]}`, title: 'Hold the line' },
       `<div class="fl-grid" style="--cols:${view.w}" role="grid" aria-label="Ground around the fire"></div>`,
-      `<div class="fl-advice ${FIRE_STATE_INFO[fstate].good ? 'good' : 'bad'}">${advice}</div>
+      `<div class="fl-advice ${FIRE_STATE_INFO[fstate].good ? 'good' : 'bad'}">${burnHistory(state, at.tx, at.ty, age)}. ${advice}</div>
        <ul class="fl-how">
-         <li>${ICON.douse}<span><b>Tap a flame</b> to spray water.</span></li>
-         <li>${ICON.rake}<span><b>Tap dry ground</b> ahead of the fire to rake a firebreak (1 energy).</span></li>
+         <li>${ICON.douse}<span>Each spray uses water from the tank.</span></li>
+         <li>${ICON.rake}<span>A gap of bare sand is a <b>firebreak</b>. It costs 1 energy.</span></li>
        </ul>
        <div class="fl-status"></div>
        <div class="fl-wind"><span class="fl-arrow" style="transform:rotate(${angle}rad)">➜</span><span>Wind from the ${windFrom(state.weather)}. Fire runs downwind.</span></div>
@@ -89,21 +89,27 @@ export function showFireLine(state: GameState, at: { tx: number; ty: number }): 
 
     const finish = () => {
       finished = true;
+      resultLine(root, 'jay-safe');
+      window.clearInterval(timer);
+      root.classList.add('contained');
       const score = scoreFireLine(state, view, before, burnedBefore);
       root.querySelector<HTMLElement>('.fl-result')!.hidden = false;
-      root.querySelector<HTMLElement>('.fl-result')!.innerHTML = renderIcons(`<h3>Contained!</h3>${stars(score.stars)}<p>${score.saved} native plant${score.saved === 1 ? '' : 's'} safe${score.lost ? `, ${score.lost} lost` : ''}. ${score.burned} patch${score.burned === 1 ? '' : 'es'} burned.</p>`);
+      const plants = before.length ? `${score.saved} native plant${score.saved === 1 ? '' : 's'} safe${score.lost ? `, ${score.lost} lost` : ''}. ` : '';
+      root.querySelector<HTMLElement>('.fl-result')!.innerHTML = renderIcons(`<h3>Contained!</h3>${stars(score.stars)}<p>${plants}${score.burned} patch${score.burned === 1 ? '' : 'es'} burned.</p>`);
       root.querySelector<HTMLElement>('.fl-done')!.hidden = false;
       root.querySelector<HTMLElement>('[data-leave] span')!.textContent = 'Done';
+      root.querySelector('[data-leave]')!.setAttribute('aria-label', 'Done');
       audio.sfx('rescue');
       root.querySelector<HTMLButtonElement>('.fl-done')!.focus({ preventScroll: true });
     };
 
-    const timer = window.setInterval(() => {
+    let timer: number | undefined;
+    const tick = () => {
       if (finished || document.hidden || !root.isConnected) return;
       const step = fireTick(state, rng);
       if (step.ignited.length) audio.sfx('ignite', { vol: 0.35 });
       paint();
-    }, FIRE_TICK_MS * 0.8);
+    };
 
     const leave = () => {
       window.clearInterval(timer);
@@ -115,8 +121,9 @@ export function showFireLine(state: GameState, at: { tx: number; ty: number }): 
       if (!btn || finished) return;
       const c = cells[Number(btn.dataset.i)];
       const move = fireLineTap(state, c.tx, c.ty);
+      if (timer === undefined && (move === 'douse' || move === 'rake')) timer = window.setInterval(tick, FIRE_TICK_MS * 0.8);
       if (move === 'douse') { audio.sfx('douse'); feedback.textContent = 'Psssh. One flame out.'; }
-      else if (move === 'rake') { audio.sfx('rake'); feedback.textContent = 'A strip of bare sand: fire can’t cross it.'; }
+      else if (move === 'rake') { audio.sfx('rake'); feedback.textContent = 'The fire stops at this strip of sand.'; }
       else if (move === 'noWater') { audio.sfx('nope'); feedback.textContent = 'The tank is empty. Rake breaks instead, or let it burn.'; }
       else if (move === 'noEnergy') { audio.sfx('nope'); feedback.textContent = 'Out of energy for raking.'; }
       else feedback.textContent = 'Nothing here to burn.';

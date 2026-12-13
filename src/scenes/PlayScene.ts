@@ -68,6 +68,7 @@ export abstract class PlayScene extends Phaser.Scene {
   private hoverRing!: Phaser.GameObjects.Graphics;
   private hovered: Interactable | null = null;
   private saveTimer: number | null = null;
+  private nextHudUpdate = 0;
   protected down: { x: number; y: number; steering: boolean } | null = null;
   private tutorHand?: TutorialPointer;
   private moveFrom = { x: 0, y: 0 };
@@ -87,6 +88,7 @@ export abstract class PlayScene extends Phaser.Scene {
 
   // --- setup -------------------------------------------------------------------------------
   protected setupPlay(): void {
+    this.nextHudUpdate = 0;
     if (this.view) {
       this.cameras.main.setAlpha(0);
       this.view.robot = this.robot;
@@ -259,6 +261,9 @@ export abstract class PlayScene extends Phaser.Scene {
       this.robot.emote('❓');
       return;
     }
+    // Pathfinding tests tile centers. At the far edge of a goal tile the robot
+    // can still be out of reach, so finish that last short roll before acting.
+    if (path.length === 0) path.push(start);
     this.robot.walk(path.map((t) => this.center(t)), then);
   }
 
@@ -309,7 +314,6 @@ export abstract class PlayScene extends Phaser.Scene {
     this.hovered = null;
     this.menu.show(actions, (a) => this.choose(a), targetInfo(this.state, it.target), () => this.closeMenu());
     audio.sfx('open');
-    this.positionMenu();
   }
 
   protected closeMenu(): void {
@@ -324,24 +328,15 @@ export abstract class PlayScene extends Phaser.Scene {
     if (!mt) return null;
     if (mt.target.type === 'self') return this.selfInteractable();
     if (mt.target.type === 'entity') {
-      const id = mt.target.entity.id;
-      return this.interactables().find((i) => i.target.type === 'entity' && i.target.entity.id === id) ?? null;
+      const e = mt.target.entity;
+      if (!this.state.entities.includes(e)) return null;
+      return isAnimal(e) ? { ...mt, x: e.x, y: e.y - 6 } : mt;
     }
     if (mt.target.type === 'fire') {
       const { tx, ty } = mt.target;
-      return this.interactables().find((i) => i.target.type === 'fire' && i.target.tx === tx && i.target.ty === ty) ?? null;
+      return this.state.fires.some(f => f.tx === tx && f.ty === ty) ? mt : null;
     }
     return mt;
-  }
-
-  private positionMenu(): void {
-    const it = this.liveMenuTarget();
-    if (!it) return;
-    const cam = this.cameras.main;
-    const dpr = (this.registry.get('dpr') as number) ?? 1;
-    const sx = ((it.x - cam.worldView.x) * cam.zoom) / dpr;
-    const sy = ((it.y - 12 - cam.worldView.y) * cam.zoom) / dpr;
-    this.menu.moveTo(sx, sy);
   }
 
   private choose(a: Action): void {
@@ -399,8 +394,9 @@ export abstract class PlayScene extends Phaser.Scene {
     } else if (a.verb === 'remove') {
       this.busy = true; this.robot.stop();
       const name = targetInfo(this.state, it.target).name;
-      services.hud?.setWork(`${a.icon} ${a.label} · ${name}`, 850);
-      await new Promise<void>(resolve => this.time.delayedCall(850, () => resolve()));
+      const duration = it.target.type === 'entity' && it.target.entity.kind === 'hazard' && it.target.entity.hp === 1 ? 260 : 410;
+      services.hud?.setWork(`${a.icon} ${a.label} · ${name}`, duration);
+      await new Promise<void>(resolve => this.time.delayedCall(duration, () => resolve()));
       services.hud?.setWork(null);
       this.busy = false;
     }
@@ -431,6 +427,9 @@ export abstract class PlayScene extends Phaser.Scene {
     if (res.open === 'guide') await showFieldGuide(this.state, res.guideId);
     if (res.open === 'monitor') await showMonitor(this.state);
     if (res.open === 'board') await showBoard(this.state);
+
+    // A planted spot is now occupied. Let the player see what grew and move on.
+    if (res.ok && a.verb === 'plant') return this.closeMenu();
 
     // Keep the menu up for repeat taps (e.g. cutting pepper ×3) while there's still something to do.
     const live = this.liveMenuTarget();
@@ -729,14 +728,10 @@ export abstract class PlayScene extends Phaser.Scene {
     const weather = this.state.location === 'outside' ? WEATHER[this.state.weather.kind].drain : 1;
     if (mag > 0.05) drain(this.state, (BATTERY_DRIVE_DRAIN * mag * dt * weather) / 1000);
 
-    if (this.menu.open) {
-      if (!this.liveMenuTarget()) this.closeMenu();
-      else this.positionMenu();
-    }
-
+    const ring = this.menu.open ? this.liveMenuTarget() : this.hovered;
+    if (this.menu.open && !ring) this.closeMenu();
     const g = this.hoverRing;
     g.clear();
-    const ring = this.menu.open ? this.liveMenuTarget() : this.hovered;
     if (this.view) {
       this.view.working = this.busy && this.menu.open;
       this.view.highlight(ring?.target);
@@ -750,7 +745,12 @@ export abstract class PlayScene extends Phaser.Scene {
       g.strokeEllipse(ring.x, y, w, w * 0.42);
     }
 
-    const { zone, health } = this.zoneInfo();
-    services.hud?.update(this.state, zone, health, services.unseenGuide);
+    // Habitat health checks nearby threats for every native plant. Only the
+    // readouts need this work. Keep motion, steering and the hand at frame rate.
+    if (this.time.now >= this.nextHudUpdate) {
+      this.nextHudUpdate = this.time.now + 100;
+      const { zone, health } = this.zoneInfo();
+      services.hud?.update(this.state, zone, health, services.unseenGuide);
+    }
   }
 }

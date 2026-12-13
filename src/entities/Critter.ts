@@ -60,9 +60,11 @@ export class Critter {
     this.sprite.setFlipX(fromX < this.sprite.x).setAngle(0);
   }
 
-  update(dtMs: number): void {
+  update(dtMs: number, selected = false): void {
     this.t += dtMs;
-    if (this.frozen) {
+    // Let players read or listen before choosing an action. Fleeing fire still
+    // takes precedence over this pause in ordinary wandering.
+    if (this.frozen || (selected && this.hurry === 1)) {
       this.sprite.setAngle(0);
       return;
     }

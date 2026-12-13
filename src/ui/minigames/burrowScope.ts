@@ -4,7 +4,7 @@ import { speciesName } from '../../data/species';
 import { services } from '../../services';
 import { ScopeGuest } from '../../systems/minigames/burrowScope';
 import { renderIcons } from '../icons';
-import { frameLoop, minigameShell } from './shell';
+import { frameLoop, minigameShell, resultLine } from './shell';
 
 export interface ScopeResult {
   seen: ScopeGuest['id'][];
@@ -20,7 +20,7 @@ export function showBurrowScope(guests: ScopeGuest[]): Promise<ScopeResult> {
   return new Promise((resolve) => {
     const { root, stage, notebook, feedback, close } = minigameShell(
       'scope',
-      { eyebrow: 'Burrow scope', title: 'Who lives down there?', subtitle: 'A tortoise burrow can be home to hundreds of kinds of animals.' },
+      { eyebrow: 'Burrow scope', title: 'Who lives down there?' },
       `<svg class="bs-canvas" viewBox="0 0 180 320" aria-label="Side view of a tortoise burrow">
          <defs><mask id="bs-light"><rect width="180" height="320" fill="white"/><circle class="bs-hole" r="${LIGHT}" fill="black"/></mask>
            <radialGradient id="bs-glow"><stop offset=".6" stop-color="#fff6c8" stop-opacity="0"/><stop offset="1" stop-color="#fff6c8" stop-opacity=".45"/></radialGradient></defs>
@@ -32,8 +32,8 @@ export function showBurrowScope(guests: ScopeGuest[]): Promise<ScopeResult> {
          <path class="bs-cable" fill="none" stroke="#5f6b74" stroke-width="2.2"/>
        </svg>`,
       `<label class="bs-depth"><span>Scope depth</span><input type="range" min="0" max="100" value="0" aria-label="Scope depth"/></label>
-       <ul class="mg-tips"><li><b>Lower the scope:</b> drag down on the burrow, or use the depth slider.</li>
-         <li><b>Tap a neighbor</b> while it’s in the light to log it.</li>
+       <ul class="mg-tips"><li>Drag down the tunnel or move the slider.</li>
+         <li><b>Tap a neighbor</b> in the light to add it to the guide.</li>
          <li>Shy guests slip deeper if you shine on them too long.</li></ul>
        <div class="bs-found"></div>
        <button class="primary bs-done">${ICON.done}<span>Wind the cable back up</span></button>`,
@@ -61,7 +61,7 @@ export function showBurrowScope(guests: ScopeGuest[]): Promise<ScopeResult> {
       }).join('');
     };
     const paintFound = () => {
-      found.innerHTML = renderIcons(`<h3>${ICON.eye} Logged ${seen.length}</h3>${seen.map((id) => `<span class="bs-chip"><img src="${services.icon(id)}" alt=""/>${speciesName(id)}</span>`).join('')}`);
+      found.innerHTML = renderIcons(`<h3>${ICON.eye} Found ${seen.length}</h3>${seen.map((id) => `<span class="bs-chip"><img src="${services.icon(id)}" alt=""/>${speciesName(id)}</span>`).join('')}`);
     };
 
     const stop = frameLoop(root, (dt) => {
@@ -101,6 +101,7 @@ export function showBurrowScope(guests: ScopeGuest[]): Promise<ScopeResult> {
       }
       g.seen = true;
       seen.push(g.id);
+      if (seen.length === live.length) resultLine(root, 'jay-burrow');
       audio.sfx('photo');
       if (g.id === 'frog') audio.sfx('frog', { delay: 0.2 });
       else if (g.id === 'mouse' || g.id === 'indigo' || g.id === 'tortoise') audio.animal(g.id, { delay: 0.2, vol: 0.6 });

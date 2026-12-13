@@ -490,6 +490,7 @@ export class WorldScene extends PlayScene {
   }
 
   protected goHome(): void {
+    if (this.menu.open) this.closeMenu();
     const door = tileCenter(POD.tx, POD.ty);
     this.walkNear(door.x, door.y + 2, REACH - 2, () => {
       const enter = getActions(this.state, { type: 'station', station: POD })[0];
@@ -619,22 +620,27 @@ export class WorldScene extends PlayScene {
     this.stepStorm();
     this.fireFx.update(delta);
     this.pointToFire();
-    // Grasses and shrubs rock in the wind (trees carrying vines stay still so the vines line up).
-    const t = this.time.now / 1000, sway = this.weatherFx.sway, lean = this.state.weather.wind.x * sway * 0.6;
-    for (const e of this.state.entities) {
-      if (e.kind !== 'invasivePlant' && e.kind !== 'nativePlant') continue;
-      if (e.species === 'oak' || e.species === 'hickory' || e.species === 'pepper' || e.species === 'airpotato') continue;
-      const v = this.views.get(e.id);
-      if (v && !this.tweens.isTweening(v.sprite)) v.sprite.setAngle(lean + Math.sin(t * (1.4 + sway * 0.3) + e.id) * sway);
+    // The overhead camera is hidden in 3D. Its plant poses have no effect on physics.
+    if (!this.view) {
+      // Grasses and shrubs rock in the wind (trees carrying vines stay still so the vines line up).
+      const t = this.time.now / 1000, sway = this.weatherFx.sway, lean = this.state.weather.wind.x * sway * 0.6;
+      for (const e of this.state.entities) {
+        if (e.kind !== 'invasivePlant' && e.kind !== 'nativePlant') continue;
+        if (e.species === 'oak' || e.species === 'hickory' || e.species === 'pepper' || e.species === 'airpotato') continue;
+        const v = this.views.get(e.id);
+        if (v && !this.tweens.isTweening(v.sprite)) v.sprite.setAngle(lean + Math.sin(t * (1.4 + sway * 0.3) + e.id) * sway);
+      }
+      // Let the player read the world behind a canopy without changing the tree's depth.
+      for (const e of this.state.entities) {
+        if (e.kind !== 'nativePlant' && e.kind !== 'invasivePlant') continue;
+        const view = this.views.get(e.id); if (!view) continue;
+        const behind = this.robot.y < view.sprite.y - 10 && this.robot.y > view.sprite.y - view.sprite.displayHeight && Math.abs(this.robot.x - view.sprite.x) < view.sprite.displayWidth * .4;
+        view.sprite.setAlpha(behind ? .48 : 1);
+      }
     }
-    // Let the player read the world behind a canopy without changing the tree's depth.
-    for (const e of this.state.entities) {
-      if (e.kind !== 'nativePlant' && e.kind !== 'invasivePlant') continue;
-      const view = this.views.get(e.id); if (!view) continue;
-      const behind = this.robot.y < view.sprite.y - 10 && this.robot.y > view.sprite.y - view.sprite.displayHeight && Math.abs(this.robot.x - view.sprite.x) < view.sprite.displayWidth * .4;
-      view.sprite.setAlpha(behind ? .48 : 1);
-    }
-    for (const view of this.views.values()) view.critter?.update(Math.min(delta, 50));
+    const target = this.menu.open ? this.menuTarget?.target : null;
+    const selected = target?.type === 'entity' ? target.entity : null;
+    for (const { critter } of this.views.values()) critter?.update(Math.min(delta, 50), critter.entity === selected);
     this.wildlife();
 
     if (this.state.battery <= 0 && !this.warnedEmpty) {

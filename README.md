@@ -18,6 +18,7 @@ New players can choose **Show me around** for a guided first three days. Follow 
 - Tap any plant, animal or object to approach and see its actions. In free play, the yellow **!** guides your first few discoveries. **E** or **Space** selects a nearby object, **1–9** picks an action, and **Esc** closes the tray.
 - Use the curved arrows to turn or the magnifier to cycle through three distances. On a keyboard, use **Q** and **R** to turn and **V** to change view. Right-drag and the scroll wheel give finer control.
 - Choose **Scan**. In the discovery card or field guide (**G**), select **Look in 3D** to turn a specimen and look for its identifying features. Drag the model or press the turn buttons. **See illustration** restores the painted view.
+- Choose **Listen** or the small speaker on a card to hear it again. Press **Stop** to keep reading at your own pace. The **Voices** switch under **Pause** works independently of music and sounds.
 - Tap **Today** to see three daily goals. Tap Scrub Bot to plant a seedling or head home. Use **Rest** in the pod to start a new day.
 
 The game saves automatically in your browser using the original save format. Keep the same site and browser profile to continue an existing game. A downloaded copy has separate local storage. Browser support for saving on local files varies.
@@ -60,9 +61,10 @@ The game saves automatically in your browser using the original save format. Kee
 13. **End the day** by sleeping in the **charging cradle**. A labelled morning card shows the weather, what grew, who arrived, what the fire did, what blew in from the edge, and today's goals.
 
 ### Sound
-The Florida scrub-jay and Scrub Bot speak their lines in the opening story. The speaker button mutes the sound, and captions stay visible. Pausing and resuming picks up at the same word. Both the hosted and offline games include the four short MP3 clips. Web Audio generates the rest of the soundscape during play.
+Scrub Bot talks you through the tutorial, nursery, tools, daily goals and activities. The Florida scrub-jay reads each discovery, shares extra field guide facts and points out features when you choose **Look in 3D**. Unopened pages give clues. You can close a card at any time. Sorting, digging and fire care wait for your first move.
 
-The dialogue in `public/voices/` was generated locally using [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with two voice blends. Scrub Bot has a light electronic chorus. Playback uses the game’s sound effects setting and works without a speech service.
+The dialogue in `public/voices/` was generated locally using [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with two voice blends and a light electronic chorus for Scrub Bot. The game preloads the four story clips and fetches field recordings by ID as needed. The downloadable HTML includes all of them. Captions remain in the game if speech is off or a file can’t load.
+
 
 - **Music:** a generative, Florida-afternoon soundtrack. Outdoors it's warm pentatonic guitar-like plucks over seventh chords; inside the pod it's a slower music-box theme; the intro has its own hopeful theme.
 - **Ambience:** swelling cicadas, crickets that rise at dusk, wind, and passing cardinals, mourning doves, towhees and woodpeckers. Rain hisses, wind follows the weather, thunder rolls in after lightning, and fires roar and crackle as you get close. Inside the pod it's muffled, with bubbling hydroponic jars.
@@ -70,7 +72,7 @@ The dialogue in `public/voices/` was generated locally using [Kokoro-82M](https:
 - **Animals:** a call for every animal (the scrub-jay's raspy *shreep*, a meow, tegu hiss, mouse squeaks…), played on sightings, scans, thought bubbles and captures.
 - **Actions:** each one has its own sound.
 
-Use 🔊 in the HUD to mute everything, or ⏸ → 🎵 / 🔔 to toggle music and effects separately.
+The HUD speaker mutes all three channels and restores the individual choices when you unmute. Choosing **Listen** while voices are off turns them back on.
 
 ## Develop
 
@@ -88,6 +90,7 @@ npm run art:check  # checks brief coverage, 4× sizes, transparency, fonts, and 
 npm run art:smoke  # after build: illustrated fallback, Canvas rendering and responsive guide checks
 npm run restoration:smoke # after build: touch vine care, pause/reload, keyboard care, nursery and monitor
 npm run seasons:smoke     # after build: storms, lightning fire, fire line, portrait, dig, burrow scope, sorting, goals, morning card, fire map; phone, small phone and landscape
+npm run reading:smoke     # after build: on-demand voice playback, mute, interrupted pages, goals and target selection
 npm run mission:smoke     # after build: opening controls, replay, reduced motion, illustrated fallback and saved progress
 npm run tutorial:smoke    # after build: plays the whole tutorial with real taps on a phone, then desktop, landscape and small-phone layouts, tuck/skip/resume, reload and Start fresh
 npm run readability:smoke # after build: measures every visible text on 17 screens at 8 window sizes (320px phone to 1920px desktop); --report prints every size
@@ -114,6 +117,7 @@ If the live page is blank and the console shows a 404 for `/src/main.ts`, check 
 | `src/scenes/` | Phaser scenes: `Boot`, `Intro` (the opening story), `World` (the scrub), and `Home` (the pod interior). Both play scenes extend `PlayScene` (tap-to-go, radial menus, mini-games, feedback, and the tutorial's hand, drawn by `tutorialPointer.ts`). `world/` holds the weather and fire effects. |
 | `src/entities/` | The robot (path following, antennas, emotes) and critter wander AI. |
 | `src/ui/` | Labelled action tray, HUD, the tutorial coach (`coach.ts`) and begin card, touch/keyboard vine-care encounter, nursery dashboard, guide, morning summary, wildlife monitor, level-up card, and `minigames/` (fire line, portrait, rhizome dig, burrow scope, sorting). |
+| `src/data/lines.ts`, `src/data/species.ts` | Captions for `public/voices/`. Update the matching recording when changing spoken text. Each discovery reads the name, first fact and action. Each extended reading uses the remaining facts. |
 | `src/audio/` | Web Audio synth, sound effects, robot and animal voices, the generative music and the ambience. |
 | `public/art/` | Drop-in folder for finished illustrations (listed in `manifest.json`); each replaces the placeholder with the same key. |
 | `docs/DESIGN.md` | The game design doc. |
