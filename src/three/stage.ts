@@ -55,11 +55,10 @@ export class Stage {
     this.invalidate();
     this.render(0);
   }
-  render(ms: number) {
+  render(ms: number, still = false) {
     if (
       !this.view ||
-      (this.view.cover &&
-        (this.software || this.reduced.matches) &&
+      ((still || (this.view.cover && (this.software || this.reduced.matches))) &&
         ms &&
         this.width === innerWidth &&
         this.height === innerHeight)

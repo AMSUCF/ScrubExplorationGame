@@ -233,5 +233,5 @@ export function animal(parent: T.Object3D, kind: Species) {
   }
   // The guide and shelf use a resting pose without running the walking animation.
   if (tail.length) animate(1.46, false);
-  return { root, animate };
+  return { root, neck, animate };
 }

@@ -54,8 +54,8 @@ try {
   await active('Intro');
   await page.waitForTimeout(3600);
   await page.screenshot({ path: 'screenshots/1-intro.png' });
-  // Let the whole wordless intro play (pans, emotes, fade) — it must finish without errors.
-  await page.waitForFunction(() => window.__game?.scene.isActive('World'), null, { timeout: 20000 });
+  // Let the four scenes play through to the first day without touching the controls.
+  await page.waitForFunction(() => window.__game?.scene.isActive('World'), null, { timeout: 40000 });
   await page.waitForTimeout(900);
   if(!await page.evaluate(()=>window.__stage()?.renderer.info.render.triangles>0)) fail('Expected a rendered WebGL scene');
   await page.screenshot({ path: 'screenshots/2-world.png' });

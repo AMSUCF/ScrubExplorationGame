@@ -45,6 +45,8 @@ try {
   });
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+  await page.locator('.mission[data-shot="acorn"]').waitFor();
+  await page.getByRole('button', { name: 'Skip intro' }).click();
   await page.waitForFunction(() => window.__game.scene.isActive('World'));
   await page.waitForFunction(() => window.__game.scene.getScene('World').view?.robot);
   const heading = await page.evaluate(() => window.__game.scene.getScene('World').view.yaw);

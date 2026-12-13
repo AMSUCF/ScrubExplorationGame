@@ -13,6 +13,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",
+    "mission:smoke": "node scripts/mission-smoke.mjs",
     "audio": "node scripts/audio-check.mjs",
     "art:build": "node scripts/art/build.mjs",
     "art:check": "node scripts/art/check.mjs",

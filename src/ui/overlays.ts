@@ -87,7 +87,7 @@ function armable(btn: HTMLElement): boolean {
 
 // --- title ------------------------------------------------------------------------------
 
-export type TitleChoice = { start: 'continue' } | { start: 'new'; tutorial: boolean };
+export type TitleChoice = { start: 'continue' } | { start: 'story' } | { start: 'new'; tutorial: boolean };
 
 /** How to begin a new game: with the guided first days, or straight in. Resolves null for Back. */
 export function chooseBeginning(): Promise<boolean | null> {
@@ -131,6 +131,7 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
       `<img class="title-landscape" src="${artUrl('splash.webp')}" alt="" />
        <div class="title-wash"></div>
        <div class="title-controls">
+         <button class="title-story" data-act="story" aria-label="Watch opening story"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="4" width="20" height="16" rx="4"/><path fill="currentColor" stroke="none" d="M10 7.5 17 12 10 16.5Z"/></svg>Story</button>
          <button class="icon-btn title-sound" data-act="sound" aria-label="Sound" aria-pressed="${audio.musicOn || audio.sfxOn}">${audio.musicOn || audio.sfxOn ? ICON.sound : ICON.mute}</button>
          <button class="icon-btn" data-act="help" aria-label="How to play">?</button>
        </div>
@@ -184,9 +185,9 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
         }, 2500);
         return;
       }
-      if (act === 'continue') {
+      if (act === 'story' || act === 'continue') {
         close();
-        resolve({ start: 'continue' });
+        resolve({ start: act });
       } else if (act === 'new') {
         choosing = true;
         const tutorial = await chooseBeginning();

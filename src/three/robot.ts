@@ -125,5 +125,5 @@ export function makeBot(parent: T.Object3D, portrait = false) {
     }
   }
   animate(0);
-  return { root, head, crate, animate };
+  return { root, head, arms, crate, animate };
 }

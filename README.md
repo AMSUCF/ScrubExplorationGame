@@ -10,6 +10,8 @@ The game uses Three.js for its outdoor world, pod interior, characters and field
 
 Open a hosted build in a current browser, or open the self-contained **Scrub-Bot-3D.html** created with `npm run standalone`. The 3D view requires WebGL 2. Devices without it automatically get the illustrated overhead game. Add `?flat` to the URL to choose that version explicitly.
 
+Each new game opens with a Florida scrub-jay, an acorn and a call for help. Watch for the white plumes of cogongrass. You’ll see them again near the pod. Pause the story to read, use the gold arrow to move ahead, or choose **Skip**. Keyboard players can use **Space**, **Right Arrow** and **Esc**. Choose **Story** on the title screen to watch again without changing your save.
+
 New players can choose **Show me around** for a guided first three days. Follow the tapping hand and highlighted buttons to restore the rosemary, care for seedlings and meet the neighbors. You can tuck away the coach, skip it, or resume it from **Pause**. Choose **I know the way** to explore with short hints instead.
 
 - Tap or click the ground to drive. Hold and drag to steer. Keyboard players can use WASD or the arrow keys.
@@ -84,6 +86,7 @@ npm run art:check  # checks brief coverage, 4× sizes, transparency, fonts, and 
 npm run art:smoke  # after build: illustrated fallback, Canvas rendering and responsive guide checks
 npm run restoration:smoke # after build: touch vine care, pause/reload, keyboard care, nursery and monitor
 npm run seasons:smoke     # after build: storms, lightning fire, fire line, portrait, dig, burrow scope, sorting, goals, morning card, fire map; phone, small phone and landscape
+npm run mission:smoke     # after build: opening controls, replay, reduced motion, illustrated fallback and saved progress
 npm run tutorial:smoke    # after build: plays the whole tutorial with real taps on a phone, then desktop, landscape and small-phone layouts, tuck/skip/resume, reload and Start fresh
 npm run readability:smoke # after build: measures every visible text on 17 screens at 8 window sizes (320px phone to 1920px desktop); --report prints every size
 ```
@@ -106,7 +109,7 @@ If the live page is blank and the console shows a 404 for `/src/main.ts`, check 
 | `src/systems/` | Pure game logic with no Phaser dependency: state, actions, battery, nursery, habitat, populations, home upgrades, pathfinding, calendar, weather, fire, edge arrivals, levels and goals, the tutorial's steps (`tutorial.ts`), night tick, and saving (with migration). `minigames/` holds the rules of each close-up activity. Fully unit-tested. |
 | `src/art/` | Texture assembly, fallback art, feathered habitat surfaces and the delivered-asset catalog. `effects.ts` draws the placeholders for weather, fire, new litter, burrow neighbors, backdrops and pictograms. `src/data/visuals.ts` defines ecological world proportions, tree growth, and vine attachment. |
 | `src/three/` | Three.js renderer and cameras, terrain and weather, animated robot and wildlife, plant models, pod and field guide viewer. |
-| `src/scenes/` | Phaser scenes: `Boot`, `Intro` (the pod drop), `World` (the scrub), and `Home` (the pod interior). Both play scenes extend `PlayScene` (tap-to-go, radial menus, mini-games, feedback, and the tutorial's hand, drawn by `tutorialPointer.ts`). `world/` holds the weather and fire effects. |
+| `src/scenes/` | Phaser scenes: `Boot`, `Intro` (the opening story), `World` (the scrub), and `Home` (the pod interior). Both play scenes extend `PlayScene` (tap-to-go, radial menus, mini-games, feedback, and the tutorial's hand, drawn by `tutorialPointer.ts`). `world/` holds the weather and fire effects. |
 | `src/entities/` | The robot (path following, antennas, emotes) and critter wander AI. |
 | `src/ui/` | Labelled action tray, HUD, the tutorial coach (`coach.ts`) and begin card, touch/keyboard vine-care encounter, nursery dashboard, guide, morning summary, wildlife monitor, level-up card, and `minigames/` (fire line, portrait, rhizome dig, burrow scope, sorting). |
 | `src/audio/` | Web Audio synth, sound effects, robot and animal voices, the generative music and the ambience. |

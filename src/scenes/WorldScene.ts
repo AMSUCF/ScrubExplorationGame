@@ -66,8 +66,7 @@ export class WorldScene extends PlayScene {
     super('World');
   }
 
-  init(data: { state: GameState; scrub?: Scrub }): void {
-    this.view = data.scrub;
+  init(data: { state: GameState }): void {
     this.state = data.state;
     this.state.location = 'outside';
     this.views = new Map();
@@ -83,10 +82,7 @@ export class WorldScene extends PlayScene {
 
   create(): void {
     if (stage) {
-      if (!this.view) {
-        this.view = new Scrub(this.state);
-        stage.display(this.view);
-      }
+      this.view = new Scrub(this.state);
       this.view.play((key) => {
         const it = this.interactables().find((obj) => targetKey(obj.target) === key);
         if (it) this.visit(it);
@@ -139,6 +135,8 @@ export class WorldScene extends PlayScene {
     cam.fadeIn(350, 255, 248, 235);
 
     this.setupPlay();
+    // The first frame after the story needs the robot's spawn position for the camera.
+    if (this.view) stage?.display(this.view);
     audio.music('scrub');
     audio.ambient('day');
     audio.weather(this.state.weather.kind, this.state.weather.windSpeed);

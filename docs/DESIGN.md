@@ -105,7 +105,9 @@ The room holds:
 
 ## Opening and weather
 
-The pod lands in the clearing and the robot rolls out. Players can skip the landing. Reduced motion shortens it and switches the camera directly between views.
+A Florida scrub-jay shows how the acorns it hides can grow into scrub oaks. Cogongrass is taking over its sandy clearing. The jay calls for help, the pod lands and Scrub Bot invites the player to pull the grass and grow native plants.
+
+The four scenes take 21 seconds. Captions, sound cues and both renderers follow the same clock. Players can pause, advance one scene at a time or skip to the first day. Reduced motion holds a still for each line. Choosing **Story** at the title plays the opening and returns to the title without touching the save.
 
 Wind bends the vegetation and carries smoke. Rain leaves puddles. Storms darken the sky, and fog shortens the view. Frost silvers low plants and melts as the day warms. Dusk changes the light as the battery drains. A small flame points to a fire beyond the camera. Scorched ground fades over time and recovering plants resprout.
 

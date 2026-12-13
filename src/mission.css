@@ -1,0 +1,122 @@
+.mission {
+  --pine: #143f36;
+  --paper: #fff9e6;
+  --pad: clamp(14px, 3.8vmin, 44px);
+  --touch: clamp(44px, 5.6vmin, 68px);
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  outline: 0;
+  color: var(--pine);
+  background: linear-gradient(#122a3630, transparent 18%, transparent 58%, #132d318c);
+}
+.mission-controls {
+  position: absolute;
+  top: max(var(--safe-t), var(--pad));
+  right: max(var(--safe-r), var(--pad));
+  display: flex;
+  gap: 10px;
+}
+.mission button, .overlay.title button.title-story {
+  border-radius: 50px;
+  min-height: var(--touch, 42px);
+  min-width: var(--touch, 42px);
+  border: 2px solid var(--pine);
+  box-shadow: 0 3px var(--pine), inset 0 -3px #e6d6a9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .36em;
+  background: #fff9e6;
+  color: var(--pine);
+  padding: 0;
+  font: 900 clamp(16px, 2.3vmin, 26px)/1 'Nunito', sans-serif;
+  cursor: pointer;
+}
+.mission button:focus-visible { outline: 4px solid #ffbd35; outline-offset: 4px; }
+.mission button:hover { filter: brightness(1.07); }
+.mission button:active { translate: 0 2px; }
+.mission svg, .overlay.title button.title-story svg { width: 1.18em; height: 1.18em; }
+.mission .mission-skip, .overlay.title button.title-story { padding: 0 .95em; }
+.overlay.title button.title-story { border-width: 3px; align-self: stretch; min-height: 0; font-size: clamp(15px, 1.55vw, 22px); }
+.mission-card {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(var(--safe-b), var(--pad));
+  width: min(calc(100% - 2 * var(--pad)), 39em);
+  display: grid;
+  grid-template-columns: 4.35em 1fr auto;
+  gap: 1em;
+  align-items: center;
+  border: 3px solid var(--pine);
+  border-radius: 1.65em;
+  padding: 1.25em 1.18em 1.35em 1em;
+  font-size: clamp(18px, 2.6vmin, 30px);
+  background: var(--paper);
+  box-shadow: inset 0 -5px #e9d9ae, 0 4px var(--pine), 0 12px 32px #132d3144;
+}
+.mission-portrait {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #dcedad;
+  border-radius: 50%;
+  border: 2px solid var(--pine);
+  box-shadow: 0 2px 0 var(--pine);
+}
+.mission[data-shot="acorn"] .mission-portrait, .mission[data-shot="grass"] .mission-portrait { background: #c4eaff; }
+.mission-speech strong {
+  position: absolute;
+  top: -.9em;
+  left: 4.7em;
+  border-radius: 1.5em;
+  padding: .31em 1em;
+  background: var(--pine);
+  font: 400 1.12em/1.05 'Lilita One', sans-serif;
+  letter-spacing: .01em;
+  color: #fff8e0;
+}
+.mission-speech p {
+  margin: 0;
+  line-height: 1.34;
+  font-weight: 800;
+  text-wrap: pretty;
+}
+.mission .mission-next {
+  width: 2.45em;
+  height: 2.45em;
+  font-size: 1em;
+  color: var(--pine);
+  background: linear-gradient(#ffea72, #ffbd37);
+  box-shadow: inset 0 -4px #ed9127, 0 3px var(--pine);
+}
+.mission-steps {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: .54em;
+  display: flex;
+  gap: 6px;
+}
+.mission-steps i { width: .34em; height: .34em; background: #c7ccb3; border-radius: 12px; }
+.mission-steps .current { width: 1.1em; background: #33775c; }
+@media (max-width: 640px) {
+  .mission-card {
+    grid-template-columns: 1fr auto;
+    padding: 1.55em .85em 1.38em 1em;
+    font-size: clamp(16px, 4.5vw, 20px);
+    gap: .5em;
+  }
+  .mission-portrait { position: absolute; width: 3.5em; top: -2.5em; left: .55em; z-index: 1; }
+  .mission-speech strong { left: 2.9em; padding-left: 1.4em; }
+  .overlay.title button.title-story { padding: 0 .64em; border-width: 2px; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .mission-card { font-size: 16px; padding: 1.04em 1em 1.07em; gap: .75em; }
+  .mission-steps { bottom: .46em; }
+  .mission-portrait { max-width: 3.3em; justify-self: center; }
+  .mission-speech strong { top: -.95em; }
+  .overlay.title button.title-story { border-width: 2px; }
+}

@@ -1,5 +1,6 @@
 import { artUrl } from '../art/url';
 import { stage, startCover } from '../three/stage';
+import { cover } from '../three/cover';
 import Phaser from 'phaser';
 import { DOM_ONLY, generateEffectTextures } from '../art/effects';
 import { buildGround, generateTextures } from '../art/placeholders';
@@ -69,7 +70,18 @@ export class BootScene extends Phaser.Scene {
       // buildGround falls back to plain sand itself; this only guards the game start.
       .catch((e) => console.warn('No ground texture.', e))
       .then(() => void (groundReady = true));
-    const choice = await title;
+    let choice = await title;
+    while (choice.start === 'story') {
+      // Replay has no game state, so it cannot replace a save or advance the tutorial.
+      await ground;
+      await new Promise<void>((resolve) => {
+        this.events.once(Phaser.Scenes.Events.WAKE, () => resolve());
+        this.scene.launch('Intro', { replay: true });
+        this.scene.sleep();
+      });
+      stage?.display(cover());
+      choice = await showTitle(!!saved);
+    }
     // A very quick tap on a slow device: bring the loading screen back for the last moment.
     if (!groundReady && loading) {
       loading.querySelector('span')!.textContent = 'Unrolling the scrub';

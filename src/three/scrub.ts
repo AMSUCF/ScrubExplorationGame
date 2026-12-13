@@ -34,7 +34,6 @@ export class Scrub extends PlayView {
   private lighting = landscapeLighting(this.scene);
   private sand = terrain(this.scene);
   private residents = new Map<number, Resident>();
-  private lander!: T.Object3D;
   private waiting = carrier();
   private rainTime = 0;
   private weather: T.LineSegments | undefined;
@@ -48,10 +47,8 @@ export class Scrub extends PlayView {
   private water?: T.Mesh;
   private lastPosition = new T.Vector3();
   private clock = 0;
-  private start = 0;
   private tutorial = '';
   private next?: (key: string) => void;
-  private landing = false;
   private rain = 0;
   private charred = '';
   private skyColor = new T.Color(0x159eef);
@@ -75,7 +72,6 @@ export class Scrub extends PlayView {
         shadow.position.x = isPod ? 0.83 : 0.37;
         shadow.position.z = isPod ? -0.54 : -0.22;
       }
-      if (isPod) this.lander = model;
       this.register(st.kind, o, isPod ? 1.62 : 0.73, isPod ? 2.64 : 1.23);
     }
     this.scene.add(this.scars);
@@ -131,15 +127,7 @@ export class Scrub extends PlayView {
   bolt() {
     this.flash = performance.now();
   }
-  introduction() {
-    this.landing = true;
-    this.markers.hidden = true;
-    this.start = performance.now();
-  }
   play(select: (key: string) => void) {
-    this.landing = false;
-    this.markers.hidden = false;
-    this.lander.position.y = 0;
     this.next = select;
     this.guide();
     stage?.invalidate();
@@ -417,32 +405,20 @@ export class Scrub extends PlayView {
     if (!isOverlayOpen()) this.clock = time;
     const t = this.clock;
     const bot = this.bot.root;
-    if (this.landing) {
-      const f = stage?.reduced.matches ? 5 : (performance.now() - this.start) / 1000;
-      this.lander.position.y = Math.max(0, 6 * (1 - (f / 1.45) ** 2));
-      bot.visible = f > 1.88;
-      bot.position.set(28.5, 0, 33.92 + 1.82 * clamp(f - 1.88, 0, 1));
-      this.bot.animate(t, f < 3 ? 1 : 0);
-      this.camera.position.set(26, 3.85, 40.59 + clamp(f - 3, 0, 2));
-      this.camera.lookAt(28.5, 1.31 + this.lander.position.y * 0.6, 33.79);
-      stage?.invalidate();
-    } else {
-      bot.visible = true;
-      const angle = clamp(0.614 + (this.zoom - 1) * 0.81, 0.224, 1.195);
-      const d = this.zoom * (11.7 + clamp(0.96 - w / h, 0, 0.63) * 7.9);
-      const aim = bot.position.clone();
-      aim.y += 0.38;
-      const forward = 0.089 * d;
-      aim.x -= Math.sin(this.yaw) * forward;
-      aim.z -= Math.cos(this.yaw) * forward;
-      this.camera.position
-        .set(Math.sin(this.yaw) * d * Math.cos(angle), d * Math.sin(angle), Math.cos(this.yaw) * d * Math.cos(angle))
-        .add(aim);
-      this.camera.lookAt(aim);
-    }
+    const angle = clamp(0.614 + (this.zoom - 1) * 0.81, 0.224, 1.195);
+    const d = this.zoom * (11.7 + clamp(0.96 - w / h, 0, 0.63) * 7.9);
+    const aim = bot.position.clone();
+    aim.y += 0.38;
+    const forward = 0.089 * d;
+    aim.x -= Math.sin(this.yaw) * forward;
+    aim.z -= Math.cos(this.yaw) * forward;
+    this.camera.position
+      .set(Math.sin(this.yaw) * d * Math.cos(angle), d * Math.sin(angle), Math.cos(this.yaw) * d * Math.cos(angle))
+      .add(aim);
+    this.camera.lookAt(aim);
     const { x, z } = bot.position;
     this.atmosphere(t, x, z);
-    const low = this.zoom < 0.87 || this.landing;
+    const low = this.zoom < 0.87;
     this.backdrop.visible = low || x < 11 || z < 11 || x > 45 || (z > 33 && this.yaw > 1.6);
     this.lighting.sky.visible = low;
     for (const patch of this.patches) {
@@ -477,7 +453,7 @@ export class Scrub extends PlayView {
         hit.root.visible = dist < (this.lite && !low ? 16 : 33);
         if (!hit.root.visible) continue;
       }
-      if (hit.height < 1.22 || this.landing) continue;
+      if (hit.height < 1.22) continue;
       const dx = hit.root.position.x - x,
         dz = hit.root.position.z - z;
       const near = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw);
