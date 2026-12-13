@@ -17,6 +17,7 @@
     "reading:smoke": "node scripts/reading-smoke.mjs",
     "audio": "node scripts/audio-check.mjs",
     "art:build": "node scripts/art/build.mjs",
+    "art:render": "node scripts/art/render.mjs",
     "art:check": "node scripts/art/check.mjs",
     "art:smoke": "node scripts/art-smoke.mjs",
     "restoration:smoke": "node scripts/restoration-smoke.mjs",

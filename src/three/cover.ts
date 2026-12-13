@@ -137,11 +137,12 @@ export function cover() {
     const distance = portrait ? 5.3 : 4.89;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(height / (2 * distance)));
     camera.position.set(0, portrait ? 1.16 : 1.08, distance);
-    camera.lookAt(0, height * 0.309, 0);
+    // Leave room under the treads for both Continue and New game on phones.
+    camera.lookAt(0, height * (portrait ? 0.254 : 0.309), 0);
     camera.updateProjectionMatrix();
     const bx = portrait ? 0 : width * 0.162;
     bot.root.position.set(bx, 0.007, 0);
-    const scale = portrait ? Math.min(1.12, height * 0.207) : width * 0.182;
+    const scale = portrait ? Math.min(1.12, height * 0.196) : width * 0.182;
     bot.root.scale.setScalar(scale);
     tortoise.root.position.set(bx + 0.881 * scale, 0, 0.477);
     tortoise.root.scale.setScalar(0.839 * scale);

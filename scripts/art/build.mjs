@@ -70,11 +70,11 @@ async function silhouettes(file, expected) {
   return result;
 }
 
-async function sprite(key, w, h, item, source, fit = 'bottom') {
+async function sprite(key, w, h, item, source) {
   const inset = .94;
   const scaled = await sharp(item.buffer).resize(Math.round(w * 4 * inset), Math.round(h * 4 * inset), { fit: 'inside' }).toBuffer({ resolveWithObject: true });
   const left = Math.round((w * 4 - scaled.info.width) / 2);
-  const top = fit === 'center' ? Math.round((h * 4 - scaled.info.height) / 2) : h * 4 - scaled.info.height;
+  const top = h * 4 - scaled.info.height;
   const canvas = await sharp({ create: { width: w * 4, height: h * 4, channels: 4, background: transparent } }).composite([{ input: scaled.data, left, top }]).png().toBuffer();
   await emit(key, w, h, canvas, source);
 }
@@ -88,8 +88,15 @@ const home = [
 ];
 for (let i = 0; i < home.length; i++) {
   const [key, w, h] = home[i];
+  // The original first row is superseded by the same rig used in play.
+  // art:render writes these four PNGs directly at their final size.
+  if (i < 4) {
+    catalog[key] = [w, h];
+    sourceIndex[key] = 'stills.js';
+    continue;
+  }
   if (key === 'thicket' || key === 'burrow') continue; // rebuilt with the nature paintings
-  if (i >= 4 && i <= 7) {
+  if (i <= 7) {
     // All pod upgrades share the same body scale and baseline, so upgrading never jumps.
     const item = homes[i];
     const factor = .273 * 4;
@@ -98,7 +105,7 @@ for (let i = 0; i < home.length; i++) {
     const left = Math.round(w * 2 - coreX * factor);
     const canvas = await sharp({ create: { width: w * 4, height: h * 4, channels: 4, background: transparent } }).composite([{ input: input.data, left: Math.max(0, left), top: h * 4 - input.info.height }]).png().toBuffer();
     await emit(key, w, h, canvas, 'source/home.png');
-  } else await sprite(key, w, h, homes[i], 'source/home.png', i < 3 || key === 'burrow' ? 'center' : 'bottom');
+  } else await sprite(key, w, h, homes[i], 'source/home.png');
 }
 
 for (const [level, w, h] of [[0, 384, 256], [1, 480, 288], [2, 576, 320]]) await emit(`room${level}`, w, h, Buffer.from(room(level, w, h)), 'shapes.mjs');

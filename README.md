@@ -85,13 +85,14 @@ npm run standalone # also creates dist/Scrub-Bot-3D.html with scripts, art and f
 npm run standalone:smoke # after standalone: offline launch, camera controls, specimens and saves
 npm run smoke      # after build: Playwright drives the game in a phone viewport, screenshots → screenshots/
 npm run audio      # renders every sound offline, checks none is silent or clipping, writes WAV previews
-npm run art:build  # rebuilds production PNGs from retained illustration and vector sources
+npm run art:render # renders the loading scene, portraits, icons, robot frames and covers from Three.js
+npm run art:build  # rebuilds the other PNGs from retained illustration and vector sources
 npm run art:check  # checks brief coverage, 4× sizes, transparency, fonts, and splash
 npm run art:smoke  # after build: illustrated fallback, Canvas rendering and responsive guide checks
 npm run restoration:smoke # after build: touch vine care, pause/reload, keyboard care, nursery and monitor
 npm run seasons:smoke     # after build: storms, lightning fire, fire line, portrait, dig, burrow scope, sorting, goals, morning card, fire map; phone, small phone and landscape
 npm run reading:smoke     # after build: on-demand voice playback, mute, interrupted pages, goals and target selection
-npm run mission:smoke     # after build: opening controls, replay, reduced motion, illustrated fallback and saved progress
+npm run mission:smoke     # after build: loading, character portraits, story controls, replay and saved progress
 npm run tutorial:smoke    # after build: plays the whole tutorial with real taps on a phone, then desktop, landscape and small-phone layouts, tuck/skip/resume, reload and Start fresh
 npm run readability:smoke # after build: measures every visible text on 17 screens at 8 window sizes (320px phone to 1920px desktop); --report prints every size
 ```

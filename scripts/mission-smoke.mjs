@@ -1,5 +1,6 @@
 // Run after a production build. Use normal controls for every transition.
 import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
 
@@ -9,6 +10,7 @@ const url = 'http://localhost:' + port + '/?debug';
 const server = await preview({ preview: { port, strictPort: true }, logLevel: 'warn' });
 const browser = await chromium.launch();
 const errors = [];
+mkdirSync('screenshots', { recursive: true });
 try {
   for (const flat of [false, true]) {
     const page = await browser.newPage({
@@ -23,13 +25,44 @@ try {
     const clock = () => page.evaluate(() => window.__game.scene.getScene('Intro').story.seconds);
     const coach = page.locator('.coach:not([hidden]) .coach-title');
 
-    await page.goto(url + (flat ? '&flat' : ''));
+    const portrait = async (selector, subject = 'robot') => {
+      const src = await page.locator(selector).evaluate(async img => {
+        await img.decode();
+        return new URL(img.currentSrc).pathname;
+      });
+      assert.equal(src, '/art/' + subject + '-portrait.webp', selector);
+    };
+    // Hold the manifest so the real first paint is testable even on a fast local connection.
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route('**/art/manifest.json', async route => { await gate; await route.continue(); }, { times: 1 });
+    await page.goto(url + (flat ? '&flat' : ''), { waitUntil: 'domcontentloaded' });
+    const loader = page.locator('.app-loading img');
+    await loader.evaluate(img => img.decode());
+    assert.match(await loader.getAttribute('src'), /scrub-bot-loading\.webp$/);
+    const bounds = await loader.boundingBox();
+    assert.ok(bounds.y > 0 && bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize().width);
+    await page.screenshot({ path: 'screenshots/loading-' + (flat ? 'small' : 'phone') + '.png' });
+    release();
+    await button('Start').waitFor();
+    assert.equal(await page.locator('.app-loading').count(), 0);
+    assert.equal(await page.locator('.title-landscape').count(), flat ? 1 : 0);
     if (!flat) {
       await button('Start').tap();
+      await portrait('[data-begin="tutorial"] > img');
+      await portrait('[data-begin="free"] > img', 'pod');
+      await page.screenshot({ path: 'screenshots/mission-choice.png', animations: 'disabled' });
       await button('Start with the tutorial').tap();
       await scene('acorn').waitFor();
       await button('Skip intro').tap();
       await coach.waitFor();
+      await portrait('.coach-bot');
+      await button('Tuck the tutorial tip away').tap();
+      await portrait('.coach-pill img');
+      await page.locator('.coach-pill').tap();
+      await button('Menu').tap();
+      await portrait('.menu-bot');
+      await button('Resume').tap();
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('scrubbot.save'))?.introSeen);
       await page.reload();
       await button('Continue').waitFor();
@@ -68,6 +101,8 @@ try {
       await root.waitFor();
       await button('Resume intro').waitFor();
       assert.match(await root.locator('p').innerText(), words);
+      await portrait('.mission-portrait', id === 'acorn' || id === 'grass' ? 'jay' : 'robot');
+      if (id === 'restore') await page.screenshot({ path: 'screenshots/mission-restore-' + (flat ? 'flat' : '3d') + '.png' });
       const spoken = await page.evaluate(async () => {
         const line = window.__audio.dialogue;
         const clip = await line.clip;

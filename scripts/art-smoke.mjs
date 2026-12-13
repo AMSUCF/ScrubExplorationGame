@@ -32,13 +32,17 @@ try {
   const layout = async (name, width, height) => {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(200);
-    const fit = await page.evaluate(() => {
+    const fit = await page.evaluate(async () => {
+      await document.querySelector('.title-landscape').decode();
       const start = document.querySelector('.title-start').getBoundingClientRect();
       const headline = document.querySelector('.title h1').getBoundingClientRect();
+      const leaf = document.querySelector('.sprout').getBoundingClientRect();
+      const controls = document.querySelector('.title-controls').getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(document.querySelector('.title h1'));
       const lettering = range.getBoundingClientRect();
-      return start.left >= 0 && start.right <= innerWidth && start.top >= 0 && start.bottom <= innerHeight &&
+      return (leaf.right < controls.left || leaf.top > controls.bottom) &&
+        start.left >= 0 && start.right <= innerWidth && start.top >= 0 && start.bottom <= innerHeight &&
         headline.top >= 0 && headline.bottom < start.top && lettering.right <= innerWidth && document.documentElement.scrollWidth === innerWidth;
     });
     assert(fit, `${name}: title layout overflows or overlaps`);
@@ -49,6 +53,7 @@ try {
   assert(await page.evaluate(() => document.fonts.check('700 16px Nunito') && document.fonts.check('650 32px Fraunces') && document.fonts.check('400 32px "Lilita One"')), 'Local fonts did not load');
   assert.equal(await page.locator('.title-landscape').evaluate(el => el.naturalWidth), 1536);
   await layout('desktop', 1440, 1000);
+  await layout('tablet', 690, 763);
   await layout('phone', 390, 844);
   await layout('small-phone', 320, 568);
   await layout('landscape', 844, 390);

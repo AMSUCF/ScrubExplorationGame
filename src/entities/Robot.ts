@@ -174,8 +174,8 @@ export class Robot {
     const bob = mag > 0.05 ? Math.sin(t / 80) * 1 : 0;
     this.antennas.forEach((a, i) => {
       const side = i === 0 ? -1 : 1;
-      a.setPosition(this.body.x + side * 6.5, this.body.y - 10.5 + bob);
-      a.setAngle(side * 10 + Math.sin(t / 260 + i) * 6 - vx * 14);
+      a.setPosition(this.body.x + side * 7, this.body.y - 12.6 + bob);
+      a.setAngle(side * 18 + Math.sin(t / 260 + i) * 6 - vx * 14);
       a.setDepth(this.body.y + 7.9);
     });
     this.body.setDepth(this.body.y + 8);

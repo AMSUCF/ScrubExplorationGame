@@ -61,6 +61,7 @@
   display: block;
   width: 100%;
   aspect-ratio: 1;
+  padding: .24em;
   object-fit: contain;
   background: #dcedad;
   border-radius: 50%;

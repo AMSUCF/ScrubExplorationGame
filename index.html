@@ -8,15 +8,16 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="description" content="Scrub Bot — explore Florida scrub in 3D, rescue native plants and help wildlife come home." />
     <title>Scrub Bot</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>" />
+    <link rel="icon" type="image/png" href="./scrub-bot.png" />
+    <link rel="apple-touch-icon" href="./scrub-bot.png" />
     <link rel="preload" href="./fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="./art/splash.webp" as="image" />
+    <link rel="preload" href="./art/scrub-bot-loading.webp" as="image" fetchpriority="high" />
   </head>
   <body>
     <div class="app-loading" aria-label="Loading Scrub Bot">
-      <img src="./art/robot.png" alt="" width="88" height="88" />
-      <span>Getting the scrub ready</span>
-      <div class="loading-track" role="progressbar" aria-label="Loading artwork" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loading-fill"></div></div>
+      <img src="./art/scrub-bot-loading.webp" alt="" width="860" height="516" fetchpriority="high" />
+      <span id="loading-label">Getting the scrub ready</span>
+      <div class="loading-track" role="progressbar" aria-labelledby="loading-label" aria-valuemin="0" aria-valuemax="100"><div class="loading-fill"></div></div>
     </div>
     <div id="game"></div>
     <div id="ui"></div>

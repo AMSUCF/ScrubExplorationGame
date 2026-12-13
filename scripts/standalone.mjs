@@ -12,7 +12,7 @@ for (const folder of ['art', 'voices']) {
   for (const file of readdirSync(path(folder))) {
     const type = mime[file.split('.').pop()];
     const key = folder + '/' + file;
-    if (type) files[key] = [type, encode(key)];
+    if (type && file !== 'scrub-bot-loading.webp') files[key] = [type, encode(key)];
   }
 }
 const embed = `globalThis.scrubAssets = {};
@@ -33,7 +33,8 @@ html = html.replace(
 );
 html = html
   .replace(/<link rel="preload"[^>]+>/g, '')
-  .replace('./art/robot.png', () => 'data:image/png;base64,' + files['art/robot.png'][1])
+  .replace(/(href|src)="\.\/([^"]+\.(png|webp))"/g, (_, attr, file, type) =>
+    `${attr}="data:${mime[type]};base64,${encode(file)}"`)
   .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, (_, file) => {
     const js = read(file).replace(/<\/script/gi, '<\\/script');
     return `<script>${embed}</script><script type="module">${js}</script>`;

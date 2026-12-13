@@ -8,3 +8,8 @@ export function assetUrl(file: string): string {
 export function artUrl(file: string): string {
   return assetUrl('art/' + file);
 }
+
+/** Complete portraits, including the antennae that animate separately in the field. */
+export function portraitUrl(subject: 'robot' | 'jay' | 'pod'): string {
+  return artUrl(subject + '-portrait.webp');
+}

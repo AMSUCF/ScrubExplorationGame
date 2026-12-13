@@ -31,10 +31,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 67% center;
+  object-position: center 75%;
 }
-.in-3d .title-landscape {
-  display: none;
+.title .card:has(.title-landscape) {
+  background: linear-gradient(#83d1f9, #fff8dc 60%, #fed385);
 }
 .title-wash {
   background: linear-gradient(90deg, #15362429, transparent 50%);
@@ -191,6 +191,7 @@
   font-size: 15px;
 }
 @media (max-aspect-ratio: 94/100) {
+  .title-landscape { object-position: center 57%; }
   .title-copy {
     font-size: min(24vw, 12.3dvh);
     left: 50%;
@@ -198,7 +199,7 @@
     transform: none;
     translate: -50% 0;
     height: 100%;
-    padding: 10dvh 0 max(6dvh, var(--safe-b));
+    padding: max(12dvh, max(12px, var(--safe-t)) + 56px + .42em) 0 max(6dvh, var(--safe-b));
   }
   .title-controls {
     right: 14px;
@@ -223,6 +224,9 @@
   .title-wash {
     background: linear-gradient(0deg, #183f2455, transparent 33%);
   }
+}
+@media (max-aspect-ratio: 65/100) {
+  .title-landscape { object-position: center 71%; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .title-copy {
@@ -602,9 +606,6 @@ button.scene-label:not(.room-label):after {
   display: none;
 }
 @media (max-aspect-ratio: 94/100) {
-  .title-copy {
-    padding-top: max(12dvh, 73px);
-  }
   .title-copy:has(.title-new) {
     padding-bottom: max(3dvh, var(--safe-b));
   }

@@ -1,8 +1,8 @@
 {
-  "robot": "source/home.png",
-  "robot_blink": "source/home.png",
-  "robot_happy": "source/home.png",
-  "antenna": "source/home.png",
+  "robot": "stills.js",
+  "robot_blink": "stills.js",
+  "robot_happy": "stills.js",
+  "antenna": "stills.js",
   "pod0": "source/home.png",
   "pod1": "source/home.png",
   "pod2": "source/home.png",

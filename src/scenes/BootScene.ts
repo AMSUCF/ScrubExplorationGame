@@ -1,4 +1,4 @@
-import { artUrl, assetUrl } from '../art/url';
+import { artUrl, assetUrl, portraitUrl } from '../art/url';
 import { stage, startCover } from '../three/stage';
 import { cover } from '../three/cover';
 import Phaser from 'phaser';
@@ -26,16 +26,20 @@ export class BootScene extends Phaser.Scene {
    * Art only the DOM shows is fetched by URL after the game starts, so it doesn't hold up the title.
    */
   preload(): void {
-    this.load.on('progress', (progress: number) => {
-      const bar = document.querySelector<HTMLElement>('.loading-fill');
-      if (bar) bar.style.transform = `scaleX(${progress})`;
-      document.querySelector('[role="progressbar"]')?.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
-    });
     this.load.json('art-manifest', artUrl('manifest.json'));
+    for (const actor of ['robot', 'jay'] as const) this.load.image(actor + '-portrait', portraitUrl(actor));
     for (const { id } of STORY) this.load.binary('voice:' + id, assetUrl(`voices/${id}.mp3`));
     this.load.on('filecomplete-json-art-manifest', (_key: string, _type: string, keys: unknown) => {
       if (!Array.isArray(keys)) return;
       for (const k of keys) if (typeof k === 'string' && !DOM_ONLY.has(k)) this.load.image(`art:${k}`, artUrl(k + '.png'));
+
+      // Until the manifest has queued every file, Phaser's progress can jump from 100% back to 0%.
+      const track = document.querySelector<HTMLElement>('.loading-track');
+      const fill = track?.querySelector<HTMLElement>('.loading-fill');
+      if (track && fill) this.load.on('progress', (progress: number) => {
+        track.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+        fill.style.transform = `scaleX(${progress})`;
+      });
     });
     this.load.on('loaderror', (file: Phaser.Loader.File) => console.warn(`Art not loaded: ${file.key}`));
   }
@@ -50,6 +54,8 @@ export class BootScene extends Phaser.Scene {
     generateEffectTextures(this, artKeys);
     const cache = new Map<string, string>();
     services.icon = (key) => {
+      if (key === 'robot') return portraitUrl('robot');
+      if (key === 'pod0') return portraitUrl('pod');
       // DOM cards get the full 4x illustration, with no canvas downsampling or base64 copies.
       if (artKeys.has(key)) return artUrl(key + '.png');
       let url = cache.get(key);
@@ -86,7 +92,9 @@ export class BootScene extends Phaser.Scene {
     }
     // A very quick tap on a slow device: bring the loading screen back for the last moment.
     if (!groundReady && loading) {
-      loading.querySelector('span')!.textContent = 'Unrolling the scrub';
+      loading.querySelector('#loading-label')!.textContent = 'Unrolling the scrub';
+      loading.querySelector('.loading-track')!.removeAttribute('aria-valuenow');
+      loading.querySelector<HTMLElement>('.loading-fill')!.style.removeProperty('transform');
       document.body.appendChild(loading);
     }
     await ground;

@@ -23,9 +23,10 @@ export function illustratedMission(scene: Phaser.Scene) {
   const grove = [sprite('rosemary', 12, 9, 83), sprite('cogon', -11, 17, 90), sprite('cogon', 60, 30, 106),
     sprite('bottle', 31, 55, 40)];
   const pod = sprite('pod_shut', 0, 0, 162);
-  const jay = sprite('jay', -40, 34, 100);
+  const actor = (name: 'robot' | 'jay') => scene.textures.exists(name + '-portrait') ? name + '-portrait' : name;
+  const jay = sprite(actor('jay'), -40, 34, 97);
   const oak = sprite('oak', 64, 22, 69);
-  const bot = sprite('robot', 20, 25, 82);
+  const bot = sprite(actor('robot'), 20, 25, 92);
   const nuts = sprite('decor_acorns', 5, 38, 29);
   const butterfly = sprite('decor_butterfly', 69, -23, 25);
   const cam = scene.cameras.main;

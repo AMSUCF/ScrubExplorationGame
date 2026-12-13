@@ -11,7 +11,7 @@ supersedes the first brief's flat nature silhouettes while retaining its warm, g
 
 ## Delivery and integration
 
-`public/art/` contains **207 PNGs** at 4× logical resolution, plus the WebP title illustration.
+`public/art/` contains **207 PNGs** at 4× logical resolution, plus WebP portraits, the loading scene and responsive title stills.
 All **66 required texture keys** in the brief are supplied. The set also includes **80 UI
 pictograms**, four shelf figurines, a future green anole, an edge bush, and small habitat decorations.
 The brief's optional additional robot animation frames and dedicated choked-plant variants remain
@@ -26,7 +26,7 @@ choked plants.
   their own thumbnail boxes. Roots and feet share consistent ground anchors; no painted soil plates.
   The tortoise burrow uses a wider 76×50 ground footprint so its entrance accommodates the shell
   and its loose sand apron extends beyond the opening.
-- Robot expressions share the same silhouette and baseline. Pod upgrades use a common body scale.
+- Robot expressions share the same head position and tread baseline. Pod upgrades use a common body scale.
 - Wet/dry hydroponic jars use identical geometry; water level, seeds, roots, and leaves show state.
 - Opaque room shells preserve the existing furniture layout and collision grid. Wood grain,
   woven rugs, botanical wallpaper, warm trim, sunbeams, hanging plants, and an upper-level skylight
@@ -89,8 +89,8 @@ not identification photographs.
 
 ## Sources and regeneration
 
-The title, species, and major furniture were created as original generated illustrations for this
-project. No downloaded wildlife photography or third-party game sprites are included. Retained
+The first title, species, and major furniture were generated as original illustrations for this
+project. The current cover uses the live scene or a still from it. No downloaded wildlife photography or third-party game sprites are included. Retained
 production sheets are in `scripts/art/source/`. The eleven rebuilt sheets in `source/nature/` supply
 all plants, the main wildlife, cuttings, ground materials, and botanical decorations; `source/seasons/`
 supplies the burrow neighbors, storm litter, guide cards and dig sand. Earlier species sheets
@@ -103,12 +103,15 @@ Run `npm run art:build` to separate the retained silhouettes, pad and size their
 the vector artwork, and regenerate the manifest and catalog. This requires the pinned `sharp`
 development dependency and no image-generation service. The contact sheet is written to the
 ignored `screenshots/art-catalog.png`. `screenshots/nature-scale.png` places native and invasive
-plants, wildlife, the robot, and pod at a shared 2× gameplay scale for proportion review. The retained
-`splash.webp` is used as delivered.
+plants, wildlife, the robot, and pod at a shared 2× gameplay scale for proportion review. Run
+`npm run art:render` with Playwright and Chromium after changing the models. It captures the loading
+scene, tab icon, character and pod portraits, animated player frames, and three views of the title.
+The first row of the original home sheet stays in the source archive. The game uses the rendered
+robot frames and the illustration build keeps them intact.
 
 Run `npm run art:check` for required-key coverage, dimensions, sprite alpha, matching ground edges, opaque backgrounds,
 font signatures, and splash resolution. Then run `npm test`, `npm run build`, and `npm run smoke`.
-`npm run art:smoke` checks four title layouts, sound, all sprite textures, all three room levels,
+`npm run art:smoke` checks five title layouts, sound, all sprite textures, all three room levels,
 continue/new-game behavior, local fonts, and absence of external HTTP requests, with screenshots.
 The existing smoke test exercises the phone-view intro, scanning, removal, movement, home entry,
 the wildlife monitor, sleep, landscape resize, save, and reload. `npm run audio` checks the browser

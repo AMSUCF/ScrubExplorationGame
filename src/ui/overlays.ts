@@ -130,9 +130,14 @@ export function chooseBeginning(): Promise<boolean | null> {
 
 export function showTitle(hasSave: boolean): Promise<TitleChoice> {
   return new Promise((resolve) => {
+    const in3D = document.documentElement.classList.contains('in-3d');
     const { root, close } = overlay(
       'title',
-      `<img class="title-landscape" src="${artUrl('splash.webp')}" alt="" />
+      `${in3D ? '' : `<picture>
+         <source media="(max-aspect-ratio: 65/100)" srcset="${artUrl('splash-tall.webp')}" />
+         <source media="(max-aspect-ratio: 94/100)" srcset="${artUrl('splash-tablet.webp')}" />
+         <img class="title-landscape" src="${artUrl('splash.webp')}" alt="" />
+       </picture>`}
        <div class="title-wash"></div>
        <div class="title-controls">
          <button class="title-story" data-act="story" aria-label="Watch opening story"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="4" width="20" height="16" rx="4"/><path fill="currentColor" stroke="none" d="M10 7.5 17 12 10 16.5Z"/></svg>Story</button>
@@ -164,7 +169,7 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
           <p>${LINES.help}</p>
           <p>Pick up litter and pull weeds to help wildlife come home.</p>
           <p>Sleep in the pod to recharge. Your game saves here as you play.</p>
-          ${document.documentElement.classList.contains('in-3d') ? '<p><b>Look around.</b> Use the camera arrows to turn and the magnifier to change your view. On a keyboard, use Q, R and V.</p>' : ''}
+          ${in3D ? '<p><b>Look around.</b> Use the camera arrows to turn and the magnifier to change your view. On a keyboard, use Q, R and V.</p>' : ''}
           <button class="primary" data-close>Got it</button>`);
         bindVoice(help.root, 'help');
         const done = () => { help.close(); btn?.focus(); };

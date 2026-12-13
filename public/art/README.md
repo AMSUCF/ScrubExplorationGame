@@ -2,7 +2,8 @@
 
 The game ships with a complete illustrated set: plants and wildlife, the robot and pod upgrades,
 furniture, jars, sprigs, ground surfaces, room shells, effects, and a matching pictogram set.
-`splash.webp` is the full-bleed title illustration. All images and fonts are served locally.
+The loading scene, portraits, robot frames and title stills are rendered from the same Three.js
+models used in play. All images and fonts are served locally.
 
 - Every sprite is a transparent sRGB PNG at **4× its logical size**.
 - Each habitat has three seamless 512×512 ground variants. Room shells are opaque at their brief sizes ×4.
@@ -15,7 +16,11 @@ furniture, jars, sprigs, ground surfaces, room shells, effects, and a matching p
   `vine_leaf` and `vine_bulbil` connect invasive vines to their real native hosts in the world and care view.
 - Native wildlife has little clay shelf figurines. `green_anole` is supplied for future content.
 
-To regenerate the delivered sprites and surfaces from retained illustration sheets and vector sources:
+After changing the character or cover models, run `npm run art:render` with Playwright and Chromium
+installed to update their stills. The complete robot portrait includes both antennae. The field
+sprites leave them separate so Phaser can move them as Scrub Bot drives.
+
+The following commands rebuild and check the other sprites and surfaces.
 
 ```sh
 npm ci

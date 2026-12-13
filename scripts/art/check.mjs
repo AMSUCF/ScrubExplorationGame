@@ -77,4 +77,17 @@ for (const font of ['nunito', 'fraunces']) {
 }
 const splash = await sharp(path.join(dir, 'splash.webp')).metadata();
 assert(splash.width >= 1440 && splash.width > splash.height, 'Splash must be a large landscape illustration');
+for (const file of ['splash-tall.webp', 'splash-tablet.webp']) {
+  const tall = await sharp(path.join(dir, file)).metadata();
+  assert(tall.height >= 1200 && tall.width < tall.height, `${file}: missing portrait cover`);
+}
+for (const file of ['../scrub-bot.png', 'scrub-bot-loading.webp', 'robot-portrait.webp', 'jay-portrait.webp', 'pod-portrait.webp']) {
+  const image = sharp(path.join(dir, file));
+  const { width, height, hasAlpha } = await image.metadata();
+  assert(hasAlpha && width >= 128 && height >= 128, `${file}: missing or undersized render`);
+  const alpha = await image.extractChannel('alpha').raw().toBuffer();
+  assert(alpha.includes(255), `${file}: empty render`);
+  assert(alpha.every((a, i) => a < 32 || (i >= width && i < width * (height - 1) && i % width > 0 && i % width < width - 1)),
+    `${file}: a character touches the edge of its frame`);
+}
 console.log(`ART OK — ${manifest.length} assets, ${required.length} original + ${requests.length} second-brief keys, 4× sRGB delivery, transparent sprites, rounded cards, seamless ground edges, opaque surfaces, fonts and splash verified.`);

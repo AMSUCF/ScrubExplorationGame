@@ -16,7 +16,7 @@ export function makeBot(parent: T.Object3D, portrait = false) {
   const detail = portrait ? 32 : 10;
   const shell = new Shapes();
   shell.box(cream, [0, 0, 0], [1.13, 0.83, 0.84], 0.36, [0, 0, 0], portrait ? 8 : 3);
-  shell.box(green, [0, -0.018, 0.106], [1.067, 0.752, 0.646], 0.31, [0, 0, 0], portrait ? 5 : 3);
+  shell.box(green, [0, -0.018, 0.106], [1.067, 0.752, 0.646], 0.31, [0, 0, 0], portrait ? 8 : 3);
   shell.box(ink, [0, -0.018, 0.152], [1.019, 0.698, 0.613], 0.301, [0, 0, 0], portrait ? 8 : 3);
   shell.box(0x213948, [0, -0.024, 0.185], [0.97, 0.647, 0.612], 0.3, [0, 0, 0], portrait ? 6 : 3);
   const smile = new Shapes();
@@ -129,5 +129,5 @@ export function makeBot(parent: T.Object3D, portrait = false) {
     }
   }
   animate(0);
-  return { root, head, arms, mouth, crate, animate };
+  return { root, head, arms, ears, mouth, crate, animate };
 }
