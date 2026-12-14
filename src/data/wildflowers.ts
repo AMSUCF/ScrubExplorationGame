@@ -1,3 +1,5 @@
+import { SEASON_DAYS } from '../config';
+import { seasonOf } from '../systems/calendar';
 import { hash2 } from '../systems/rng';
 import { BASE_CENTER, zoneAt, type ZoneId } from './map';
 
@@ -9,6 +11,26 @@ export const wildflowers = {
   orchid: { sprite: 'decor_orchid', height: 1.08 },
 } as const;
 export type Wildflower = keyof typeof wildflowers;
+
+export const flowerStages = ['bud', 'bloom', 'fading', 'seed'] as const;
+export type FlowerStage = typeof flowerStages[number];
+const peak = { greeneyes: 'spring', orchid: 'summer', goldenrod: 'fall' } as const;
+
+/**
+ * A stem completes one cycle in a game week. Shift neighboring stems by a few
+ * days so a patch changes gradually. Pick the bloom duration at mid-cycle so a
+ * change of season can never make a flower go backwards or skip its seed head.
+ */
+export function flowerStage(kind: Wildflower, day: number, tx: number, ty: number, stem = 0): FlowerStage {
+  const offset = Math.floor(hash2(tx, ty, 96) * SEASON_DAYS) + stem * 2;
+  const age = (day - 1 + offset) % SEASON_DAYS;
+  const middle = day - age + Math.floor(SEASON_DAYS / 2);
+  const inSeason = kind !== 'bidens' && seasonOf(middle < 1 ? middle + SEASON_DAYS * 4 : middle) === peak[kind];
+  if (age < (inSeason || kind === 'bidens' ? 1 : 2)) return 'bud';
+  const fade = inSeason ? 5 : 4;
+  if (age < fade) return 'bloom';
+  return age === fade ? 'fading' : 'seed';
+}
 
 /** One species per patch. Bidens favors trails, greeneyes favors open sand,
  * and a few giant orchids grow in sunny gaps in the scrub. */

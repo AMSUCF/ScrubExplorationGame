@@ -114,22 +114,26 @@ export function cover() {
     for (let i = 0; i < 37; i++) {
       const pos = place(rng() * 0.78, rng() * 1.68 - 1.07);
       tuft(s, rng, pos, rng() * 0.27 + 0.15, i % 4 === 2, 17);
-      if (i % 4 === 0) wildflower(s, 'bidens', pos, 0.37 + rng() * 0.22, rng() * tau);
+      if (i % 4 === 0) {
+        const stage = i % 12 === 0 ? 'bud' : i % 12 === 4 ? 'bloom' : 'seed';
+        wildflower(s, 'bidens', pos, 0.37 + rng() * 0.22, rng() * tau, false, stage);
+      }
     }
     if (side === -1) {
       wildflower(s, 'goldenrod', place(0.49, -0.41), 0.87, 1.53, true);
-      wildflower(s, 'goldenrod', place(0.26, -0.56), 0.68, 2.34, true);
+      wildflower(s, 'goldenrod', place(0.26, -0.56), 0.68, 2.34, true, 'seed');
     } else {
       wildflower(s, 'orchid', place(0.36, -0.31), 0.96, 0.3, true);
     }
     for (let i = 0; i < 6; i++) {
       const pos = place(0.37 + rng() * 0.54, rng() * 0.51 - 0.17);
-      wildflower(s, 'bidens', pos, 0.33 + rng() * 0.185, rng() * tau, true);
+      const stage = i === 1 ? 'bud' : i === 4 ? 'fading' : 'bloom';
+      wildflower(s, 'bidens', pos, 0.33 + rng() * 0.185, rng() * tau, true, stage);
     }
     for (let i = 0; i < 5; i++) {
       const pos = place(0.51 + i * 0.137, 0.38 + rng() * 0.29);
       tuft(s, rng, pos, 0.18 + rng() * 0.13, i % 3 === 2, 15);
-      wildflower(s, i < 3 ? 'greeneyes' : 'bidens', pos, 0.278 + rng() * 0.129, rng() * tau, true);
+      wildflower(s, i < 3 ? 'greeneyes' : 'bidens', pos, 0.278 + rng() * 0.129, rng() * tau, true, i === 1 ? 'bud' : 'bloom');
     }
     patch.add(s.mesh());
     return patch;

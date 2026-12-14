@@ -4,7 +4,7 @@
 import Phaser from 'phaser';
 import { MAP_H, MAP_W, TILE, WORLD_H, WORLD_W } from '../config';
 import { ZoneId, zoneAt } from '../data/map';
-import { flowerPatch, wildflowers } from '../data/wildflowers';
+import { flowerPatch } from '../data/wildflowers';
 import { PAL } from '../data/palette';
 import { hash2 } from '../systems/rng';
 import { generateHomeTextures } from './home';
@@ -600,25 +600,22 @@ async function drawGroundLayers(
   trail.stroke();
   c.drawImage(trail.canvas, px, py, pw, ph);
   await breathe(c);
-  // Tiny, non-interactive habitat details: wiry grasses, lichen, shed fans and native blooms.
-  // Keep the action area around the pod clear; these are baked into the ground, not blockers.
+  // Bake permanent details into the sand. Flowers change each morning in WorldScene.
   for (let ty = 1; ty < MAP_H - 1; ty++) for (let tx = 1; tx < MAP_W - 1; tx++) {
     const n = hash2(tx, ty, 31);
-    const bloom = flowerPatch(tx, ty);
-    if (!bloom && (n > .19 || Math.hypot(tx - 28, ty - 35) < 4)) continue;
+    if (n > .19 || Math.hypot(tx - 28, ty - 35) < 4 || flowerPatch(tx, ty)) continue;
     const zone = zoneAt(tx, ty);
-    const key = bloom ? wildflowers[bloom.kind].sprite
-      : zone === 'rosemary' ? n < .012 ? 'decor_deadwood' : 'decor_lichen'
+    const key = zone === 'rosemary' ? n < .012 ? 'decor_deadwood' : 'decor_lichen'
       : zone === 'oak' && n < .08 ? 'decor_acorns'
       : n < .018 ? 'decor_deadwood' : n < .06 ? 'decor_frond' : 'decor_grass';
     const image = art(key);
     if (!image) continue;
-    const x = bloom ? bloom.x * TILE : tx * TILE + hash2(tx, ty, 32) * 22;
-    const y = bloom ? bloom.z * TILE : ty * TILE + hash2(tx, ty, 33) * 22;
+    const x = tx * TILE + hash2(tx, ty, 32) * 22;
+    const y = ty * TILE + hash2(tx, ty, 33) * 22;
     const [w, h] = catalog[key as keyof typeof catalog];
     const size = .6 + hash2(tx, ty, 34) * .5;
     c.save(); c.translate(x, y);
-    // Fallen debris can turn freely; upright grass and flowers keep their natural growth direction.
+    // Fallen debris can turn freely; upright grass keeps its natural growth direction.
     c.rotate((hash2(tx, ty, 35) - .5) * (['decor_frond', 'decor_acorns', 'decor_deadwood'].includes(key) ? 5 : .28));
     if (hash2(tx, ty, 36) > .5) c.scale(-1, 1);
     c.drawImage(image, -w * size / 2, -h * size / 2, w * size, h * size); c.restore();

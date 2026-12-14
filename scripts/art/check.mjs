@@ -12,7 +12,7 @@ assert.equal(new Set(manifest).size, manifest.length, 'Duplicate manifest keys')
 assert.deepEqual([...manifest].sort(), Object.keys(catalog).sort(), 'Catalog and manifest differ');
 assert.deepEqual((await readdir(dir)).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4)).sort(), [...manifest].sort(), 'PNG files and manifest differ');
 
-const flowers = ['decor_flower', 'decor_greeneyes', 'decor_goldenrod', 'decor_orchid'];
+const flowers = ['decor_flower', 'decor_greeneyes', 'decor_goldenrod', 'decor_orchid', 'flower_stages'];
 const required = ['robot', 'robot_blink', 'robot_happy', 'antenna', 'antenna_leaf', 'crate', 'pod0', 'pod1', 'pod2', 'pod_shut', 'flame', 'dust',
   'palmetto', 'rosemary', 'oak', 'hickory', 'cogon', 'pepper', 'airpotato', 'natal', 'tire', 'bottle', 'fence', 'thicket', 'burrow',
   'tortoise', 'mouse', 'jay', 'indigo', 'cat', 'tegu', 'iguana', 'anole', 'room0', 'room1', 'room2', 'cradle', 'monitor', 'board', 'bench',
@@ -51,6 +51,19 @@ for (const key of manifest) {
     const { width, height } = meta;
     assert(alpha.every((a, i) => a < 32 || (i >= width && i < width * (height - 1) && i % width > 0 && i % width < width - 1)),
       `${key}: the sprite touches the edge of its frame`);
+  }
+  if (key === 'flower_stages') {
+    for (const [row, name] of flowers.slice(0, 4).entries()) {
+      const [w, h] = catalog[name].map(n => n * 4);
+      for (let col = 0; col < 4; col++) {
+        const alpha = await sharp(path.join(dir, key + '.png'))
+          .extract({ left: col * w, top: row * meta.height / 4, width: w, height: h })
+          .extractChannel('alpha').raw().toBuffer();
+        assert(alpha.some(a => a === 255), name + ' stage ' + col + ' is empty');
+        assert(alpha.every((a, i) => a < 32 || (i >= w && i < w * (h - 1) && i % w > 0 && i % w < w - 1)),
+          name + ' stage ' + col + ' is clipped');
+      }
+    }
   }
   if (key.startsWith('ground_')) {
     const { data, info } = await pic.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -97,4 +110,4 @@ for (const file of ['../scrub-bot.png', 'scrub-bot-loading.webp', 'robot-portrai
   assert(alpha.every((a, i) => a < 32 || (i >= width && i < width * (height - 1) && i % width > 0 && i % width < width - 1)),
     `${file}: a character touches the edge of its frame`);
 }
-console.log(`ART OK — ${manifest.length} assets, ${required.length} original + ${requests.length} second-brief keys and ${flowers.length} wildflowers, 4× sRGB delivery, transparent sprites, rounded cards, seamless ground edges, opaque surfaces, fonts and splash verified.`);
+console.log(`ART OK — ${manifest.length} assets, ${required.length} original + ${requests.length} second-brief keys and ${flowers.length - 1} wildflower life cycles, 4× sRGB delivery, transparent sprites, rounded cards, seamless ground edges, opaque surfaces, fonts and splash verified.`);

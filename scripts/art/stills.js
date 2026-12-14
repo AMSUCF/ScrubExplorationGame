@@ -1,7 +1,7 @@
 // This entry runs only in the art tool, never in the player's browser.
 import * as T from 'three';
 import catalog from '../../src/art/catalog.json';
-import { wildflowers } from '../../src/data/wildflowers';
+import { flowerStages, wildflowers } from '../../src/data/wildflowers';
 import { mulberry32 } from '../../src/systems/rng';
 import { butterfly, cover } from '../../src/three/cover';
 import { palmetto, tuft } from '../../src/three/flora';
@@ -33,7 +33,10 @@ function clearing(scene) {
     for (let i = 0; i < 29; i++) {
       const p = [side * (0.67 + rng() * 0.71), -0.068, rng() * 0.9 - 0.4];
       tuft(shrubs, rng, p, 0.19 + rng() * 0.32, i % 6 === 1, 21);
-      if (i % 4 === 0) wildflower(shrubs, i % 12 === 0 ? 'greeneyes' : 'bidens', p, 0.332 + rng() * 0.19, rng() * tau, true);
+      if (i % 4 === 0) {
+        const stage = i === 4 ? 'seed' : i === 12 ? 'bud' : i === 20 ? 'fading' : 'bloom';
+        wildflower(shrubs, i % 12 === 0 ? 'greeneyes' : 'bidens', p, 0.332 + rng() * 0.19, rng() * tau, true, stage);
+      }
     }
     wildflower(shrubs, side > 0 ? 'orchid' : 'goldenrod', [side * 1.24, -0.03, -0.082], 0.79, side > 0 ? 0.26 : 1.63, true);
   }
@@ -55,7 +58,7 @@ export async function render() {
   function capture(file, scene, camera, w, h, scale = 2) {
     renderer.setSize(w * scale, h * scale, false);
     renderer.render(scene, camera);
-    images.push([file, w, renderer.domElement.toDataURL()]);
+    if (file) images.push([file, w, renderer.domElement.toDataURL()]);
   }
   function still(file, scene, w, h, width, y, tilt = 0.12) {
     const height = width * h / w;
@@ -122,18 +125,29 @@ export async function render() {
   }
 
   const angles = { bidens: 2.05, greeneyes: 1.86, goldenrod: 1.47, orchid: 0.34 };
-  for (const [kind, { sprite }] of Object.entries(wildflowers)) {
-    const garden = portraitScene(), stem = new Shapes();
-    wildflower(stem, kind, [0, 0, 0], 1, angles[kind], true);
-    const bloom = stem.mesh();
-    bloom.rotation.y = -0.18;
-    const { min, max } = new T.Box3().setFromObject(bloom, true);
-    bloom.position.x = -(min.x + max.x) / 2;
-    garden.add(bloom);
+  // One sheet for the illustrated preserve. Rows are species, columns follow the life cycle.
+  const sheet = document.createElement('canvas');
+  const [sheetW, sheetH] = catalog.flower_stages;
+  sheet.width = sheetW * 8;
+  sheet.height = sheetH * 8;
+  const ctx = sheet.getContext('2d');
+  for (const [row, [kind, { sprite }]] of Object.entries(wildflowers).entries()) {
     const [w, h] = catalog[sprite];
     const tall = kind === 'orchid' || kind === 'goldenrod';
-    still('art/' + sprite + '.png', garden, w * 4, h * 4, tall ? 0.704 : 1.14, tall ? 0.53 : 0.625, tall ? 0.14 : 0.36);
+    for (const [column, stage] of flowerStages.entries()) {
+      const garden = portraitScene(), stem = new Shapes();
+      wildflower(stem, kind, [0, 0, 0], 1, angles[kind], true, stage);
+      const bloom = stem.mesh();
+      bloom.rotation.y = -0.18;
+      const { min, max } = new T.Box3().setFromObject(bloom, true);
+      bloom.position.x = -(min.x + max.x) / 2;
+      garden.add(bloom);
+      const file = stage === 'bloom' ? 'art/' + sprite + '.png' : null;
+      still(file, garden, w * 4, h * 4, tall ? 0.704 : 1.14, tall ? 0.53 : 0.625, tall ? 0.14 : 0.36);
+      ctx.drawImage(renderer.domElement, column * w * 8, row * sheet.height / 4);
+    }
   }
+  images.push(['art/flower_stages.png', sheetW * 4, sheet.toDataURL()]);
 
   // Use the live cover's portrait and landscape camera compositions for the flat title.
   const sand = new Image();

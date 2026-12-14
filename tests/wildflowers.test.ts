@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import catalog from '../src/art/catalog.json';
-import { MAP_H, MAP_W } from '../src/config';
+import { MAP_H, MAP_W, SEASON_DAYS } from '../src/config';
 import { BASE_CENTER, zoneAt } from '../src/data/map';
-import { flowerPatch, wildflowerAt, wildflowers, type Wildflower } from '../src/data/wildflowers';
+import { flowerPatch, flowerStage, flowerStages, wildflowerAt, wildflowers, type Wildflower } from '../src/data/wildflowers';
 import { Shapes } from '../src/three/shapes';
 import { wildflower } from '../src/three/wildflowers';
 
@@ -42,21 +42,57 @@ describe('Florida wildflowers', () => {
     for (const key of keys) expect(catalog[key]).toBeDefined();
   });
 
-  it.each(kinds)('roots %s at the requested spot and keeps field geometry small', kind => {
+  it.each(kinds)('cycles %s in order across seasons and the year boundary', kind => {
+    for (let stem = 0; stem < SEASON_DAYS; stem++) {
+      const at = (day: number) => flowerStage(kind, day, 28, 33, stem);
+      const sequence = Array.from({ length: SEASON_DAYS * 4 + 1 }, (_, i) => at(i + 1));
+      expect(new Set(sequence)).toEqual(new Set(flowerStages));
+      expect(sequence[0]).toBe(sequence[sequence.length - 1]);
+      for (let i = 1; i < sequence.length; i++) {
+        const prev = flowerStages.indexOf(sequence[i - 1]);
+        if (sequence[i] !== sequence[i - 1]) expect(sequence[i]).toBe(flowerStages[(prev + 1) % flowerStages.length]);
+      }
+    }
+  });
+
+  it('staggers the stems and keeps blooms longer during each species’ peak', () => {
+    const count = (kind: Wildflower, season: number) => {
+      let blooms = 0;
+      for (let i = 0; i < SEASON_DAYS; i++) {
+        for (let stem = 0; stem < SEASON_DAYS; stem++) {
+          if (flowerStage(kind, season * SEASON_DAYS + i + 1, 28, 33, stem) === 'bloom') blooms++;
+        }
+      }
+      return blooms;
+    };
+    const pod = Array.from({ length: SEASON_DAYS }, (_, i) => flowerStage('bidens', 1, 27, 33, i));
+    expect(new Set(pod)).toEqual(new Set(flowerStages));
+    expect(count('bidens', 0)).toBe(count('bidens', 3));
+    for (const [index, kind] of (['greeneyes', 'orchid', 'goldenrod'] as const).entries()) {
+      expect(count(kind, index)).toBeGreaterThan(count(kind, 3));
+    }
+  });
+
+  it.each(kinds)('roots every %s stage at the same spot and keeps field geometry small', kind => {
     for (const detail of [false, true]) {
-      const patch = new Shapes();
-      wildflower(patch, kind, [1, 2, 3], 1, 1.55, detail);
-      const geo = patch.geometry();
-      geo.computeBoundingBox();
-      const { min, max } = geo.boundingBox!;
-      expect(min.y).toBeCloseTo(2, 2);
-      expect(max.y).toBeGreaterThanOrEqual(3);
-      expect(max.y).toBeLessThan(3.4);
-      expect(geo.attributes.position.array.every(Number.isFinite)).toBe(true);
-      expect(geo.attributes.uv.count).toBe(geo.attributes.position.count);
-      expect(geo.groups).toHaveLength(0);
-      if (!detail) expect(geo.index!.count / 3).toBeLessThan(400);
-      geo.dispose();
+      const silhouettes = new Set<string>();
+      for (const stage of flowerStages) {
+        const patch = new Shapes();
+        wildflower(patch, kind, [1, 2, 3], 1, 1.55, detail, stage);
+        const geo = patch.geometry();
+        geo.computeBoundingBox();
+        const { min, max } = geo.boundingBox!;
+        expect(min.y).toBeCloseTo(2, 2);
+        expect(max.y).toBeGreaterThan(2.7);
+        silhouettes.add(geo.attributes.position.array.join(','));
+        expect(max.y).toBeLessThan(3.4);
+        expect(geo.attributes.position.array.every(Number.isFinite)).toBe(true);
+        expect(geo.attributes.uv.count).toBe(geo.attributes.position.count);
+        expect(geo.groups).toHaveLength(0);
+        if (!detail) expect(geo.index!.count / 3).toBeLessThan(400);
+        geo.dispose();
+      }
+      expect(silhouettes.size).toBe(flowerStages.length);
     }
   });
 });

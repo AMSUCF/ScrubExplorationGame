@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { StationKind } from '../data/map';
 import { HazardId } from '../data/species';
+import { flowerStage } from '../data/wildflowers';
 import { wildflower } from './wildflowers';
 import { Shapes, Point, tau, polar } from './shapes';
 
@@ -83,7 +84,7 @@ function acornRoof(s: Shapes, awake: boolean) {
   }
 }
 
-export function pod(level = 0, awake = true) {
+export function pod(level = 0, awake = true, day?: number) {
   const s = new Shapes();
   const profile: T.Vector2[] = [];
   for (let i = 0; i <= 20; i++) {
@@ -115,7 +116,10 @@ export function pod(level = 0, awake = true) {
     for (let j = -2; j <= 2; j++) {
       const sprig = polar(box, a + j * 0.085, 1.689, 0.14);
       s.ball(j % 2 ? 0x689730 : 0x8bb934, sprig, [0.065, 0.128, 0.069], [0.38, a, j * -0.34], 6);
-      if (j % 2) wildflower(s, 'bidens', polar(sprig, a, 0.023, -0.04), j > 0 ? 0.235 : 0.206, a + j * 0.6);
+      if (j % 2) {
+        const stage = day === undefined ? 'bloom' : flowerStage('bidens', day, 28, 33, i * 2 + (j > 0 ? 1 : 0));
+        wildflower(s, 'bidens', polar(sprig, a, 0.023, -0.04), j > 0 ? 0.235 : 0.206, a + j * 0.6, false, stage);
+      }
     }
   }
   const arch = (color: number, z: number, r: number) => {
@@ -168,8 +172,8 @@ export function pod(level = 0, awake = true) {
   return m;
 }
 
-export function station(kind: StationKind, level: number) {
-  if (kind === 'pod') return pod(level);
+export function station(kind: StationKind, level: number, day?: number) {
+  if (kind === 'pod') return pod(level, true, day);
   const s = new Shapes();
   if (kind === 'pad') {
     s.paint('wood').rod(oak, [0, 0, 0], [0, 0.183, 0], 0.794, 0.794, 20);

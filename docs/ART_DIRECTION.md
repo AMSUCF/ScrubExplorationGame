@@ -22,8 +22,8 @@ branches, hickories have paired leaflets, and Brazilian pepper carries clusters 
 
 `src/three/wildflowers.ts` builds the stems, leaves and flowers in a shared mesh.
 The cover and opening story show the folds, buds and pollen up close. At trail distance
-the smaller models keep each plant's silhouette. The illustrated game uses four portraits
-rendered from those same models. The flowers are habitat details that players can pass
+the smaller models keep each plant's silhouette. The illustrated game uses a single sheet
+of 16 frames rendered from those same models. The flowers are habitat details that players can pass
 through, so a rare plant never needs to be picked to finish a mission.
 
 | Plant and field reference | What to look for in the game |
@@ -34,13 +34,25 @@ through, so a rare plant never needs to be picked to finish a mission.
 | [Giant orchid (*Orthochilus ecristatus*)](https://www.fnai.org/PDFs/FieldGuides/Orthochilus_ecristatus.pdf) | This native ground orchid has pleated leaves at the base and pale hoods over maroon lips. Occasional single plants grow in gaps in sand and oak scrub. |
 
 The Florida Wildflower Foundation and the Florida Natural Areas Inventory supplied
-the botanical references. The art shows several blooming seasons together for recognition.
+the botanical references. Look for dark two-pronged fruits on beggarticks, a shallow
+cup on greeneyes, pale tufts on goldenrod and upright capsules on the giant orchid.
+[From bud to seed](../public/Scrub-Bot-From-Bud-to-Seed.pdf) shows all four stages side by side.
+
+The game compresses the cycle into seven mornings so players can follow a patch.
+Greeneyes stays in flower longer in spring, the orchid in summer and goldenrod in fall.
+Beggarticks flowers readily all year. To make the stages easy to compare, the game
+allows all four species to bloom outside their usual windows.
+`flowerStage` uses the saved day, tile and stem number. The same plant keeps
+its place and appearance when the player goes indoors or reloads. In the illustrated
+view the flower layer is separate from the permanent sand canvas so it can change
+each morning. The title and opening story use a fixed mix of stages.
+
 Keep open rosemary balds sparse. Preserve the pink plumes of invasive natal grass so
 players can tell them apart from the white plumes of cogongrass.
 
 ## Delivery and integration
 
-`public/art/` contains **211 PNGs** at 4× logical resolution, plus WebP portraits, the loading scene and responsive title stills.
+`public/art/` contains **212 PNGs** at 4× logical resolution, plus WebP portraits, the loading scene and responsive title stills.
 The set includes all **66 required texture keys** in [the brief](ART_ASSET_BRIEF.md) plus a
 separate `antenna_leaf` sprite for the left antenna. It also includes **80 UI
 pictograms**, four shelf figurines, a future green anole, an edge bush, and small habitat decorations.

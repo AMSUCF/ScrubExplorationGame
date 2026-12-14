@@ -85,6 +85,16 @@ try {
   const unfetched = domOnly.filter((k) => !isFetched(k));
   assert.deepEqual(unfetched, [], 'DOM-only art was not fetched after the game started');
 
+  const stages = await page.evaluate(() => {
+    const plants = window.__game.scene.getScene('World').children.list.filter(o => o.texture?.key === 'art:flower_stages');
+    return [...new Set(plants.map(o => o.frame.name))];
+  });
+  for (const kind of ['bidens', 'greeneyes', 'goldenrod', 'orchid']) {
+    for (const stage of ['bud', 'bloom', 'fading', 'seed']) {
+      assert(stages.includes(kind + '-' + stage), 'Missing flower frame ' + kind + ' / ' + stage);
+    }
+  }
+
   const materials = await page.evaluate(() => {
     const ground = window.__game.textures.get('ground'), c = ground.getContext(), s = ground.customData.scale ?? 1;
     return [[320, 768], [1040, 240], [1504, 944]].map(([x, y]) => {

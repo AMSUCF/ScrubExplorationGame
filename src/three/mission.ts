@@ -57,7 +57,10 @@ function clearing(scene: T.Scene) {
     for (let i = 0; i < 36; i++) {
       const pos: Point = [side * rng() * 0.92, 0, rng() * 1.84 - 0.82];
       tuft(blooms, rng, pos, 0.12 + rng() * 0.41, i % 5 === 3);
-      if (i % 3 === 0) wildflower(blooms, i % 9 === 0 ? 'greeneyes' : 'bidens', pos, 0.29 + rng() * 0.19, rng() * tau, true);
+      if (i % 3 === 0) {
+        const stage = i === 6 ? 'seed' : i === 15 ? 'fading' : i % 12 === 0 ? 'bud' : 'bloom';
+        wildflower(blooms, i % 9 === 0 ? 'greeneyes' : 'bidens', pos, 0.29 + rng() * 0.19, rng() * tau, true, stage);
+      }
     }
     if (side < 0) wildflower(blooms, 'goldenrod', [-0.148, 0, -0.28], 0.69, 1.6, true);
     else wildflower(blooms, 'orchid', [0.118, 0, -0.305], 0.82, 0.3, true);

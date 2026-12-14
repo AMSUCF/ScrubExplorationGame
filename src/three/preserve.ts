@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { MAP_H, MAP_W } from '../config';
+import { flowerStage } from '../data/wildflowers';
 import { mulberry32, pick, type Rng } from '../systems/rng';
 import { wildflower } from './wildflowers';
 import { palmetto, sandPine, tuft } from './flora';
@@ -103,7 +104,7 @@ function post(s: Shapes, rng: Rng, x: number, y: number, blaze: boolean) {
 }
 
 /** Each run has a local X axis along the rails and +Z facing the playable scrub. */
-export function preserveBoundary(scene: T.Scene, lite: boolean, signMap: T.Texture = preserveSign()) {
+export function preserveBoundary(scene: T.Scene, lite: boolean, signMap: T.Texture = preserveSign(), day = 1) {
   const rng = mulberry32(2761);
   const timber = mulberry32(461);
   const footprint = new T.Box3();
@@ -142,7 +143,9 @@ export function preserveBoundary(scene: T.Scene, lite: boolean, signMap: T.Textu
         tuft(plants, rng, p, 0.18 + rng() * 0.28, j % 4 === 1, 10);
         if (j < 2 && i % 3) {
           const tall = !j && i % 4 === 1;
-          wildflower(plants, tall ? 'goldenrod' : 'bidens', p, (tall ? 0.57 : 0.31) + rng() * 0.16, rng() * tau);
+          const kind = tall ? 'goldenrod' : 'bidens';
+          const stage = flowerStage(kind, day, Math.floor(x + dx * u), Math.floor(z + dz * u), j);
+          wildflower(plants, kind, p, (tall ? 0.57 : 0.31) + rng() * 0.16, rng() * tau, false, stage);
         }
       }
     }

@@ -2,7 +2,7 @@ import { artUrl } from '../art/url';
 import * as T from 'three';
 import { MAP_H, MAP_W } from '../config';
 import { zoneAt } from '../data/map';
-import { flowerPatch, wildflowers } from '../data/wildflowers';
+import { flowerPatch, flowerStage, wildflowers } from '../data/wildflowers';
 import { hash2, mulberry32, pick, Rng } from '../systems/rng';
 import { wildflower } from './wildflowers';
 import { tuft } from './flora';
@@ -210,7 +210,7 @@ export function pebbles(s: Shapes, rng: Rng, o: Point, size: number) {
   }
 }
 
-export function groundCover(scene: T.Scene, lite = false) {
+export function groundCover(scene: T.Scene, lite: boolean, day: number) {
   const rng = mulberry32(85125);
   const patches: T.Mesh[] = [];
   // Separate patches let Three cull most of the cover in a close view.
@@ -261,7 +261,8 @@ export function groundCover(scene: T.Scene, lite = false) {
             const a = hash2(tx, ty, 92 + j) * tau;
             const pt = polar([x, 0, z], a, stems === 1 ? 0 : 0.136);
             pt[1] = elevation(pt[0], pt[2]) - 0.012;
-            wildflower(s, kind, pt, wildflowers[kind].height * (0.84 + hash2(tx, ty, 94 + j) * 0.32), a);
+            const h = wildflowers[kind].height * (0.84 + hash2(tx, ty, 94 + j) * 0.32);
+            wildflower(s, kind, pt, h, a, false, flowerStage(kind, day, tx, ty, j));
           }
         }
       }
@@ -279,7 +280,10 @@ export function groundCover(scene: T.Scene, lite = false) {
       // Taper the side beds so flowers stay below the bot's face when the pod cuts away.
       const height = 1 - 0.45 * T.MathUtils.smoothstep(Math.abs(a), 0.92, 1.37);
       tuft(edge, beds, p, (0.4 + beds() * 0.39) * height, false, 24);
-      if (i % 2 === 0) wildflower(edge, 'bidens', p, (0.39 + beds() * 0.24) * height, beds() * tau, true);
+      if (i % 2 === 0) {
+        const stage = flowerStage('bidens', day, 28 + side, 33, i / 2);
+        wildflower(edge, 'bidens', p, (0.39 + beds() * 0.24) * height, beds() * tau, true, stage);
+      }
       if (i % 2 === 1) pebbles(edge, beds, p, 2.3);
     }
     for (let k = 0; k < 7; k++) {
@@ -290,11 +294,11 @@ export function groundCover(scene: T.Scene, lite = false) {
         const o = polar(at, i * 2.4, 0.33 * beds());
         tuft(edge, beds, o, 0.19 + beds() * 0.35, i % 3 === 0, 10);
         // Keep the approach to the pod low. Taller stems stand beyond the path.
-        if (!i && k === 0) wildflower(edge, 'goldenrod', o, 0.68, beds() * tau);
-        else if (i < 2 && k > 0) {
-          const kind = k % 3 === 1 ? 'greeneyes' : 'bidens';
-          wildflower(edge, kind, o, wildflowers[kind].height * (0.84 + beds() * 0.33), beds() * tau);
-        }
+        if (i >= (k === 0 ? 1 : 2)) continue;
+        const kind = k === 0 ? 'goldenrod' : k % 3 === 1 ? 'greeneyes' : 'bidens';
+        const h = k === 0 ? 0.68 : wildflowers[kind].height * (0.84 + beds() * 0.33);
+        const stage = flowerStage(kind, day, Math.floor(x), Math.floor(z), i + k);
+        wildflower(edge, kind, o, h, beds() * tau, false, stage);
       }
     }
   }

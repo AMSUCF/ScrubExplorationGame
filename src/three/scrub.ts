@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { MAP_W, TILE } from '../config';
 import { STATIONS, zoneAt } from '../data/map';
-import { wildflowerAt, wildflowers } from '../data/wildflowers';
+import { flowerStage, wildflowerAt, wildflowers } from '../data/wildflowers';
 import { vineHost, worldSize, WORLD_SIZE } from '../data/visuals';
 import { seasonOf } from '../systems/calendar';
 import { batteryFraction } from '../systems/battery';
@@ -35,8 +35,8 @@ type Resident = {
 
 export class Scrub extends PlayView {
   private lite = stage?.lite ?? false;
-  private boundary = preserveBoundary(this.scene, this.lite);
-  private patches = groundCover(this.scene, this.lite);
+  private boundary: ReturnType<typeof preserveBoundary>;
+  private patches: T.Mesh[];
   private lighting = landscapeLighting(this.scene);
   private sand = terrain(this.scene);
   private moveBotShade = groundShade(this.sand.geometry, this.scene, this.shade, 1.44, 1.16, 0.84);
@@ -63,13 +63,15 @@ export class Scrub extends PlayView {
   constructor(readonly state: GameState) {
     super();
     this.season = seasonOf(state.day);
+    this.boundary = preserveBoundary(this.scene, this.lite, undefined, state.day);
+    this.patches = groundCover(this.scene, this.lite, state.day);
     this.controls(innerWidth / innerHeight < 0.8 ? -0.096 : -0.51);
 
     for (const st of STATIONS) {
       const isPod = st.kind === 'pod';
       const o = group(this.scene, st.tx + 0.5, 0, st.ty + (isPod ? 0.035 : 0.5));
       o.position.y = elevation(o.position.x, o.position.z);
-      const model = station(st.kind, state.homeLevel);
+      const model = station(st.kind, state.homeLevel, state.day);
       if (st.kind === 'pad') o.add(this.waiting);
       o.add(model);
       groundShade(this.sand.geometry, o, this.shade, isPod ? 4.89 : 2.25, isPod ? 3.93 : 2.07, 0.79);
@@ -239,7 +241,8 @@ export class Scrub extends PlayView {
             const a = i * 2.4 + e.id;
             const foot: Point = [Math.sin(a) * radius * 0.68, 0, Math.cos(a) * radius * 0.68];
             foot[1] = elevation(u + foot[0], z + foot[2]) - root.position.y - 0.01;
-            wildflower(fringe, kind, foot, wildflowers[kind].height * (0.69 + rng() * 0.28), rng() * Math.PI * 2);
+            const stage = flowerStage(kind, this.state.day, e.tx, e.ty, i);
+            wildflower(fringe, kind, foot, wildflowers[kind].height * (0.69 + rng() * 0.28), rng() * Math.PI * 2, false, stage);
           }
           root.add(fringe.mesh(0, false));
         }

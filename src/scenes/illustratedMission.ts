@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { tex } from '../art/effects';
 import { groundImage } from '../art/placeholders';
+import { flowerImage } from '../art/wildflowers';
 import { ROBOT_SPAWN } from '../data/map';
 import { LAND, WAKE, type Frame } from '../systems/mission';
 
@@ -17,8 +18,10 @@ export function illustratedMission(scene: Phaser.Scene) {
     sprite('palmetto', side * 145, 36, 108);
     for (let i = 0; i < 5; i++) {
       sprite('decor_grass', side * (106 + i * 11), 57 - i * 19, 45);
-      const flower = i === 3 ? side < 0 ? 'decor_goldenrod' : 'decor_orchid' : i === 1 ? 'decor_greeneyes' : 'decor_flower';
-      sprite(flower, side * (110 + i * 7), 53 - i * 19, i === 3 ? 24 : 21);
+      const kind = i === 3 ? side < 0 ? 'goldenrod' : 'orchid' : i === 1 ? 'greeneyes' : 'bidens';
+      const stage = i === 2 ? 'bud' : i === 4 ? (side < 0 ? 'fading' : 'seed') : 'bloom';
+      const stem = flowerImage(scene, x + side * (110 + i * 7), y + 53 - i * 19, kind, stage);
+      stem.setOrigin(.5, 1).setScale((i === 3 ? 24 : 21) / stem.width);
     }
   }
   const grove = [sprite('rosemary', 12, 9, 83), sprite('cogon', -11, 17, 90), sprite('cogon', 60, 30, 106),

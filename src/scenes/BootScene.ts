@@ -31,7 +31,10 @@ export class BootScene extends Phaser.Scene {
     for (const { id } of STORY) this.load.binary('voice:' + id, assetUrl(`voices/${id}.mp3`));
     this.load.on('filecomplete-json-art-manifest', (_key: string, _type: string, keys: unknown) => {
       if (!Array.isArray(keys)) return;
-      for (const k of keys) if (typeof k === 'string' && !DOM_ONLY.has(k)) this.load.image(`art:${k}`, artUrl(k + '.png'));
+      for (const k of keys) {
+        if (typeof k !== 'string' || DOM_ONLY.has(k) || (stage && k === 'flower_stages')) continue;
+        this.load.image(`art:${k}`, artUrl(k + '.png'));
+      }
 
       // Until the manifest has queued every file, Phaser's progress can jump from 100% back to 0%.
       const track = document.querySelector<HTMLElement>('.loading-track');

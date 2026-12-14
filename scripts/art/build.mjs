@@ -123,6 +123,9 @@ for (const [key, height] of [['decor_flower', 25], ['decor_greeneyes', 25], ['de
   sourceIndex[key] = 'stills.js';
 }
 
+catalog.flower_stages = [80, 144];
+sourceIndex.flower_stages = 'stills.js';
+
 await writeFile(path.join(out, 'manifest.json'), `${JSON.stringify(Object.keys(catalog), null, 2)}\n`);
 await writeFile(path.join(root, 'src/art/catalog.json'), `${JSON.stringify(catalog, null, 2)}\n`);
 await writeFile(path.join(sources, '../sources.json'), `${JSON.stringify(sourceIndex, null, 2)}\n`);

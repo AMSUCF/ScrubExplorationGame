@@ -10,6 +10,8 @@ The game uses Three.js for its outdoor world, pod interior, characters and field
 
 Take the [one-page wildflower guide](https://anastasiasalter.net/ScrubExplorationGame/Scrub-Bot-Wildflower-Guide.pdf) along for a scavenger hunt. Look for beggarticks near the pod, Florida greeneyes on sunny sand, Chapman’s goldenrod along the oaks and an occasional giant orchid. Check them off on the sheet as you explore. The four flowers are scenery and need no scanning or picking.
 
+Follow a favorite stem [from bud to seed](https://anastasiasalter.net/ScrubExplorationGame/Scrub-Bot-From-Bud-to-Seed.pdf). Look beside the pod steps before you go inside. After each sleep, check the same spot for changes. A stem cycles through budding, blooming, fading and going to seed in seven game days. Neighboring stems start on different days. Real plants take longer.
+
 Open a hosted build in a current browser, or open the self-contained **Scrub-Bot-3D.html** created with `npm run standalone`. The 3D view requires WebGL 2. Devices without it automatically get the illustrated overhead game. Add `?flat` to the URL to choose that version explicitly.
 
 Each new game opens with a Florida scrub-jay, an acorn and a call for help. Watch for the white plumes of cogongrass. You’ll see them again near the pod. Pause the story to read, use the gold arrow to move ahead, or choose **Skip**. Keyboard players can use **Space**, **Right Arrow** and **Esc**. Choose **Story** on the title screen to watch again without changing your save.

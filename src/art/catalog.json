@@ -842,5 +842,9 @@
   "decor_orchid": [
     20,
     36
+  ],
+  "flower_stages": [
+    80,
+    144
   ]
 }

@@ -3,6 +3,7 @@ import { Scrub } from '../three/scrub';
 import { targetKey } from '../three/play';
 import Phaser from 'phaser';
 import { ART_SCALE, groundImage } from '../art/placeholders';
+import { fieldFlowers, flowerImage } from '../art/wildflowers';
 import { tex } from '../art/effects';
 import { FIRE_TICK_MS, MAP_H, MAP_W, REACH, ROBOT_SPEED, ROBOT_SPEED_CARRYING, ROBOT_SPEED_EMPTY, TILE, WORLD_H, WORLD_W } from '../config';
 import { audio } from '../audio';
@@ -24,7 +25,7 @@ import { burnHistory } from '../ui/targetInfo';
 import { seasonOf } from '../systems/calendar';
 import { fireTick, fuelAge, lightningStrike } from '../systems/fire';
 import { hasPerk } from '../systems/progress';
-import { wildflowerAt, wildflowers } from '../data/wildflowers';
+import { flowerStage, wildflowerAt } from '../data/wildflowers';
 import { hash2, mulberry32 } from '../systems/rng';
 import { FireFx } from './world/fireFx';
 import { WeatherFx } from './world/weatherFx';
@@ -88,7 +89,10 @@ export class WorldScene extends PlayScene {
         const it = this.interactables().find((obj) => targetKey(obj.target) === key);
         if (it) this.visit(it);
       });
-    } else groundImage(this);
+    } else {
+      groundImage(this);
+      fieldFlowers(this, this.state.day);
+    }
     this.physics.world.setBounds(TILE * 0.6, TILE * 0.6, WORLD_W - TILE * 1.2, WORLD_H - TILE * 1.2);
     this.blockers = this.physics.add.staticGroup();
 
@@ -337,7 +341,8 @@ export class WorldScene extends PlayScene {
           const tall = kind === 'orchid' || kind === 'goldenrod';
           for (let i = 0; i < (tall ? 1 : 3); i++) {
             const dx = Math.cos(i * 2.1 + e.id) * w * .33;
-            keep(this.add.image(p.x + dx, p.y + 14 + Math.sin(i * 2.1) * 10, 'art:' + wildflowers[kind].sprite)
+            const stage = flowerStage(kind, this.state.day, e.tx, e.ty, i);
+            keep(flowerImage(this, p.x + dx, p.y + 14 + Math.sin(i * 2.1) * 10, kind, stage)
               .setOrigin(.5, 1).setDisplaySize(tall ? 10 : 9, tall ? 18 : 11).setDepth(p.y - 2));
           }
         }
