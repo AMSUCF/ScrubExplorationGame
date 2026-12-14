@@ -105,9 +105,9 @@ The room holds:
 
 ## Opening and weather
 
-A Florida scrub-jay shows how the acorns it hides can grow into scrub oaks. Cogongrass is taking over its sandy clearing. The jay calls for help, the pod lands and Scrub Bot invites the player to pull the grass and grow native plants.
+A Florida scrub-jay spots a little oak where it buried lunch. Cogongrass is taking over the clearing, so the jay calls for a spare beak. Scrub Bot lands and offers two hands. The jay points out where its family once nested. Scrub Bot wants to meet them. When the scrub-jays return during play, the jay invites the player to meet its family and bring acorns.
 
-The four scenes take 21 seconds. Captions, sound cues and both renderers follow the same clock. Players can pause, advance one scene at a time or skip to the first day. Reduced motion holds a still for each line. Choosing **Story** at the title plays the opening and returns to the title without touching the save.
+The five scenes take just under 29 seconds. Captions, sound cues and both renderers follow the same clock. Players can pause, advance one scene at a time or skip to the first day. Reduced motion holds a still for each line. Choosing **Story** at the title plays the opening and returns to the title without touching the save.
 
 Wind bends the vegetation and carries smoke. Rain leaves puddles. Storms darken the sky, and fog shortens the view. Frost silvers low plants and melts as the day warms. Dusk changes the light as the battery drains. A small flame points to a fire beyond the camera. Scorched ground fades over time and recovering plants resprout.
 
@@ -146,7 +146,7 @@ The tutorial follows the first rescue by the pod and teaches the daily rhythm ov
   - Outdoors: cicada swells (fading as the battery runs down), crickets (rising at dusk), wind, and occasional cardinals, mourning doves, eastern towhees and woodpeckers.
   - Indoors: muffled, with bubbling jars.
 - **Voices:**
-  - Four recorded synthetic lines follow the opening captions. The jay’s lower bill and the robot’s smile respond to the voice amplitude. Reduced motion keeps the stills and plays the same dialogue. Advancing stops the current voice, and the game can still play with captions if a clip is unavailable.
+  - Five recordings follow the opening captions. Only the speaker’s beak or smile moves with the syllables. Scrub Bot nods while the jay talks about the nest. Reduced motion keeps the stills and plays the same dialogue. Advancing stops the current voice, and the game can still play with captions if a clip is unavailable.
   - Scrub Bot reads the coach card, daily goals and activity directions. The jay reads discoveries, extra facts and the 3D field marks. Use the speaker to stop or replay a reading. A new page replaces any unfinished line. The Voices switch in Pause is separate from music and effects.
   - The first sorting item waits for a bin, digging starts on the first trace and fire spread in the close-up starts on the first successful move. Players can listen at their own pace. Selecting an animal pauses its wandering while the tray is open. It can still flee a fire.
   - The robot bleeps by mood: happy, love, sad, surprise, proud, question, curious, yawn, wake.

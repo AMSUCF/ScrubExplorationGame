@@ -93,7 +93,11 @@ try {
     await page.waitForFunction(() => window.__audio.sfxBus.gain.value < 0.01);
     await sound.tap();
     await page.waitForFunction(() => window.__audio.sfxBus.gain.value > 0.95);
-    for (const [id, words] of [['acorn', /acorns/], ['grass', /cogongrass/], ['arrival', /restore the Florida scrub/], ['restore', /native plants/]]) {
+    for (const [id, actor, words] of [
+      ['acorn', 'jay', /my lunch/], ['grass', 'jay', /cogon grass/],
+      ['arrival', 'robot', /restore Florida’s scrub/], ['nest', 'jay', /nest right here/],
+      ['restore', 'robot', /native oaks/],
+    ]) {
       if (id === 'grass') await page.keyboard.press('ArrowRight');
       else if (id !== 'acorn') await button('Next scene').tap();
       if (flat && id === 'arrival') await page.setViewportSize({ width: 667, height: 375 });
@@ -101,8 +105,11 @@ try {
       await root.waitFor();
       await button('Resume intro').waitFor();
       assert.match(await root.locator('p').innerText(), words);
-      await portrait('.mission-portrait', id === 'acorn' || id === 'grass' ? 'jay' : 'robot');
-      if (id === 'restore') await page.screenshot({ path: 'screenshots/mission-restore-' + (flat ? 'flat' : '3d') + '.png' });
+      assert.equal(await root.getAttribute('data-actor'), actor);
+      await portrait('.mission-portrait', actor);
+      if (id === 'nest' || id === 'restore') {
+        await page.screenshot({ path: 'screenshots/mission-' + id + '-' + (flat ? 'flat' : '3d') + '.png' });
+      }
       const spoken = await page.evaluate(async () => {
         const line = window.__audio.dialogue;
         const clip = await line.clip;

@@ -63,8 +63,7 @@ The game saves automatically in your browser using the original save format. Kee
 ### Sound
 Scrub Bot talks you through the tutorial, nursery, tools, daily goals and activities. The Florida scrub-jay reads each discovery, shares extra field guide facts and points out features when you choose **Look in 3D**. Unopened pages give clues. You can close a card at any time. Sorting, digging and fire care wait for your first move.
 
-The dialogue in `public/voices/` was generated locally using [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with two voice blends and a light electronic chorus for Scrub Bot. The game preloads the four story clips and fetches field recordings by ID as needed. The downloadable HTML includes all of them. Captions remain in the game if speech is off or a file can’t load.
-
+Scrub Bot and the jay use two English voices from [Pocket TTS](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning) by Kyutai. Scrub Bot has a light electronic chorus. The game preloads the five opening lines and fetches the other recordings as needed. All 226 MP3s are included in the downloadable HTML. Captions stay available with sound off or if audio can’t load. See [voice credits and licenses](public/voices/CREDITS.txt).
 
 - **Music:** a generative, Florida-afternoon soundtrack. Outdoors it's warm pentatonic guitar-like plucks over seventh chords; inside the pod it's a slower music-box theme; the intro has its own hopeful theme.
 - **Ambience:** swelling cicadas, crickets that rise at dusk, wind, and passing cardinals, mourning doves, towhees and woodpeckers. Rain hisses, wind follows the weather, thunder rolls in after lightning, and fires roar and crackle as you get close. Inside the pod it's muffled, with bubbling hydroponic jars.
@@ -99,6 +98,19 @@ npm run readability:smoke # after build: measures every visible text on 17 scree
 
 The browser checks require Playwright and Chromium. Add `?debug` to inspect `window.__game`, `window.__stage()` and `window.__systems` in the console. The stage is undefined in the illustrated view.
 
+### Recording new lines
+
+Edit the captions in `src/systems/mission.ts`, `src/data/lines.ts` or `src/data/species.ts`. Run `node --experimental-strip-types scripts/dialogue.mjs` to list the clip IDs, speakers and scripts. The game plays prerecorded audio, so these optional tools are only needed to make new recordings.
+
+With Node 22.18+, Python 3.12 in a virtual environment, and FFmpeg with libmp3lame on your path, you can render a few takes to a separate folder.
+
+```bash
+python -m pip install pocket-tts==4.0.1
+python scripts/render-voices.py --output takes acorn nest waterFirst
+```
+
+The first run downloads English weights and voice presets. Use `--seed 128` to try a different take. Omit `--output` to write the selected lines directly to `public/voices/` or use `all` in place of the IDs to regenerate the full set. Check pronunciations and run `npm run audio` to catch missing clips, clipping or lines that run past a scene.
+
 ## Deploy
 
 `.github/workflows/deploy.yml` tests and builds pushes to `main` and `claude/**`. The `github-pages` environment currently allows **`claude/jolly-johnson-1fqqhh`** to publish the [live game](https://anastasiasalter.net/ScrubExplorationGame/). Merge changes into that branch to release them. A successful build on `main` alone leaves the live game unchanged.
@@ -118,7 +130,7 @@ If the live page is blank and the console shows a 404 for `/src/main.ts`, check 
 | `src/scenes/` | Phaser scenes: `Boot`, `Intro` (the opening story), `World` (the scrub), and `Home` (the pod interior). Both play scenes extend `PlayScene` (tap-to-go, radial menus, mini-games, feedback, and the tutorial's hand, drawn by `tutorialPointer.ts`). `world/` holds the weather and fire effects. |
 | `src/entities/` | The robot (path following, antennas, emotes) and critter wander AI. |
 | `src/ui/` | Labelled action tray, HUD, the tutorial coach (`coach.ts`) and begin card, touch/keyboard vine-care encounter, nursery dashboard, guide, morning summary, wildlife monitor, level-up card, and `minigames/` (fire line, portrait, rhizome dig, burrow scope, sorting). |
-| `src/data/lines.ts`, `src/data/species.ts` | Captions for `public/voices/`. Update the matching recording when changing spoken text. Each discovery reads the name, first fact and action. Each extended reading uses the remaining facts. |
+| `src/systems/mission.ts`, `src/data/lines.ts`, `src/data/species.ts` | Captions for `public/voices/`. Update the matching recording when changing spoken text. Each discovery reads the name, first fact and action. Each extended reading uses the remaining facts. |
 | `src/audio/` | Web Audio synth, sound effects, robot and animal voices, the generative music and the ambience. |
 | `public/art/` | Drop-in folder for finished illustrations (listed in `manifest.json`); each replaces the placeholder with the same key. |
 | `docs/DESIGN.md` | The game design doc. |

@@ -1,0 +1,23 @@
+Scrub Bot — voice credits
+
+We generated the dialogue locally with English Pocket TTS by Kyutai.
+https://huggingface.co/kyutai/pocket-tts-without-voice-cloning
+https://huggingface.co/kyutai/tts-voices
+
+Scrub Bot uses the alba preset, based on Casual by Alba MacKenna.
+https://huggingface.co/kyutai/tts-voices/blob/main/alba-mackenna/casual.wav
+
+The Florida scrub-jay uses the azelma preset, based on speaker p303 in the
+CSTR VCTK Corpus 0.92 by Junichi Yamagishi, Christophe Veaux and
+Kirsten MacDonald (2019), University of Edinburgh. Kyutai enhanced the
+source sample using ai-coustics.
+https://doi.org/10.7488/ds/2645
+https://huggingface.co/kyutai/tts-voices/blob/main/vctk/p303_023_enhanced.wav
+
+The model weights and source voices are licensed under Creative Commons
+Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+
+These MP3s are synthesized readings of the game's dialogue. We adjusted
+delivery, pronunciation, pitch, pacing and levels, and added a light
+electronic chorus to Scrub Bot.

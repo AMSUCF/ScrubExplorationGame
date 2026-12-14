@@ -147,14 +147,15 @@ export function missionFilm(frame: () => Frame, voiceLevel: () => number) {
   weeds.add(rosemary);
 
   function draw(_clock: number, w: number, h: number) {
-    const { shot, time: t } = frame();
+    const { shot, actor, time: t } = frame();
     const first = shot === 'acorn', trouble = shot === 'grass', landing = shot === 'arrival';
-    const outside = first || trouble;
+    const outside = first || trouble, listening = shot === 'nest';
     const syllable = voiceLevel();
     // The jay can open its bill once the acorn has fallen. Only the speaker moves its mouth.
-    if (jay.lowerBill) jay.lowerBill.rotation.x = outside && (!first || t > 1.18) ? syllable * 0.46 : 0;
-    bot.mouth.scale.set(1 - 0.28 * syllable, 1 + 0.66 * syllable, 1);
-    bot.mouth.position.y = -0.045 + 0.024 * syllable;
+    if (jay.lowerBill) jay.lowerBill.rotation.x = actor === 'jay' && (!first || t > 1.18) ? syllable * 0.46 : 0;
+    const speech = actor === 'robot' ? syllable : 0;
+    bot.mouth.scale.set(1 - 0.28 * speech, 1 + 0.66 * speech, 1);
+    bot.mouth.position.y = -0.045 + 0.024 * speech;
     light.fog.density = landing ? 0.041 : 0.062;
     const f = ease(t, 0, 5);
     // Height and width are both minimum spans at the actors, leaving space for the caption.
@@ -170,7 +171,7 @@ export function missionFilm(frame: () => Frame, voiceLevel: () => number) {
     weeds.visible = trouble;
     lander.visible = podShadow.visible = bot.root.visible = botShadow.visible = !outside;
     jay.root.visible = birdShadow.visible = !landing;
-    young.visible = first || shot === 'restore';
+    young.visible = first || listening || shot === 'restore';
     acorn.visible = nutShadow.visible = !landing;
     flutter.root.visible = young.visible;
     young.position.set(first ? 0.51 : 0.99, 0, first ? -0.03 : 0.8);
@@ -215,24 +216,35 @@ export function missionFilm(frame: () => Frame, voiceLevel: () => number) {
       podShadow.material.opacity = 0.79 - 0.58 * flight;
       bot.root.visible = botShadow.visible = !landing || t > WAKE;
       bot.root.position.set(landing ? 0 : 0.29, landing ? 0.24 * (1 - ease(roll, 0, 0.43)) : 0, landing ? -0.61 + roll * 1.21 : 0.63);
-      bot.root.rotation.y = landing ? -0.17 : -0.41 + 0.38 * ease(t, 0.52, 1.67);
+      const turn = shot === 'restore' ? ease(t, 0.62, 2.07) : 0;
+      bot.root.rotation.y = landing ? -0.17 : -0.64 + 0.61 * turn;
       bot.animate(t, landing && roll > 0 && roll < 1 ? 1 : 0);
-      bot.head.rotation.x += landing ? -0.16 : -0.06 + 0.29 * (1 - ease(t, 0.43, 1.6));
+      bot.head.rotation.x += landing ? -0.16 : 0.31 - 0.37 * turn;
       if (landing) {
-        bot.arms[0].rotation.z *= 0.25 + 0.75 * ease(t, 3.4, 4.16);
+        // Offer both hands on the question, after the tracks settle.
+        const offer = ease(t, 5.02, 5.69);
+        bot.head.rotation.z -= 0.13 * offer;
+        bot.arms[0].rotation.z = -0.38 - 1.04 * offer;
+        bot.arms[1].rotation.z = 0.38 + 1.04 * offer;
         lens([0, 1.17 + 5.79 * flight - 0.39 * f, -0.84 + f], 6.1 - 2.17 * f, 4.18 - f, -0.33 + 0.38 * f, 1.38 - 0.69 * f, 8.2 - 2.5 * f);
       } else {
-        const hop = ease(t, 0.14, 0.58);
+        // Let the jay hop in just once. Hold both eyelines across the reply.
+        const hop = listening ? ease(t, 0, 0.45) : 1;
         jay.root.position.set(-0.91 + hop * 0.32, 0.165 * Math.sin(hop * Math.PI), 0.82);
         jay.root.rotation.y = 1.17;
         jay.animate(t, false);
         jay.neck.rotation.x = -0.34 + 0.12 * Math.cos(2.5 * t);
-        jay.neck.rotation.z = 0;
+        jay.neck.rotation.z = listening ? 0.19 * Math.sin(Math.PI * ease(t, 0.75, 3.75)) : 0;
         acorn.position.set(-0.33, 0.067, 1.04);
         acorn.rotation.z = -1.57;
         bot.arms[0].rotation.z = -0.38;
-        bot.arms[1].rotation.z = 0.43 + ease(t, 0.82, 1.5) * (1.31 + 0.32 * Math.sin(6 * t));
-        lens([0, 0.703, 0.65], 2.89 - 0.21 * f, 2.92 - 0.2 * f, -0.24 + 0.19 * f, 0.34, 4.62);
+        bot.arms[1].rotation.z = 0.43 + turn * (1.24 + 0.22 * Math.sin(6 * t));
+        if (listening) {
+          bot.head.rotation.x += 0.11 * Math.sin(Math.PI * ease(t, 1.4, 2.3));
+          lens([-0.18, 0.63, 0.75], 2.51 - 0.14 * f, 2.59 - 0.12 * f, 0.16 + 0.13 * f, 0.17, 4.15);
+        } else {
+          lens([0, 0.703, 0.65], 2.89 - 0.21 * f, 2.92 - 0.2 * f, -0.24 + 0.19 * f, 0.34, 4.62);
+        }
       }
     }
     const radius = first ? 0.88 : trouble ? 1.72 : landing ? 2.36 : 1.45;

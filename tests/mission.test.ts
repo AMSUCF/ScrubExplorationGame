@@ -10,7 +10,7 @@ describe('Scrub Bot’s opening story', () => {
       expect(story.tick(story.beat.duration - 0.5)).toBe(false);
       expect(story.tick(0.5)).toBe(i === STORY.length - 1);
     }
-    expect(shots).toEqual(['acorn', 'grass', 'arrival', 'restore']);
+    expect(shots).toEqual(['acorn', 'grass', 'arrival', 'nest', 'restore']);
     expect(story.last).toBe(true);
   });
 
@@ -19,15 +19,18 @@ describe('Scrub Bot’s opening story', () => {
     story.tick(1);
     story.paused = true;
     expect(story.tick(60)).toBe(false);
-    expect(story.frame(false)).toEqual({ shot: 'acorn', time: 1 });
+    expect(story.frame(false)).toEqual({ shot: 'acorn', actor: 'jay', time: 1 });
     expect(story.next()).toBe(false);
     story.tick(25);
-    expect(story.frame(false)).toEqual({ shot: 'grass', time: 0 });
+    expect(story.frame(false)).toEqual({ shot: 'grass', actor: 'jay', time: 0 });
     story.paused = false;
     story.tick(1);
     expect(story.seconds).toBe(1);
     expect(story.next()).toBe(false);
     expect(story.next()).toBe(false);
+    expect(story.frame(false)).toMatchObject({ shot: 'nest', actor: 'jay' });
+    expect(story.next()).toBe(false);
+    expect(story.frame(false)).toMatchObject({ shot: 'restore', actor: 'robot' });
     expect(story.next()).toBe(true);
     expect(story.beat.id).toBe('restore');
   });
@@ -37,6 +40,7 @@ describe('Scrub Bot’s opening story', () => {
     for (const beat of STORY) {
       const still = story.frame(true);
       expect(still.shot).toBe(beat.id);
+      expect(still.actor).toBe(beat.actor);
       expect(still.time).toBeLessThan(beat.duration);
       if (beat.id === 'arrival') expect(still.time).toBeGreaterThan(WAKE);
       story.tick(2);

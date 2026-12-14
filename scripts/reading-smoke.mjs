@@ -27,7 +27,7 @@ try {
   const shot = name => page.screenshot({ path: 'screenshots/reading-' + name + '.png' });
   await page.goto('http://localhost:' + port + '/?debug&flat');
   await button('Start').waitFor();
-  assert.deepEqual(requests.slice().sort(), ['acorn.mp3', 'arrival.mp3', 'grass.mp3', 'restore.mp3']);
+  assert.deepEqual(requests.slice().sort(), ['acorn.mp3', 'arrival.mp3', 'grass.mp3', 'nest.mp3', 'restore.mp3']);
   await button('Start').tap();
   await speaking('.begin');
   await button('Start with the tutorial').tap();
@@ -130,8 +130,37 @@ try {
   await button('Dismiss actions').tap();
   await quiet();
   await page.waitForFunction(({ id, x }) => window.__game.scene.getScene('World').views.get(id).critter.entity.x !== x, animal);
+
+  // Make the jay the fourth neighbor to arrive, then play through the night.
+  await page.evaluate(() => window.__game.scene.getScene('World').goHome());
+  await page.waitForFunction(() => window.__game.scene.isActive('Home'));
+  await page.evaluate(() => {
+    const home = window.__game.scene.getScene('Home');
+    const state = home.state;
+    state.returned = ['tortoise', 'mouse', 'indigo'];
+    state.populations = { tortoise: 1, mouse: 1, indigo: 1, jay: 0 };
+    state.entities = state.entities.filter(e => e.kind === 'nativePlant');
+    for (const plant of state.entities) plant.species = 'oak';
+    home.openMenu(home.interactables().find(i => i.target.item.kind === 'cradle'));
+  });
+  await page.locator('.rbtn[data-verb="sleep"]').tap();
+  const reply = page.waitForResponse('**/voices/win.mp3');
+  await speaking('.morning');
+  const speakers = page.locator('.morning-line img');
+  assert.deepEqual(await speakers.evaluateAll(images => images.map(img => img.alt)), ['Florida Scrub-Jay', 'Scrub Bot']);
+  assert.match(await page.locator('.morning-heading').innerText(), /family’s back[\s\S]*home, too/);
+  assert.equal(await page.locator('.win-neighbors img').count(), 4);
+  assert.ok(await page.locator('.morning .card').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await shot('reunion');
+  await reply;
+  await speaking('.morning');
+  assert.deepEqual(requests.filter(x => ['jay-jay.mp3', 'win.mp3'].includes(x)), ['jay-jay.mp3', 'win.mp3']);
+  await speaker('.morning').tap();
+  await quiet();
+  await button('Start the day').tap();
+  await page.locator('.morning').waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
-  console.log('READING OK — lazy loading, replay, sound settings, goals, field clues, page changes and multi-part readings.');
+  console.log('READING OK — lazy loading, replay, sound settings, goals, field clues, page changes and the jay reunion.');
 } finally {
   await browser.close();
   server.httpServer.close();

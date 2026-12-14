@@ -75,7 +75,6 @@ export class IntroScene extends Phaser.Scene {
         if (this.reduced.matches) audio.robot('wake', { vol: 0.58 });
         else audio.sfx('whoosh', { vol: 0.64 });
         break;
-      case 'restore': audio.robot('happy', { vol: 0.65 }); break;
     }
   }
 

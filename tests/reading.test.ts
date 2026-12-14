@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { LINES } from '../src/data/lines';
+import { LINES, morningLines } from '../src/data/lines';
 import { MAX_SLOTS_BY_LEVEL } from '../src/data/home';
 import { GUIDE } from '../src/data/species';
 import { STORY } from '../src/systems/mission';
 import { taskLine, type TaskKind } from '../src/systems/tasks';
 
 describe('recorded field guide and directions', () => {
+  it('finishes the reunion before the victory line, even when several animals return', () => {
+    const dawn = {
+      wonTonight: false, ready: 1, grew: 0, unwatered: 0,
+      weather: { kind: 'clear' as const, wind: { x: 1, y: 0 }, windSpeed: 0.1, strikes: 0 },
+    };
+    expect(morningLines({ ...dawn, arrived: [] })).toEqual(['potReady']);
+    expect(morningLines({ ...dawn, arrived: ['tortoise'] })).toEqual(['jay-tortoise']);
+    expect(morningLines({ ...dawn, arrived: ['mouse', 'jay'] })).toEqual(['jay-jay']);
+    expect(morningLines({ ...dawn, arrived: ['indigo', 'jay'], wonTonight: true })).toEqual(['jay-jay', 'win']);
+    expect(morningLines({ ...dawn, arrived: ['indigo'], wonTonight: true })).toEqual(['win']);
+  });
+
   it('ships a clip for each caption, discovery and extended guide entry', () => {
     const recordings = Object.keys(import.meta.glob('/public/voices/*.mp3')).map(path => path.split('/').pop());
     const clips = [

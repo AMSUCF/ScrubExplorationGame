@@ -23,6 +23,7 @@ for (const [file,[type,text]] of Object.entries(${JSON.stringify(files)})) {
 const licenses = [
   'node_modules/three/LICENSE',
   'node_modules/phaser/LICENSE.md',
+  path('voices/CREDITS.txt'),
   ...readdirSync(path('fonts'))
     .filter((f) => f.endsWith('.txt'))
     .map((f) => path('fonts/' + f)),

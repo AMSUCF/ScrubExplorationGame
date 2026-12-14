@@ -77,6 +77,7 @@ export function missionCaption(story: Mission, replay: boolean, advance: () => v
   function update() {
     const { id, actor, line: text } = story.beat;
     root.dataset.shot = id;
+    root.dataset.actor = actor;
     portrait.src = portraitUrl(actor);
     speaker.textContent = actor === 'jay' ? 'Florida Scrub-Jay' : 'Scrub Bot';
     line.textContent = text;

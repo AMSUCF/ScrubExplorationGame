@@ -54,10 +54,12 @@ try {
   await active('Intro');
   await page.waitForTimeout(3600);
   await page.screenshot({ path: 'screenshots/1-intro.png' });
-  // Let the four scenes play through to the first day without touching the controls.
+  // Let the opening play through to the first day without touching the controls.
   await page.waitForFunction(() => window.__game?.scene.isActive('World'), null, { timeout: 40000 });
   await page.waitForTimeout(900);
   if(!await page.evaluate(()=>window.__stage()?.renderer.info.render.triangles>0)) fail('Expected a rendered WebGL scene');
+  // Software WebGL can take many real seconds for a short walk in game time.
+  const software = await page.evaluate(() => window.__stage()?.software);
   await page.screenshot({ path: 'screenshots/2-world.png' });
   if (!(await page.evaluate(() => window.__audio?.ready))) fail('audio engine is not running after the first tap');
 
@@ -69,7 +71,7 @@ try {
   await menuButton('Scan').waitFor();
   await page.screenshot({ path: 'screenshots/3-radial.png' });
   await menuButton('Scan').dispatchEvent('pointerdown');
-  await page.getByRole('button', { name: 'Close' }).waitFor({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Close' }).waitFor({ timeout: software ? 60000 : 8000 });
   await page.screenshot({ path: 'screenshots/4-discovery.png' });
   await page.getByRole('button', { name: 'Look in 3D' }).click();
   await page.locator('.specimen canvas').waitFor();
@@ -87,9 +89,10 @@ try {
   // Tap-to-go: tap open ground and the robot drives there.
   const before = await scene('World', 'return { x: w.robot.x, y: w.robot.y }');
   await tapWorld('World', before.x + 42, before.y + 62);
-  await page.waitForTimeout(1800);
-  const after = await scene('World', 'return { x: w.robot.x, y: w.robot.y }');
-  if (Math.hypot(after.x - before.x, after.y - before.y) < 30) fail(`tap-to-go did not move robot (${JSON.stringify(before)} → ${JSON.stringify(after)})`);
+  await page.waitForFunction(({ x, y }) => {
+    const robot = window.__game.scene.getScene('World').robot;
+    return !robot.busy && Math.hypot(robot.x - x, robot.y - y) >= 30;
+  }, before, { timeout: software ? 60000 : 1800 });
 
   // Go home: tap the pod, choose Go inside.
   await scene('World', 'w.robot.setPosition(28 * 32 + 16, 35 * 32 + 4)');
@@ -117,7 +120,7 @@ try {
   await tapWorld('Home', cradle.x, cradle.y);
   await menuButton('Sleep').waitFor();
   await menuButton('Sleep').dispatchEvent('pointerdown');
-  await page.getByRole('button', { name: 'Start the day' }).waitFor({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Start the day' }).waitFor({ timeout: software ? 60000 : 8000 });
   await page.screenshot({ path: 'screenshots/8-morning.png' });
   await page.getByRole('button', { name: 'Start the day' }).click();
   await page.waitForTimeout(900);

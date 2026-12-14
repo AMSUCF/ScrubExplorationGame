@@ -32,14 +32,15 @@ export function illustratedMission(scene: Phaser.Scene) {
   const cam = scene.cameras.main;
   return ({ shot, time }: Frame) => {
     const first = shot === 'acorn', grass = shot === 'grass', arrival = shot === 'arrival';
+    const together = shot === 'nest' || shot === 'restore';
     const z = Math.min(cam.width / 285, cam.height / (first ? 255 : 309));
     cam.setZoom(z);
     cam.centerOn(x, y + (arrival ? 9 : 24));
     for (const plant of grove) plant.visible = grass;
-    oak.visible = butterfly.visible = first || shot === 'restore';
+    oak.visible = butterfly.visible = first || together;
     jay.visible = nuts.visible = !arrival;
     jay.x = x + (grass ? -75 : first ? -42 : -56);
-    jay.y = y + 39 - 8 * Math.max(0, Math.sin(Math.min(time, 0.66) * Math.PI / 0.66));
+    jay.y = y + 39 - (shot === 'restore' ? 0 : 8) * Math.max(0, Math.sin(Math.min(time, 0.66) * Math.PI / 0.66));
     nuts.x = jay.x + 47;
     butterfly.setPosition(x + 72 + 12 * Math.sin(time * 2), y - 48 + 7 * Math.cos(time * 2));
     pod.visible = arrival;
@@ -47,7 +48,7 @@ export function illustratedMission(scene: Phaser.Scene) {
     if (arrival && time >= WAKE && pod.texture.key !== tex(scene, 'pod0')) {
       pod.setTexture(tex(scene, 'pod0')).setScale(162 / pod.width);
     }
-    bot.visible = shot === 'restore' || (arrival && time >= WAKE);
+    bot.visible = together || (arrival && time >= WAKE);
     const roll = Phaser.Math.Clamp((time - WAKE) / 1.45, 0, 1);
     bot.setPosition(x + (arrival ? 0 : 28), y + (arrival ? 12 + roll * 47 : 44));
   };

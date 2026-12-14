@@ -68,7 +68,7 @@
   border: 2px solid var(--pine);
   box-shadow: 0 2px 0 var(--pine);
 }
-.mission[data-shot="acorn"] .mission-portrait, .mission[data-shot="grass"] .mission-portrait { background: #c4eaff; }
+.mission[data-actor="jay"] .mission-portrait { background: #c4eaff; }
 .mission-speech strong {
   position: absolute;
   top: -.9em;

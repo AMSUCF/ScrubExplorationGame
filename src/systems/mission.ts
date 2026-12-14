@@ -1,26 +1,31 @@
 /** The story's clock drives the two renderers, captions and sound cues together. */
 export const STORY = [
   {
-    id: 'acorn', actor: 'jay', duration: 4.5, still: 0.45, voiceAt: 0.51,
-    line: 'I hide acorns in the sand. Some grow into scrub oaks!',
+    id: 'acorn', actor: 'jay', duration: 6.65, still: 2.45, voiceAt: 1.19,
+    line: 'That little oak? That was my lunch! I forgot where I buried the acorn.',
   },
   {
-    id: 'grass', actor: 'jay', duration: 5, still: 2.1, voiceAt: 0.22,
-    line: 'But invasive cogongrass is taking over our open sand. Can anyone help?',
+    id: 'grass', actor: 'jay', duration: 5.55, still: 2.1, voiceAt: 0.18,
+    line: 'Now cogon grass is taking over our sand. Anybody got a spare beak?',
   },
   {
-    id: 'arrival', actor: 'robot', duration: 6.15, still: 4.6, voiceAt: 2.43,
-    line: 'I’m Scrub Bot! My mission is to restore the Florida scrub.',
+    id: 'arrival', actor: 'robot', duration: 6.95, still: 5.95, voiceAt: 2.36,
+    line: 'I’m Scrub Bot! I came to restore Florida’s scrub. Will two hands do?',
   },
   {
-    id: 'restore', actor: 'robot', duration: 5.35, still: 3.59, voiceAt: 0.4,
-    line: 'Let’s pull cogongrass and grow native plants so wildlife can come home!',
+    id: 'nest', actor: 'jay', duration: 5.1, still: 2.6, voiceAt: 0.25,
+    line: 'Can they pull that grass? My family used to nest right here.',
+  },
+  {
+    id: 'restore', actor: 'robot', duration: 4.6, still: 3.59, voiceAt: 0.18,
+    line: 'They can. We’ll plant native oaks, too. I’d like to meet your family.',
   },
 ] as const;
 
 export type Shot = (typeof STORY)[number]['id'];
 export interface Frame {
   shot: Shot;
+  actor: (typeof STORY)[number]['actor'];
   time: number;
 }
 
@@ -37,7 +42,8 @@ export class Mission {
 
   /** A still from each shot tells the same story without pans, falls or zooms. */
   frame(reduced: boolean): Frame {
-    return { shot: this.beat.id, time: reduced ? this.beat.still : this.seconds };
+    const { id, actor, still } = this.beat;
+    return { shot: id, actor, time: reduced ? still : this.seconds };
   }
 
   /** Return true once the final line has been read. A slow frame never skips a line. */

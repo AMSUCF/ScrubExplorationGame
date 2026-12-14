@@ -1,6 +1,6 @@
-import { artUrl } from '../art/url';
+import { artUrl, portraitUrl } from '../art/url';
 import { fieldLens } from '../three/fieldLens';
-import { LINES, type Line, type Clip } from '../data/lines';
+import { LINES, morningLines, type Line, type Clip } from '../data/lines';
 import { taskLine } from '../systems/tasks';
 import { bindVoice, listen, stopReading } from './reading';
 import { ICON } from '../data/icons';
@@ -381,10 +381,11 @@ function postcardHtml(p: Postcard): string {
 
 export function showMorning(summary: NightSummary, state: GameState): Promise<void> {
   return new Promise((resolve) => {
-    const voice: Line = summary.wonTonight ? 'win'
-      : summary.arrived.length ? `jay-${summary.arrived[0]}`
-      : summary.ready ? 'potReady' : summary.grew ? 'newSprout' : summary.unwatered ? 'dryMorning'
-      : ['storm', 'hurricane'].includes(summary.weather.kind) ? 'stormMorning' : 'welcome';
+    const greeting = morningLines(summary);
+    const captions = greeting.map(line => {
+      const jay = line.startsWith('jay-');
+      return `<div class="morning-line"><img src="${portraitUrl(jay ? 'jay' : 'robot')}" alt="${jay ? 'Florida Scrub-Jay' : 'Scrub Bot'}"/>${LINES[line]}</div>`;
+    }).join('');
     const tiles: string[] = [];
     for (const sp of summary.arrived) tiles.push(`<div class="tile star">${img(sp)}<span>${ICON.star}</span><small>Welcome home,<br>${escape(speciesName(sp))}!</small></div>`);
     for (const p of summary.pops) {
@@ -416,7 +417,8 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
       ? `<div class="season-banner"><b>${ICON[summary.season]} ${SEASON_NAME[summary.season]}${cal.dayOfSeason === 1 && cal.season === 'spring' ? `, year ${cal.year}` : ''}</b>${escape(SEASON_NOTE[summary.season])}</div>`
       : '';
     const win = summary.wonTonight
-      ? `<div class="win">🌅 ${NATIVE_ANIMALS.map((a) => img(a)).join('')} ${ICON.heart}<p>Keep exploring together!</p></div>`
+      ? `<div class="win"><div class="win-neighbors">${NATIVE_ANIMALS.map(a => `<img src="${icon(a)}" alt="${speciesName(a)}"/>`).join('')}</div>
+          ${ICON.heart} Keep exploring together!</div>`
       : '';
     const goals = summary.tasks.length
       ? `<div class="goals"><h3>${ICON.task} Today’s little list</h3><ul>${summary.tasks.map((t) => `<li>${t.icon} ${escape(t.label)} <small>(+${t.reward} parts)</small></li>`).join('')}</ul></div>`
@@ -425,7 +427,7 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
     const quiet = tiles.length === 0 && summary.postcards.length === 0 ? `<p class="pict">🌙 ${ICON.sparkle}</p>` : '';
     const { root, close } = overlay(
       'morning',
-      `<div class="read-heading"><div class="morning-heading">${LINES[voice]}</div>${listen}</div><div class="sunrise">${ICON[cal.season]}<b>Day ${summary.day}</b></div>
+      `<div class="read-heading"><div class="morning-heading">${captions}</div>${listen}</div><div class="sunrise">${ICON[cal.season]}<b>Day ${summary.day}</b></div>
        <div class="forecast"><span>${w.icon} ${escape(w.name)} · ${escape(w.note)}</span><span>Tomorrow ${tomorrow.icon} ${escape(tomorrow.name)}</span></div>
        ${season}
        ${win}
@@ -439,7 +441,7 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
          .join('')}</div>
        <button class="primary" data-close aria-label="Start the day">▶ Start the day</button>`,
     );
-    bindVoice(root, [voice, ...summary.tasks.map(taskLine)]);
+    bindVoice(root, [...greeting, ...summary.tasks.map(taskLine)]);
     const done = () => {
       close();
       resolve();
