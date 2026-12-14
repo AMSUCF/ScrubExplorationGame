@@ -29,8 +29,12 @@ export function firePatch(view: Closeup, surface: HTMLElement, state: GameState)
   const flame = cores.mesh(0, false);
   flame.material.emissive.setHex(0xd84407);
   const drops = new Shapes();
-  for (let j = 0; j < 10; j++) drops.ball(j % 2 ? 0x64d5fc : 0xdbfffe, [20 * Math.cos(j * 2.4), 5 + j * 3, 20 * Math.sin(j * 2.4)], [2, 4, 2]);
+  for (let j = 0; j < 10; j++) {
+    const a = j * 2.4;
+    drops.ball(j % 3 ? 0x14aff6 : 0xa1efff, [19 * Math.cos(a), 5 + j * 1.8, 19 * Math.sin(a)], [3.7, 5.2, 3.7]);
+  }
   const splash = drops.mesh(0, false);
+  splash.material.emissive.setHex(0x073559);
   // Shared templates live with the scene, even after every flame is out.
   flame.visible = splash.visible = false;
   view.scene.add(flame, splash);
@@ -39,19 +43,24 @@ export function firePatch(view: Closeup, surface: HTMLElement, state: GameState)
       if (!plot.flame) continue;
       const wave = view.reduced ? 0 : Math.sin(9 * time + i * 2);
       plot.flame.scale.y = 1 + .145 * wave;
-      plot.flame.rotation.z = -.19 * state.weather.wind.x + .075 * wave;
-      plot.flame.rotation.x = .16 * state.weather.wind.y;
+      plot.flame.rotation.z = -.25 * state.weather.wind.x * state.weather.windSpeed + .075 * wave;
+      plot.flame.rotation.x = .22 * state.weather.wind.y * state.weather.windSpeed;
     }
     for (const [mist, began] of spray) {
       const t = (performance.now() - began) / 470;
-      mist.scale.set(.4 + t, (1 - t) * 1.55, .4 + t);
-      if (t >= 1) { mist.removeFromParent(); spray.delete(mist); }
+      if (t >= 1) { mist.removeFromParent(); spray.delete(mist); continue; }
+      mist.position.y = 56 * t * (1 - t);
+      mist.scale.set(.48 + t, (1 - t) * 1.3, .48 + t);
     }
   });
   return (cells: FireCellView[], doused?: FireCellView) => cells.forEach((c, i) => {
     const key = [c.thing, c.burning, c.firebreak, c.age < 2, c.fuel, c.fragile].join('/');
     const last = plots.get(i);
-    if (last?.key === key) return;
+    const width = Math.min(1.14, .83 + .075 * c.heat);
+    if (last?.key === key) {
+      if (last.flame) last.flame.scale.x = width;
+      return;
+    }
     if (last) {
       last.flame?.removeFromParent();
       last.patch.removeFromParent();
@@ -95,7 +104,7 @@ export function firePatch(view: Closeup, surface: HTMLElement, state: GameState)
       fire = flame.clone();
       fire.visible = true;
       fire.position.z = 10;
-      fire.scale.x = Math.min(1.14, .83 + .075 * c.heat);
+      fire.scale.x = width;
       patch.add(fire);
     } else if (!view.reduced && doused?.tx === c.tx && doused.ty === c.ty) {
       const mist = splash.clone();

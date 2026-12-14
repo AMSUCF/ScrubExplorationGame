@@ -12,6 +12,7 @@ import { hash2, mulberry32 } from '../systems/rng';
 import { isOverlayOpen } from '../ui/overlays';
 import { butterfly } from './cover';
 import { wildflower } from './wildflowers';
+import { fieldFire, lightning } from './fire';
 import { plant } from './flora';
 import { groundShade } from './groundShade';
 import { elevation, groundCover, landscapeLighting, terrain } from './landscape';
@@ -46,10 +47,11 @@ export class Scrub extends PlayView {
   private rainTime = 0;
   private weather: T.LineSegments | undefined;
   private sparks: T.Points<T.BufferGeometry, T.PointsMaterial>;
-  private fires = new Map<string, T.Group>();
+  private fires = new Map<string, ReturnType<typeof fieldFire>>();
   private scars = new T.Group();
   private frost = 0;
-  private flash = 0;
+  private strike = lightning();
+  private flash = -Infinity;
   private fieldDay = -1;
   private season: ReturnType<typeof seasonOf>;
   private water?: T.Mesh;
@@ -82,23 +84,24 @@ export class Scrub extends PlayView {
       }
       this.register(st.kind, o, isPod ? 1.62 : 0.73, isPod ? 2.64 : 1.23);
     }
-    this.scene.add(this.scars);
+    this.scene.add(this.scars, this.strike);
     this.scene.background = this.lighting.fog.color;
     this.rain = WEATHER[state.weather.kind].rain;
     const rng = mulberry32(state.seed);
     if (this.rain) {
       const lines = new T.BufferGeometry();
       const points = [];
-      for (let i = 0; i < 1250 * this.rain; i++) {
+      const drops = 1550 * this.rain * (1 + .6 * state.weather.windSpeed ** 2);
+      for (let i = 0; i < drops; i++) {
         const x = (rng() - 0.5) * 21,
           y = rng() * 12,
           z = (rng() - 0.5) * 21;
-        points.push(x, y, z, x - 0.06 * state.weather.wind.x, y + 0.31, z - 0.06 * state.weather.wind.y);
+        points.push(x, y, z, x, y + 0.31, z);
       }
       lines.setAttribute('position', new T.Float32BufferAttribute(points, 3));
       this.weather = new T.LineSegments(
         lines,
-        new T.LineBasicMaterial({ color: 0xe6ffff, transparent: true, opacity: 0.46, depthWrite: false }),
+        new T.LineBasicMaterial({ color: 0xe6ffff, transparent: true, opacity: 0.59, depthWrite: false }),
       );
       this.scene.add(this.weather);
       const spills = new Shapes();
@@ -132,8 +135,10 @@ export class Scrub extends PlayView {
   height(x: number, z: number) {
     return elevation(x, z);
   }
-  bolt() {
-    this.flash = performance.now();
+  bolt(tx: number, ty: number) {
+    this.strike.position.set(tx + 0.5, elevation(tx + 0.5, ty + 0.5), ty + 0.5);
+    // Start on the first playable frame, even if a discovery card pauses rendering.
+    this.flash = this.clock;
   }
   play(select: (key: string) => void) {
     this.next = select;
@@ -276,33 +281,17 @@ export class Scrub extends PlayView {
       live.add(k);
       if (this.fires.has(k)) continue;
       const o = group(this.scene, f.tx + 0.5, elevation(f.tx + 0.5, f.ty + 0.5), f.ty + 0.5);
-      const flame = new Shapes();
-      for (let i = 0; i < 8; i++) {
-        const x = Math.sin(i * 2.4) * 0.317,
-          z = Math.cos(i * 2.4) * 0.317;
-        flame.rod(i % 2 ? 0xff6524 : 0xffb117, [x, 0, z], [x + 0.087, 0.45 + i * 0.113, z], 0.215, 0.002, 6);
-        flame.ball(0xffdf52, [x, 0.16, z], [0.24, 0.25, 0.24], undefined, 5);
-      }
-      const lit = flame.mesh(0, false);
-      lit.material.emissive.setHex(0xb52b00);
-      o.add(lit);
-      const puff = new Shapes();
-      puff.ball(0x77695b, [0, 0, 0], [0.72, 0.83, 0.64], undefined, 5);
-      const smoke = puff.mesh(0, false);
-      smoke.material.transparent = true;
-      smoke.material.depthWrite = false;
-      o.add(smoke);
-      this.fires.set(k, o);
+      this.fires.set(k, fieldFire(o, f));
       this.register(k, o, 0.59, 0.98);
     }
     for (const [key, f] of this.fires)
       if (!live.has(key)) {
         this.fires.delete(key);
         this.targets.delete(key);
-        f.removeFromParent();
-        disposeTree(f);
+        f.root.removeFromParent();
+        disposeTree(f.root);
       }
-    const charred = s.stats.burned + '/' + s.fireToday.renewed + '/' + s.fires.length + '/' + s.firebreaks.length;
+    const charred = s.fireToday.tiles + '/' + s.firebreaks.length;
     if (charred === this.charred && this.fieldDay === s.day) return;
     this.charred = charred;
     this.fieldDay = s.day;
@@ -361,16 +350,20 @@ export class Scrub extends PlayView {
     const dusk = clamp(1 - charge * 2, 0, 1);
     const { sun, sky, hemi, back, fog, follow } = this.lighting;
     const storm = w === 'storm' || w === 'hurricane';
-    const light = stage?.reduced.matches ? 0 : clamp((this.flash + 380 - performance.now()) / 380, 0, 1);
-    sun.intensity = 2.1 * (1 - this.rain) * (1 - dusk * 0.81);
+    const light = stage?.reduced.matches ? 0 : clamp(1 - (t - this.flash) / .42, 0, 1);
+    this.strike.visible = light > 0;
+    this.strike.material.opacity = Math.min(1, light * 1.8);
+    const mist = w === 'fog';
+    sun.intensity = (mist ? .86 : 2.1) * (1 - this.rain) * (1 - dusk * 0.81);
     sun.color.set(w === 'heat' ? 0xffd491 : this.season === 'fall' ? 0xffd99e : 0xffeed0).lerp(new T.Color(0xff8731), dusk);
-    hemi.color.set(this.rain || this.season === 'winter' ? 0xd8ebff : 0xfff9f0).lerp(new T.Color(0xbfa2df), dusk);
-    hemi.intensity = (storm ? 1.09 : 1.57) * (1 - dusk * 0.49) + light * 2.5;
+    hemi.color.set(this.rain || mist || this.season === 'winter' ? 0xd8ebff : 0xfff9f0).lerp(new T.Color(0xbfa2df), dusk);
+    hemi.intensity = (storm ? 1.09 : 1.57) * (1 - dusk * 0.49) + light * 1.75;
     back.intensity = 0.82 * (1 - this.rain * 0.8);
-    fog.color.set(this.rain ? 0xb7ccdc : 0xfff1cd).lerp(this.duskColor, dusk);
-    fog.density = w === 'fog' ? 0.061 : storm ? 0.037 : 0.024;
+    fog.color.set(mist ? 0xe1eef1 : storm ? 0x9cb6c9 : this.rain ? 0xb7ccdc : 0xfff1cd).lerp(this.duskColor, dusk);
+    fog.density = mist ? .075 + .009 * Math.sin(t * .87) : storm ? .037 : .024;
     sky.position.copy(this.camera.position);
-    sky.material.uniforms.zenith.value.copy(this.skyColor).lerp(fog.color, this.rain).lerp(this.duskColor, dusk);
+    sky.material.uniforms.zenith.value.copy(this.skyColor).lerp(fog.color, mist ? .96 : this.rain).lerp(this.duskColor, dusk);
+    sky.material.uniforms.cloud.value.set(0xfffef3).lerp(fog.color, storm ? .78 : dusk * .62);
     sky.material.uniforms.horizon.value.copy(fog.color);
     follow(x, z);
     if (this.weather) {
@@ -378,14 +371,19 @@ export class Scrub extends PlayView {
       const fall = Math.min(0.12, Math.max(0, t - this.rainTime)) * 21;
       this.rainTime = t;
       const pos = this.weather.geometry.attributes.position;
+      // A streak and its path have the same slope. Strong gusts drive rain sideways.
+      const slope = s.weather.windSpeed ** 2 * (1 + .17 * Math.sin(t * 3.1));
+      const dx = wind.x * slope, dz = wind.y * slope;
       for (let j = 0; j < pos.count; j += 2) {
+        const x = (pos.getX(j) + dx * fall + 31.5) % 21 - 10.5;
+        const z = (pos.getZ(j) + dz * fall + 31.5) % 21 - 10.5;
         const y = (pos.getY(j) - fall + 12) % 12;
-        pos.setY(j, y);
-        pos.setY(j + 1, y + 0.31);
+        pos.setXYZ(j, x, y, z);
+        pos.setXYZ(j + 1, x - .31 * dx, y + .31, z - .31 * dz);
       }
       pos.needsUpdate = true;
     }
-    this.sparks.visible = !this.rain;
+    this.sparks.visible = !this.rain && !mist;
     if (this.frost > 0) {
       // Ground glints, not falling snow.
       const p = this.sparks.geometry.attributes.position;
@@ -396,18 +394,7 @@ export class Scrub extends PlayView {
     else this.sparks.position.set(x + Math.sin(t * 0.72), 0.17 + 0.16 * Math.cos(t * 0.79), z + Math.cos(t * 0.56));
     this.sparks.material.opacity = this.frost ? (0.49 + 0.47 * Math.sin(t * 7)) * this.frost : 0.39 + dusk * 0.46;
     this.sparks.material.color.set(this.frost ? 0xeaffff : this.season === 'fall' ? 0xffae30 : 0xffed8e);
-    let i = 0;
-    for (const o of this.fires.values()) {
-      o.scale.y = 1 + 0.28 * Math.sin(i++ * 3 + t * 17);
-      const smoke = o.children[1];
-      if (smoke) {
-        const age = (t * 0.67 + i * 0.391) % 1;
-        smoke.position.set(age * wind.x * s.weather.windSpeed * 2, 1 + 2.6 * age, age * wind.y * s.weather.windSpeed * 2);
-        smoke.scale.setScalar(0.23 + age * 0.89);
-        (smoke as T.Mesh<T.BufferGeometry, T.MeshPhongMaterial>).material.opacity = 0.43 * (1 - age);
-      }
-      o.rotation.z = wind.x * s.weather.windSpeed * -0.39;
-    }
+    for (const fire of this.fires.values()) fire.animate(t, s.weather);
   }
 
   draw(time: number, w: number, h: number) {
@@ -450,8 +437,11 @@ export class Scrub extends PlayView {
         if (!(e.species === 'iguana' && this.state.weather.kind === 'cold')) actor.animate(e.id + t, moving);
       }
       if (body) {
-        body.rotation.z = Math.sin(t * 1.73 + e.id) * (0.012 + this.state.weather.windSpeed * 0.083);
+        const { wind, windSpeed } = this.state.weather;
+        const sway = windSpeed * .096 + Math.sin(t * (1.73 + windSpeed) + e.id) * (.012 + windSpeed * .061);
+        body.rotation.set(wind.y * sway, body.rotation.y, -wind.x * sway, 'ZXY');
         if (wing) {
+          wing.root.visible = !this.rain && this.state.weather.kind !== 'cold' && !this.fires.size;
           wing.root.position.set(Math.sin(t * 0.73) * 1.17, 1.13 + 0.38 * Math.sin(t * 1.54), Math.cos(t * 0.75) * 1.24);
           wing.flap(t);
         }

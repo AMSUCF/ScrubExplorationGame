@@ -575,7 +575,7 @@ export class WorldScene extends PlayScene {
     const bolt = this.add.image(p.x, p.y + 12, tex(this, 'lightning')).setOrigin(0.5, 1).setDisplaySize(40, 150).setDepth(199995);
     this.tweens.add({ targets: bolt, alpha: 0, duration: 380, delay: 90, onComplete: () => bolt.destroy() });
     this.weatherFx.flash();
-    this.view?.bolt();
+    this.view?.bolt(strike.tx, strike.ty);
     audio.sfx('thunder', { delay: Math.min(2.5, d / 700), vol: Phaser.Math.Clamp(1.1 - d / 1600, 0.35, 1), pan: Phaser.Math.Clamp((p.x - this.robot.x) / 600, -0.8, 0.8) });
     if (!strike.ignited) return;
     this.fireFx.sync([{ tx: strike.tx, ty: strike.ty }]);
