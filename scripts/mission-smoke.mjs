@@ -47,6 +47,15 @@ try {
     await button('Start').waitFor();
     assert.equal(await page.locator('.app-loading').count(), 0);
     assert.equal(await page.locator('.title-landscape').count(), flat ? 1 : 0);
+    // Hit the projected cast using screen coordinates. Their buttons follow the
+    // animals, so they can move between Playwright's stability checks.
+    for (const name of ['bot', 'jay', 'tortoise', 'butterfly']) {
+      const friend = page.locator(`[data-friend="${name}"]`);
+      const rect = await friend.boundingBox();
+      await page.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await page.locator(`[data-friend="${name}"].greeting`).waitFor();
+    }
+    assert.equal(await save(), null, 'Meeting the cast must not start a game');
     if (!flat) {
       await button('Start').tap();
       await portrait('[data-begin="tutorial"] > img');
@@ -62,7 +71,16 @@ try {
       await page.locator('.coach-pill').tap();
       await button('Menu').tap();
       await portrait('.menu-bot');
-      await button('Resume').tap();
+      await button('Hide controls').tap();
+      await button('Show controls').waitFor();
+      assert.equal(await page.locator('.topbar').isVisible(), false);
+      assert.equal(await page.locator('.camera-controls').isVisible(), false);
+      await button('Show controls').tap();
+      await coach.waitFor();
+      await page.keyboard.press('h');
+      await button('Show controls').waitFor();
+      await page.keyboard.press('Escape');
+      await button('Backpack').waitFor();
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('scrubbot.save'))?.introSeen);
       await page.reload();
       await button('Continue').waitFor();

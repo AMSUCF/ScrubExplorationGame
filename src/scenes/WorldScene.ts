@@ -16,7 +16,6 @@ import { BASE_CENTER, POD, STATIONS, Station, isStationTile, stationTiles, tileC
 import { HAZARDS, INVASIVE_PLANTS, NativeAnimalId } from '../data/species';
 import { ActionResult, getActions, performAction } from '../systems/actions';
 import { batteryFraction } from '../systems/battery';
-import { zoneHealth } from '../systems/habitat';
 import { Grid, Tile } from '../systems/pathfind';
 import { recordSighting, unmetNeeds } from '../systems/population';
 import { Entity, GameState, isAnimal, isChoked, pxToTile } from '../systems/state';
@@ -243,11 +242,6 @@ export class WorldScene extends PlayScene {
   protected robotSpeed(): number {
     if (this.state.battery <= 0) return ROBOT_SPEED_EMPTY;
     return this.state.crate ? ROBOT_SPEED_CARRYING : ROBOT_SPEED;
-  }
-
-  protected zoneInfo() {
-    const zone = zoneAtPx(this.robot.x, this.robot.y);
-    return { zone, health: zone === 'base' ? null : zoneHealth(this.state, zone) };
   }
 
   protected recordPosition(): void {

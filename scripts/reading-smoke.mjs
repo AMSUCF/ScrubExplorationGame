@@ -55,8 +55,18 @@ try {
   await quiet();
   await speaker('.coach').tap();
   await speaking('.coach');
+  const pack = page.locator('.pack-panel');
+  assert.equal(await pack.isVisible(), false);
+  await button('Backpack').tap();
+  await pack.getByText('Litter bag').waitFor();
+  assert.match(await pack.innerText(), /Parts[\s\S]*Water/);
+  await page.keyboard.press('Escape');
+  assert.equal(await pack.isVisible(), false);
+  assert.equal(await page.locator('.overlay.in:not(.out)').count(), 0);
+  await button('Backpack').tap();
   await button('Today’s goals').tap();
   await speaking('.today-list');
+  assert.equal(await pack.isVisible(), false);
   await button('Today’s goals').tap();
   await quiet();
 

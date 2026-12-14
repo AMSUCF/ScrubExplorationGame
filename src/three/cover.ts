@@ -43,6 +43,44 @@ export function butterfly(parent: T.Object3D) {
   };
 }
 
+export type Friend = 'bot' | 'jay' | 'tortoise' | 'butterfly';
+
+/** Hit regions follow the actors through changes of pose and screen shape.
+ * Keeping buttons in the document gives each character a keyboard equivalent. */
+export class CoverCast {
+  private targets?: Record<Friend, HTMLElement>;
+  // The first frame is rendered before the title DOM exists. Keep those bounds
+  // for binding so even a still cover needs only one render at startup.
+  private boxes = new Map<Friend, Partial<CSSStyleDeclaration>>();
+  private start = -Infinity;
+  private actor?: Friend;
+
+  bind(targets?: Record<Friend, HTMLElement>) {
+    this.targets = targets;
+    if (targets) this.boxes.forEach((box, name) => Object.assign(targets[name].style, box));
+  }
+  play(actor: Friend) { this.actor = actor; this.start = performance.now(); }
+  get active() { return this.actor !== undefined; }
+  beat(actor: Friend) {
+    if (actor !== this.actor) return 0;
+    const t = clamp((performance.now() - this.start) / 2100, 0, 1);
+    if (t === 1) this.actor = undefined;
+    return t;
+  }
+
+  place(name: Friend, camera: T.PerspectiveCamera, center: T.Vector3, w: number, h: number) {
+    const size = camera.projectionMatrix.elements[5] / (camera.position.z - center.z) * .5;
+    const p = center.project(camera);
+    const percent = (n: number) => (100 * n).toFixed(2) + '%';
+    const box = {
+      left: percent(.5 + p.x * .5), top: percent(.5 - p.y * .5),
+      width: percent(size * w / camera.aspect), height: percent(size * h),
+    };
+    if (this.targets) Object.assign(this.targets[name].style, box);
+    else this.boxes.set(name, box);
+  }
+}
+
 /** Staged view of the restored scrub. The same rigs and vegetation appear in play. */
 export function cover() {
   const scene = new T.Scene(),
@@ -161,6 +199,21 @@ export function cover() {
   perch.add(stump.mesh());
   contact(perch, shade, 1, 1);
   const flutter = butterfly(scene);
+  const cast = new CoverCast();
+  // Scrub-jays carry acorns away from the oak and cache them in sand.
+  const nut = new Shapes().paint('wood');
+  nut.ball(0xcb6624, [0, 0, 0], [.075,.10,.075]);
+  nut.paint('cork').ball(0x654327, [0,.067,0], [.084,.048,.084]);
+  nut.rod(0x48301c,[0,.09,0],[.024,.144,0],.015,.011);
+  nut.ball(0xffcf76, [-.032,-.022,.062], [.013,.035,.01]);
+  const acorn = nut.mesh();
+  jay.root.add(acorn);
+  const snack = new Shapes();
+  wildflower(snack, 'bidens', [0, 0, 0], .31, .7, true);
+  const flower = snack.mesh();
+  tortoise.neck.add(flower);
+  flower.position.set(0,.085,.406);
+  flower.rotation.z = -1.28;
   function draw(time: number, w: number, h: number) {
     const aspect = w / h,
       portrait = aspect < 0.94;
@@ -188,17 +241,45 @@ export function cover() {
     home.scale.setScalar(0.914);
     shadows.position.set(home.position.x, 0.015, home.position.z);
     edge.forEach((e, i) => e.position.set((i === 0 ? -1 : 1) * width * 0.442, 0, portrait ? 1.21 : 1.25));
-    bot.animate(time);
+    const wave = cast.beat('bot'), nibble = cast.beat('tortoise');
+    const toss = cast.beat('jay'), loop = cast.beat('butterfly');
+    const bump = (t: number) => Math.sin(Math.PI * t) ** 2;
+    bot.animate(time, 0, wave > .24 && wave < .51);
+    bot.head.rotation.z += .38 * bump(wave) * Math.sin(wave * tau * 2);
+    bot.head.rotation.x -= .24 * bump(loop);
+    bot.arms[0].rotation.z -= bump(wave) * (.68 + .63 * Math.sin(wave * tau * 3));
+    bot.ears.forEach(ear => ear.rotation.z += .38 * Math.sin(wave * tau * 5) * bump(wave));
     tortoise.animate(time, false);
+    tortoise.neck.position.z = .388 - .32 * bump(Math.min(nibble * 3, 1));
+    const chew = bump(clamp((nibble - .28) / .72, 0, 1));
+    tortoise.neck.rotation.x += chew * (.31 + .23 * Math.sin(nibble * tau * 5));
+    flower.visible = chew > .01;
+    flower.scale.setScalar(Math.min(1, chew * 4));
     jay.animate(time, false);
+    const hop = bump(clamp((toss - .13) / .54, 0, 1));
+    jay.neck.rotation.x += .7 * bump(Math.min(1, toss * 6)) - .67 * hop;
+    jay.lowerBill!.rotation.x = .49 * bump(toss);
+    jay.root.position.y += .135 * hop;
+    acorn.visible = toss > .09 && toss < .81;
+    acorn.position.set(0, .51 + .92 * hop - .086 * bump(toss), .417 + .094 * hop);
+    acorn.rotation.x = .44 + 2 * tau * toss;
     flutter.root.position.set(
       bx - 0.731 * scale + 0.192 * Math.sin(time * 0.71),
       1.616 * scale + 0.115 * Math.sin(time * 1.661),
       -0.064,
     );
+    flutter.root.position.x += scale * (1.04 * bump(loop) + .31 * Math.sin(loop * tau * 2));
+    flutter.root.position.y += scale * (.42 * Math.sin(loop * tau) + .19 * bump(loop));
+    flutter.root.position.z += .64 * bump(loop);
+    flutter.root.rotation.z = -.43 * Math.sin(loop * tau * 2);
     flutter.root.rotation.x = 0.68;
     flutter.flap(time);
     light.sky.rotation.y = time * 0.006;
+    camera.updateMatrixWorld();
+    cast.place('bot', camera, new T.Vector3(bx, .82 * scale, 0), 1.2 * scale, 1.6 * scale);
+    cast.place('jay', camera, jay.root.position.clone().add(new T.Vector3(0, .31 * scale, 0)), .82 * scale, .61 * scale);
+    cast.place('tortoise', camera, tortoise.root.position.clone().add(new T.Vector3(0, .28 * scale, 0)), .96 * scale, .62 * scale);
+    cast.place('butterfly', camera, flutter.root.position.clone(), .46, .38);
   }
-  return { scene, camera, draw, cover: true };
+  return { scene, camera, draw, cover: true, cast };
 }

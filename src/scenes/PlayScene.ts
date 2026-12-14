@@ -4,7 +4,7 @@ import { PlayView, targetKey } from '../three/play';
 // keyboard support, wordless feedback, and saving. Subclasses describe their space and objects.
 import Phaser from 'phaser';
 import { BATTERY_DRIVE_DRAIN, REACH, TILE } from '../config';
-import { ZoneId, tileCenter } from '../data/map';
+import { tileCenter, zoneAtPx } from '../data/map';
 import { audio } from '../audio';
 import { playActionSound } from '../audio/actions';
 import { Robot, floatIcon } from '../entities/Robot';
@@ -80,7 +80,6 @@ export abstract class PlayScene extends Phaser.Scene {
   /** Re-sync sprites with state after something changed. */
   protected abstract refreshViews(): void;
   protected abstract robotSpeed(): number;
-  protected abstract zoneInfo(): { zone: ZoneId | null; health: number | null };
   /** The tile the robot would plant on. */
   protected abstract plantSpot(): Tile | null;
   /** Scene-specific results: entering/exiting the pod, sleeping. Return true if handled. */
@@ -117,7 +116,12 @@ export abstract class PlayScene extends Phaser.Scene {
     setKeyHandlers({
       interact: () => this.keyInteract(),
       choose: (i) => this.menu.open && this.menu.pick(i),
-      cancel: () => this.closeMenu(),
+      cancel: () => services.hud?.controlsHidden ? services.hud.hideControls(false) : this.closeMenu(),
+      toggleControls: () => {
+        if (this.busy) return;
+        this.closeMenu();
+        services.hud?.hideControls(!services.hud.controlsHidden);
+      },
       guide: () => void this.openGuide(),
     });
 
@@ -310,6 +314,7 @@ export abstract class PlayScene extends Phaser.Scene {
       this.approach(it);
       return;
     }
+    services.hud?.hideControls(false);
     this.menuTarget = it;
     this.hovered = null;
     this.menu.show(actions, (a) => this.choose(a), targetInfo(this.state, it.target), () => this.closeMenu());
@@ -582,7 +587,9 @@ export abstract class PlayScene extends Phaser.Scene {
   async openPause(): Promise<void> {
     if (isOverlayOpen() || this.busy) return;
     this.closeMenu();
-    if ((await showMenu(this.state)) !== 'new') {
+    const action = await showMenu(this.state);
+    if (action !== 'new') {
+      if (action === 'hide') services.hud?.hideControls(true);
       this.saveSoon();
       return;
     }
@@ -636,9 +643,10 @@ export abstract class PlayScene extends Phaser.Scene {
     if (outside && this.state.tutorial && !this.state.tutorial.did.move && Math.hypot(this.robot.x - this.moveFrom.x, this.robot.y - this.moveFrom.y) > 56) {
       noteTutorial(this.state, 'move');
     }
-    const { pointer, changed } = coach.sync(this.state, { overlay: isOverlayOpen(), robot: outside ? { x: this.robot.x, y: this.robot.y } : undefined });
+    const hidden = services.hud?.controlsHidden;
+    const { pointer, changed } = coach.sync(this.state, { overlay: isOverlayOpen() || !!hidden, robot: outside ? { x: this.robot.x, y: this.robot.y } : undefined });
     if (changed) this.saveSoon();
-    const show = pointer && !this.busy && !(this.menu.open && this.isMenuTarget(pointer));
+    const show = pointer && !hidden && !this.busy && !(this.menu.open && this.isMenuTarget(pointer));
     if (this.view) {
       const it = show && pointer.kind !== 'point' && pointer.kind !== 'self' ? this.pointerTarget(pointer) : null;
       const target = !show ? null : pointer.kind === 'point' ? pointer : pointer.kind === 'self' ? 'robot' : it && targetKey(it.target);
@@ -748,12 +756,11 @@ export abstract class PlayScene extends Phaser.Scene {
       g.strokeEllipse(ring.x, y, w, w * 0.42);
     }
 
-    // Habitat health checks nearby threats for every native plant. Only the
-    // readouts need this work. Keep motion, steering and the hand at frame rate.
+    // Keep the controls current without refreshing readouts at the render rate.
     if (this.time.now >= this.nextHudUpdate) {
       this.nextHudUpdate = this.time.now + 100;
-      const { zone, health } = this.zoneInfo();
-      services.hud?.update(this.state, zone, health, services.unseenGuide);
+      const zone = this.state.location === 'home' ? 'base' : zoneAtPx(this.robot.x, this.robot.y);
+      services.hud?.update(this.state, zone, services.unseenGuide);
     }
   }
 }

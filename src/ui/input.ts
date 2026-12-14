@@ -11,6 +11,7 @@ export interface KeyHandlers {
   /** Escape: close the radial menu. */
   cancel(): void;
   guide(): void;
+  toggleControls(): void;
 }
 
 let handlers: KeyHandlers | null = null;
@@ -45,6 +46,8 @@ export function initKeyboard(): void {
       handlers.cancel();
     } else if (e.code === 'KeyG') {
       handlers.guide();
+    } else if (e.code === 'KeyH') {
+      handlers.toggleControls();
     }
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));

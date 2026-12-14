@@ -1,9 +1,10 @@
 import * as T from 'three';
-import { cover } from './cover';
+import { cover, type CoverCast } from './cover';
 import { disposeTree } from './shapes';
 
 export interface View {
   cover?: boolean;
+  cast?: CoverCast;
   scene: T.Scene;
   camera: T.Camera;
   draw(time: number, w: number, h: number): void;
@@ -19,6 +20,7 @@ export class Stage {
   private pending: WebGLSync | null = null;
   private view?: View;
   private activity?: View;
+  get cast() { return this.view?.cast; }
   private width = 0;
   private height = 0;
   private elapsed = 0;
@@ -79,7 +81,7 @@ export class Stage {
   render(ms: number, still = false) {
     if (
       !this.view ||
-      (!this.activity && (still || (this.view.cover && (this.software || this.reduced.matches))) &&
+      (!this.activity && (still || (this.view.cover && (this.reduced.matches || (this.software && !this.cast?.active)))) &&
         ms &&
         this.width === innerWidth &&
         this.height === innerHeight)

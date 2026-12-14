@@ -1,31 +1,80 @@
 /* ---------- Tutorial: the start choice, the coach card, and button highlights ---------- */
 
-/* How would you like to begin? */
-.overlay.begin .card { width: min(100%, 520px); padding: 26px 24px 18px; text-align: left; }
-.overlay.begin h2 { margin: 6px 0 4px; font-family: Fraunces, Georgia, serif; font-size: 30px; font-weight: 650; line-height: 1.1; letter-spacing: -.02em; color: #466749; }
-.overlay.begin .begin-lede { margin: 0 0 16px; color: #6d795d; font-size: 14px; font-weight: 600; }
-.begin-options { display: grid; gap: 12px; }
-.overlay.begin .card button.begin-option {
-  display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 14px; align-items: center;
-  min-height: 0; padding: 14px 16px 14px 12px; text-align: left;
-  border: 2px solid #e6dcbd; border-radius: 18px; background: #fffaf0; box-shadow: 0 3px 0 #d8cba8;
-  font-size: inherit; font-weight: inherit; transition: border-color .15s, background .15s, translate .15s;
+/* At the trailhead, swap the Play sign for two paths. */
+.title[inert] :is(.title-copy,.title-controls,.friend) { visibility: hidden; }
+.title[inert] ~ .overlay.begin { background: #11352545; }
+.overlay.begin .card {
+  width: min(100%, 424px, 101dvh);
+  padding: 8px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  container-type: inline-size;
 }
-.overlay.begin .card button.begin-option:hover { border-color: #b9cf9f; background: #fbfdf3; translate: 0 -1px; }
-.overlay.begin .card button.begin-option.guided { border-color: #9dbb86; background: linear-gradient(135deg, #eff7e3, #fffaf0 70%); box-shadow: 0 3px 0 #8fae78; }
-.begin-option img { width: 70px; height: 70px; object-fit: contain; filter: drop-shadow(0 3px 3px #3d33281f); }
-.begin-copy { display: grid; gap: 3px; }
-.begin-copy b { font-family: Fraunces, Georgia, serif; font-size: 21px; font-weight: 650; line-height: 1.15; color: #466749; }
-.begin-copy small { font-size: 13px; line-height: 1.42; font-weight: 600; color: #6d6450; }
-.begin-copy em { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-style: normal; font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: #5d8a52; }
-.begin-copy em .pictogram { width: 16px; height: 16px; }
-.overlay.begin .card button.begin-back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 12px; padding: 6px 8px; border: 0; background: none; box-shadow: none; color: #768265; font-size: 13px; font-weight: 800; }
-.begin-back .pictogram { width: 18px; height: 18px; }
+.overlay.begin .read-heading { justify-content: center; gap: 15px; margin-bottom: 4cqw; }
+.overlay.begin h2 {
+  margin: 0;
+  font: 400 10cqw/1 'Lilita One', sans-serif;
+  color: #fff8d5;
+  -webkit-text-stroke: .2em #16392b;
+  paint-order: stroke;
+  text-shadow: 0 .08em #16392b;
+  rotate: -4deg;
+}
+@container (max-width: 316px) {
+  .overlay.begin .read-heading { gap: 7px; }
+  .overlay.begin h2 { font-size: 9cqw; white-space: nowrap; }
+}
+.begin-options { display: grid; gap: 2cqw; }
+.overlay.begin .card button.begin-option {
+  display: grid;
+  grid-template-columns: 22% 1fr;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+  padding: 0 15% 3% 2%;
+  aspect-ratio: 3.6;
+  text-align: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #402311;
+  rotate: -2deg;
+}
+.begin-option .waymark { position: absolute; width: 100%; height: 100%; inset: 0; z-index: -1; }
+.begin-option :is(.grain, .bolt) { display: none; }
+.begin-option img { width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 1px #502b0f84); rotate: -5deg; }
+.begin-option + .begin-option { rotate: 1deg; }
+.begin-copy { display: grid; gap: 1cqw; }
+.begin-copy b { font: 400 7.3cqw/1 'Lilita One', sans-serif; }
+.begin-copy small { font-size: max(13px, 4.25cqw); line-height: 1.1; font-weight: 900; }
+.overlay.begin .card button.begin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4cqw;
+  min-height: 42px;
+  padding: 4px 18px;
+  border: 2px solid #17352c;
+  background: #28654b;
+  color: #fff7cf;
+  font: 400 19px 'Lilita One', sans-serif;
+  border-radius: 6px 3px 8px 4px;
+  box-shadow: inset 0 3px #588e61, 0 3px #3f281a;
+}
+.begin-back .pictogram { width: 22px; height: 22px; }
+.begin .card button:is(:hover,:focus-visible) { filter: brightness(1.12); }
+@media (min-aspect-ratio: 6/5) and (min-width: 720px) {
+  .title[inert] ~ .overlay.begin { justify-items: start; padding-left: 3%; background: none; }
+  .title[inert] ~ .overlay.begin .card { width: min(46%, 424px, 101dvh); }
+}
+@media (max-aspect-ratio: 4/5) and (min-height: 560px) {
+  .title[inert] ~ .overlay.begin { align-items: start; padding-top: max(var(--safe-t), 3dvh); background: none; }
+  .title[inert] ~ .overlay.begin .card { width: min(100%, 424px, 56dvh); }
+}
 
-/* The pause menu's Tutorial toggle shows the little robot. */
-.menu .menu-bot { width: 30px; height: 30px; object-fit: contain; display: block; margin: 0 auto; }
-
-/* The coach sits under the HUD's inventory, where the gentle journey hints usually go. */
+/* Keep room for the guide below the tools. */
 .coach {
   position: absolute;
   top: var(--below-inventory, calc(126px + var(--safe-t)));
@@ -95,7 +144,6 @@
 @keyframes coach-bob { 50% { transform: translateY(-3px) rotate(-3deg); } }
 
 /* Things that sit at the same spot step down below the coach. */
-.hud .today-list { top: calc(var(--below-inventory, calc(126px + var(--safe-t))) + var(--coach-h, 0px)); }
 .hud:has(.action-dock:not([hidden])) .world-message { top: calc(var(--below-inventory, calc(126px + var(--safe-t))) + var(--coach-h, 0px)); }
 
 /* The button the coach wants pressed: a soft golden pulse and a tapping finger. */
@@ -119,9 +167,6 @@
   .coach-eyebrow { padding-right: 84px; letter-spacing: .02em; }
   .coach-bot { width: 36px; height: 36px; }
   .coach-title { font-size: 17px; }
-  .overlay.begin h2 { font-size: 25px; }
-  .overlay.begin .card button.begin-option { grid-template-columns: 52px minmax(0, 1fr); gap: 10px; }
-  .begin-option img { width: 52px; height: 52px; }
 }
 
 /* Landscape phones: the coach floats at the right, clear of the room and the left-hand HUD. */
@@ -131,13 +176,6 @@
   .coach-bot { width: 32px; height: 32px; }
   .coach-title { font-size: 16px; }
   .coach-text { font-size: 13px; line-height: 1.38; }
-  .hud .today-list { top: var(--below-inventory, calc(126px + var(--safe-t))); }
   .hud:has(.action-dock:not([hidden])) .coach .coach-text,
   .hud:has(.action-dock:not([hidden])) .coach .coach-actions { display: none; }
-  .overlay.begin .card { width: min(100%, 680px); padding: 16px 18px 10px; }
-  .overlay.begin h2 { font-size: 24px; }
-  .overlay.begin .begin-lede { margin-bottom: 10px; }
-  .begin-options { grid-template-columns: 1fr 1fr; }
-  .overlay.begin .card button.begin-option { grid-template-columns: 1fr; justify-items: start; gap: 6px; padding: 12px; }
-  .begin-option img { width: 48px; height: 48px; }
 }

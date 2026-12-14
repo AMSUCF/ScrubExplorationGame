@@ -46,7 +46,6 @@ button[data-listen] svg { width: 21px; height: 21px; }
 }
 .hud button[data-listen] span { display: none; }
 .hud .coach-reader button[data-listen] { min-width: 36px; min-height: 36px; }
-.hud .journey-hint:not([hidden]) { padding: 9px 12px; }
 .hud .today-list .read-heading { margin-bottom: 8px; }
 .hud .today-list h3 { margin: 0; }
 .hud .today-list li small { color: #586549; }
@@ -71,20 +70,11 @@ button[data-listen] svg { width: 21px; height: 21px; }
 .mon-listen [data-listen] span { display: none; }
 .monitor .mon-row.away { opacity: 1; }
 .monitor .mon-identity > span, .monitor .mon-details .need { color: #d0e8cd; }
-.overlay.menu .row button.toggle.muted {
-  color: #615c55;
-  background: #ece7dc;
-  opacity: 1;
-  box-shadow: inset 0 0 0 2px #c8c0b4;
-}
 .morning .read-heading { margin-bottom: 12px; }
 .morning .morning-heading { font-size: 19px; line-height: 1.25; color: #34523d; }
 .morning-line { display: flex; align-items: center; gap: 9px; }
 .morning-line + .morning-line { margin-top: 12px; }
 .morning-line img { flex: none; width: clamp(36px, 10vw, 56px); aspect-ratio: 1; object-fit: contain; }
-.overlay.menu .row button { flex: 1 0 92px; }
-.overlay.menu .row button[data-act="resume"] { margin: 0; flex-basis: 100%; }
-.overlay.menu .row button .pictogram { width: 26px; height: 26px; }
 
 .overlay.discovery .card { width: min(100%, 460px); padding: 18px 22px 22px; }
 :is(.discovery, .detail) .hero { width: clamp(96px, 18dvh, 150px); height: clamp(96px, 18dvh, 150px); }
@@ -144,5 +134,4 @@ button[data-listen] svg { width: 21px; height: 21px; }
 }
 @media (max-height: 490px) {
   .coach-reader .coach-bot { display: none; }
-  .hud .journey-hint:not([hidden]) { display: none; }
 }

@@ -1,13 +1,4 @@
 /* Habitat scale, readable tools, and calm close-up restoration work. */
-.topbar { gap: 6px; align-items: stretch; }
-.status { min-width: 110px; padding: 6px 8px; gap: 3px; }
-.battery-text { font-size: 13px; white-space: nowrap; }
-.battery-text small { font-size: 12px; margin-left: 2px; }
-.day { font-size: 12px; }
-.buttons { gap: 5px; align-items: flex-start; }
-.hud .buttons .icon-btn { width: 46px; height: 59px; padding: 5px 0; display: flex; flex-direction: column; gap: 0; border-radius: 15px; }
-.hud .buttons .icon-btn > .pictogram { width: 29px; height: 29px; }
-.hud .buttons small { font-size: 12px; line-height: 16px; }
 .zone { max-width: 210px; min-width: 92px; padding: 6px; gap: 3px; flex-wrap: wrap; align-content: center; }
 .zone-caption { flex: 1; display: flex; flex-direction: column; min-width: 50px; }
 .zone-name { font-size: 12px; line-height: 1.2; }
@@ -15,7 +6,6 @@
 .zone-icon { width: 27px; height: 27px; }
 .zone-bar { flex: 0 0 100%; height: 5px; }
 .zone.no-bar { flex: 1; }
-.inventory { top: calc(82px + var(--safe-t)); max-height: 65px; overflow: auto; }
 .chip { font-size: 12px; padding: 3px 7px; }
 .journey-hint { position: absolute; top: calc(126px + var(--safe-t)); left: 12px; max-width: min(310px, calc(100% - 24px)); padding: 8px 12px; border-radius: 12px; background: #fff8e6e8; box-shadow: 0 2px 8px #77674712; font-size: 13px; font-weight: 700; color: #617151; pointer-events: none; }
 .hud:has(.action-dock:not([hidden])) .journey-hint { display: none; }
@@ -82,10 +72,31 @@
 .care-butterfly { animation: flutter 1.8s ease-in-out infinite; transform-origin: 360px 140px; }
 @keyframes flutter { 50% { transform: translate(10px, -8px) rotate(7deg); } }
 
-.home-nav { position: fixed; bottom: calc(16px + var(--safe-b)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: #fbf4e0ef; border: 1px solid #fff8dd; border-radius: 19px; padding: 7px; z-index: 3; box-shadow: 0 3px 15px #4c50332b; }
-.home-nav button { border: none; padding: 5px 12px; border-radius: 13px; background: #eae6cc; display: flex; align-items: center; flex-direction: column; gap: 1px; min-width: 63px; min-height: 53px; font-size: 13px; }
-.home-nav img { width: 30px; height: 27px; object-fit: contain; }
-.home-nav button:hover { background: #dce4c4; }
+.home-nav {
+  position: fixed;
+  bottom: max(12px, var(--safe-b));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  z-index: 3;
+}
+.home-nav button {
+  border: 0;
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  display: grid;
+  justify-items: center;
+  min-width: 72px;
+  color: #fffbdd;
+  font: 400 15px/1 'Lilita One', sans-serif;
+  -webkit-text-stroke: 4px #163426;
+  paint-order: stroke;
+  text-shadow: 0 2px #163426;
+}
+.home-nav img { width: 48px; height: 41px; object-fit: contain; filter: drop-shadow(0 2px 1px #172e25aa); }
+.home-nav button:hover img, .home-nav button:focus-visible img { transform: scale(1.1) rotate(-5deg); }
 body:has(.overlay.in) .home-nav, body:has(.action-dock:not([hidden])) .home-nav { visibility: hidden; }
 .nursery .card { width: min(100%, 780px); text-align: left; }
 .nursery-head, .monitor-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -135,7 +146,6 @@ body:has(.overlay.in) .home-nav, body:has(.action-dock:not([hidden])) .home-nav 
 .morning .morning-heading { font-family: Fraunces, Georgia, serif; font-size: 27px; color: #6d8158; }
 .morning .tile { width: 112px; }
 .morning .tile small { font-size: 13px; line-height: 1.35; color: #817f63; }
-.menu .menu-label { display: block; font-size: 12px; margin-top: 5px; }
 
 @media (max-width: 680px) {
   .care-pause span { display: none; }
@@ -172,21 +182,9 @@ body:has(.overlay.in) .home-nav, body:has(.action-dock:not([hidden])) .home-nav 
   .overlay.nursery .jar-card button { font-size: 13px; padding: 6px; }
 }
 @media (max-width: 350px) {
-  .status { min-width: 86px; }
-  /* The icon, value and accessible Battery meter label remain; the extra word
-     otherwise clips inside the narrow battery pill on small phones. */
-  .battery-text small { display: none; }
-  .hud .buttons .icon-btn { width: 40px; }
-  .zone { min-width: 65px; }
-  .zone-icon { display: none; }
-  .zone-caption { min-width: 0; }
-  .zone-name { font-size: 12px; }
-  .zone-health { font-size: 13px; }
-  .journey-hint { font-size: 13px; }
-  .home-nav button { padding: 5px 8px; }
+  .home-nav button { min-width: 66px; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  .journey-hint { display: none; }
   .action-dock { left: auto; right: 12px; width: 340px; bottom: 10px; }
   .action-panel header p { max-height: 32px; overflow: auto; }
   .action-dock .rbtn { min-height: 82px; }

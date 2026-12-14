@@ -45,7 +45,7 @@ export class HomeScene extends PlayScene {
   private furniture!: Phaser.GameObjects.Container;
   private blockers!: Phaser.Physics.Arcade.StaticGroup;
   private level = 0;
-  private labels: Phaser.GameObjects.Text[] = [];
+  private boardLabel?: Phaser.GameObjects.Text;
   private labelScale = 1;
   private spawn: 'door' | 'cradle' | { x: number; y: number } = 'door';
 
@@ -109,7 +109,7 @@ export class HomeScene extends PlayScene {
     const { w, h } = this.size;
     const vw = this.scale.width / dpr;
     const vh = this.scale.height / dpr;
-    const top = Math.max(100, services.hud?.topStack() ?? 0) + 8;
+    const top = Math.max(56, services.hud?.topStack() ?? 0) + 8;
     const nav = document.querySelector<HTMLElement>('.home-nav')?.getBoundingClientRect();
     const bottom = Math.min(vh - 76, nav && nav.height ? nav.top : vh - 85) - 8;
     const band = Math.max(80, bottom - top);
@@ -137,7 +137,7 @@ export class HomeScene extends PlayScene {
 
   private setLabelScale(scale: number): void {
     this.labelScale = scale;
-    for (const label of this.labels) label.setScale(scale).setResolution(3 * scale).setVisible(scale <= LABEL_MAX_SCALE);
+    this.boardLabel?.setScale(scale).setResolution(3 * scale);
   }
 
   private addHomeNavigation(): void {
@@ -185,7 +185,7 @@ export class HomeScene extends PlayScene {
     }
     this.tweens.killTweensOf(this.furniture.getAll());
     this.furniture.removeAll(true);
-    this.labels = [];
+    this.boardLabel = undefined;
     this.blockers.clear(true, true);
     const add = <T extends Phaser.GameObjects.GameObject>(o: T) => {
       this.furniture.add(o);
@@ -223,12 +223,14 @@ export class HomeScene extends PlayScene {
         const led = add(this.add.circle(x + 14, y - 3, 1.4, 0x7fe3b0));
         this.tweens.add({ targets: led, alpha: 0.2, duration: 700, yoyo: true, repeat: -1 });
       }
-      const labels: Partial<Record<HomeItem['kind'], string>> = { monitor: 'Wildlife', board: 'Memories', bench: 'Workshop', cradle: 'Recharge' };
-      if (labels[it.kind]) {
+      // The other stations already have labeled shortcuts along the bottom.
+      if (!stage && it.kind === 'board') {
         const tex = ITEM_TEX[it.kind]!;
         const height = this.textures.get(tex).getSourceImage().height / ART_SCALE;
-        const label = add(this.add.text(x, y - height - 5, labels[it.kind]!, { fontFamily: 'Nunito', fontSize: `${LABEL_FONT}px`, color: '#5e6a4f', backgroundColor: '#f9efd9', padding: { x: 4, y: 2 } }).setOrigin(.5, 1).setResolution(3 * this.labelScale).setScale(this.labelScale).setVisible(this.labelScale <= LABEL_MAX_SCALE));
-        this.labels.push(label);
+        this.boardLabel = add(this.add.text(x, y - height - 5, 'Memories', {
+          fontFamily: 'Nunito', fontSize: `${LABEL_FONT}px`, color: '#5e6a4f',
+          backgroundColor: '#f9efd9', padding: { x: 4, y: 2 },
+        }).setOrigin(.5, 1).setResolution(3 * this.labelScale).setScale(this.labelScale));
       }
       for (const t of this.footprint(it)) {
         const zone = this.add.zone(t.tx * T + T / 2, t.ty * T + T / 2, T - 4, T - 6);
@@ -302,10 +304,6 @@ export class HomeScene extends PlayScene {
     return ROBOT_SPEED * 0.8;
   }
 
-  protected zoneInfo() {
-    return { zone: 'base' as const, health: null };
-  }
-
   protected plantSpot() {
     return null;
   }
@@ -367,6 +365,7 @@ export class HomeScene extends PlayScene {
 
   update(_time: number, delta: number): void {
     this.updatePlay(delta);
+    this.boardLabel?.setVisible(this.labelScale <= LABEL_MAX_SCALE && !services.hud?.controlsHidden);
     if (this.view && !isOverlayOpen()) stage?.render(delta);
   }
 }

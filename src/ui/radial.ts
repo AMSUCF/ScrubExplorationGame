@@ -61,7 +61,7 @@ export class RadialMenu {
       <header><div><h2>${safe(this.context.name)}</h2><p>${safe(this.context.detail)}</p></div>${listen}<button class="action-close" data-close-action aria-label="Dismiss actions">${ICON.close}</button></header>
       <div class="action-options">${actions.map((a, i) => {
         const icon = a.tex ? `<img class="tex" src="${services.icon(a.tex)}" alt=""/><span class="verb">${a.icon}</span>` : `<span class="emoji">${a.icon}</span>`;
-        const cost = a.parts !== undefined ? `${ICON.parts} ${a.parts} parts` : a.cost ? `${ICON.battery} ${a.cost} energy` : 'No energy';
+        const cost = a.parts !== undefined ? `${ICON.parts} ${a.parts} ${a.parts === 1 ? 'part' : 'parts'}` : a.cost ? `${ICON.battery} ${a.cost} energy` : '';
         return `<button class="rbtn${a.enabled ? '' : ' off'}" data-i="${i}" data-verb="${a.verb}" aria-label="${safe(a.label)}" aria-disabled="${!a.enabled}" title="${safe(a.enabled ? a.label : blocked(a))}"><span class="action-art">${icon}</span><span class="action-label">${safe(a.label)}</span><span class="action-cost">${a.enabled ? cost : safe(blocked(a))}</span><span class="kbd">${i + 1}</span></button>`;
       }).join('')}</div><p class="action-hint" role="status"></p></section>`);
     bindVoice(this.root, this.context.voice, false);

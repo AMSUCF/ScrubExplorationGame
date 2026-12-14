@@ -16,6 +16,8 @@ Use the [Florida scrub plant calendar](https://anastasiasalter.net/ScrubExplorat
 
 Open a hosted build in a current browser, or open the self-contained **Scrub-Bot-3D.html** created with `npm run standalone`. The 3D view requires WebGL 2. Devices without it automatically get the illustrated overhead game. Add `?flat` to the URL to choose that version explicitly.
 
+Before you press **Play**, try tapping Scrub Bot, the jay, the gopher tortoise and the butterfly. They each have a surprise. You can play with them without starting a game or changing your save.
+
 Each new game opens with a Florida scrub-jay, an acorn and a call for help. Watch for the white plumes of cogongrass. You’ll see them again near the pod. Pause the story to read, use the gold arrow to move ahead, or choose **Skip**. Keyboard players can use **Space**, **Right Arrow** and **Esc**. Choose **Story** on the title screen to watch again without changing your save.
 
 New players can choose **Show me around** for a guided first three days. Follow the tapping hand and highlighted buttons to restore the rosemary, care for seedlings and meet the neighbors. You can tuck away the coach, skip it, or resume it from **Pause**. Choose **I know the way** to explore with short hints instead.
@@ -25,6 +27,8 @@ New players can choose **Show me around** for a guided first three days. Follow 
 - Use the curved arrows to turn or the magnifier to cycle through three distances. On a keyboard, use **Q** and **R** to turn and **V** to change view. Right-drag and the scroll wheel give finer control.
 - Choose **Scan**. In the discovery card or field guide (**G**), select **Look in 3D** to turn a specimen and look for its identifying features. Drag the model or press the turn buttons. **See illustration** restores the painted view.
 - Choose **Listen** or the small speaker on a card to hear it again. Press **Stop** to keep reading at your own pace. The **Voices** switch under **Pause** works independently of music and sounds.
+- The backpack shows what you’re carrying, how much of the habitat you’ve restored, the weather and your level. Its counter shows how full the litter bag is. Tap the leaf with a question mark to reopen a field hint.
+- For a clear view, choose **Pause** and **Hide controls**, or press **H**. Tap the eye or press **H** again to bring the tools back. Choosing an action also brings them back.
 - Tap **Today** to see three daily goals. Tap Scrub Bot to plant a seedling or head home. Use **Rest** in the pod to start a new day.
 
 The game saves automatically in your browser using the original save format. Keep the same site and browser profile to continue an existing game. A downloaded copy has separate local storage. Browser support for saving on local files varies.
@@ -77,7 +81,7 @@ Scrub Bot and the jay use two English voices from [Pocket TTS](https://huggingfa
 - **Animals:** a call for every animal (the scrub-jay's raspy *shreep*, a meow, tegu hiss, mouse squeaks…), played on sightings, scans, thought bubbles and captures.
 - **Actions:** each one has its own sound.
 
-The HUD speaker mutes all three channels and restores the individual choices when you unmute. Choosing **Listen** while voices are off turns them back on.
+The yellow horn mutes all three channels and restores the individual choices when you unmute. Choosing **Listen** while voices are off turns them back on.
 
 ## Develop
 

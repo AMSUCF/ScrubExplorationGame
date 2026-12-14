@@ -1,4 +1,6 @@
-import { artUrl, portraitUrl } from '../art/url';
+import { eye, waymark } from '../art/trail';
+import { portraitUrl } from '../art/url';
+import { meetFriends, welcome } from './title';
 import { fieldLens } from '../three/fieldLens';
 import { LINES, morningLines, type Line, type Clip } from '../data/lines';
 import { taskLine } from '../systems/tasks';
@@ -80,11 +82,15 @@ function onEscape(root: HTMLElement, close: () => void) {
 
 const img = (key: string, cls = '') => `<img class="${cls}" src="${icon(key)}" alt="" />`;
 
-/** Wordless confirm: the first tap arms the button (it wiggles and shows ❗), the second commits. */
+/** Keep the button in place and require a second press before offering a fresh start. */
 function armable(btn: HTMLElement): boolean {
   if (btn.classList.contains('armed')) return true;
   btn.classList.add('armed');
-  setTimeout(() => btn.classList.remove('armed'), 2500);
+  btn.textContent = 'Tap again to reset';
+  setTimeout(() => {
+    btn.classList.remove('armed');
+    btn.textContent = 'New game';
+  }, 2500);
   return false;
 }
 
@@ -97,24 +103,25 @@ export function chooseBeginning(): Promise<boolean | null> {
   return new Promise((resolve) => {
     const { root, close } = overlay(
       'begin',
-      `<div class="read-heading"><div class="eyebrow">${ICON.sparkle} A fresh beginning</div>${listen}</div>
-       <h2>How would you like to begin?</h2>
-       <p class="begin-lede">${LINES.begin}</p>
+      `<div class="read-heading"><h2>Ready to roll?</h2>${listen}</div>
        <div class="begin-options">
-         <button class="begin-option guided" data-begin="tutorial" aria-label="Start with the tutorial">
-           <img src="${icon('robot')}" alt="" />
-           <span class="begin-copy"><b>Show me around</b><small>Let Scrub Bot guide your first three days.</small><em>${ICON.heart} Best for first-time helpers</em></span>
+         <button class="begin-option" data-begin="tutorial" aria-label="Start with the tutorial">
+           ${waymark}<img src="${icon('robot')}" alt="" />
+           <span class="begin-copy"><b>Show me around</b><small>Get help for three days</small></span>
          </button>
          <button class="begin-option" data-begin="free" aria-label="Start without the tutorial">
-           <img src="${icon('pod0')}" alt="" />
-           <span class="begin-copy"><b>I know the way</b><small>Explore at your own pace with hints and a field guide.</small></span>
+           ${waymark}<img src="${icon('pod0')}" alt="" />
+           <span class="begin-copy"><b>I know the way</b><small>Explore on my own</small></span>
          </button>
        </div>
        <button class="begin-back" data-begin="back" aria-label="Back">${ICON.back}<span>Back</span></button>`,
     );
+    const title = document.querySelector<HTMLElement>('.title');
+    if (title) title.inert = true;
     bindVoice(root, 'begin');
     root.querySelector('.card')?.setAttribute('aria-label', 'How would you like to begin?');
     const done = (pick: boolean | null) => {
+      if (title) title.inert = false;
       close();
       resolve(pick);
     };
@@ -131,34 +138,8 @@ export function chooseBeginning(): Promise<boolean | null> {
 export function showTitle(hasSave: boolean): Promise<TitleChoice> {
   return new Promise((resolve) => {
     const in3D = document.documentElement.classList.contains('in-3d');
-    const { root, close } = overlay(
-      'title',
-      `${in3D ? '' : `<picture>
-         <source media="(max-aspect-ratio: 65/100)" srcset="${artUrl('splash-tall.webp')}" />
-         <source media="(max-aspect-ratio: 94/100)" srcset="${artUrl('splash-tablet.webp')}" />
-         <img class="title-landscape" src="${artUrl('splash.webp')}" alt="" />
-       </picture>`}
-       <div class="title-wash"></div>
-       <div class="title-controls">
-         <button class="title-story" data-act="story" aria-label="Watch opening story"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="4" width="20" height="16" rx="4"/><path fill="currentColor" stroke="none" d="M10 7.5 17 12 10 16.5Z"/></svg>Story</button>
-         <button class="icon-btn title-sound" data-act="sound" aria-label="Sound" aria-pressed="${audio.soundOn}">${audio.soundOn ? ICON.sound : ICON.mute}</button>
-         <button class="icon-btn" data-act="help" aria-label="How to play">?</button>
-       </div>
-       <main class="title-copy">
-         <h1 aria-label="Scrub Bot"><span data-word="Scrub">Scrub</span><span data-word="Bot">Bot</span>
-           <svg aria-hidden="true" class="sprout" viewBox="0 0 110 90" fill="#8cce47" stroke="#143f37" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
-            <path d="M49 80Q58 48 68 39M54 63Q45 46 35 43" fill="none"/>
-            <path d="M56 53Q50 7 104 7Q103 53 56 53Z"/><path d="M48 53Q44 22 6 23Q11 56 48 53Z" fill="#bee94e"/>
-            <path d="M56 53L79 31M48 53L30 40" stroke-width="4"/>
-           </svg>
-         </h1>
-         <p class="title-description">A Florida scrub adventure</p>
-         <div class="title-actions">
-           <button class="primary title-start" data-act="${hasSave ? 'continue' : 'new'}" aria-label="${hasSave ? 'Continue' : 'Start'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4Q5 1 8 2L21 10Q24 12 21 14L8 22Q5 23 5 20Z"/></svg>${hasSave ? 'Continue' : 'Play'}</button>
-           ${hasSave ? '<button class="title-new" data-act="new" aria-live="polite">New game</button>' : ''}
-         </div>
-       </main>`,
-    );
+    const { root, close } = overlay('title', welcome(hasSave));
+    const retire = meetFriends(root);
     let choosing = false;
     root.addEventListener('click', async (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
@@ -169,6 +150,7 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
           <p>${LINES.help}</p>
           <p>Pick up litter and pull weeds to help wildlife come home.</p>
           <p>Sleep in the pod to recharge. Your game saves here as you play.</p>
+          <p>Tap the backpack to check your supplies. Choose Hide controls in the pause menu for a clear view. Tap the eye to bring them back.</p>
           ${in3D ? '<p><b>Look around.</b> Use the camera arrows to turn and the magnifier to change your view. On a keyboard, use Q, R and V.</p>' : ''}
           <button class="primary" data-close>Got it</button>`);
         bindVoice(help.root, 'help');
@@ -182,19 +164,12 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
         audio.unlock();
         audio.toggleAll();
         const on = audio.soundOn;
-        btn!.innerHTML = renderIcons(on ? ICON.sound : ICON.mute);
         btn!.setAttribute('aria-pressed', String(on));
         return;
       }
-      if (act === 'new' && hasSave && !armable(btn!)) {
-        btn!.textContent = 'Tap again to reset';
-        setTimeout(() => {
-          if (!root.isConnected) return;
-          btn!.textContent = 'New game';
-        }, 2500);
-        return;
-      }
+      if (act === 'new' && hasSave && !armable(btn!)) return;
       if (act === 'story' || act === 'continue') {
+        retire();
         close();
         resolve({ start: act });
       } else if (act === 'new') {
@@ -207,6 +182,7 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
           btn?.focus({ preventScroll: true });
           return;
         }
+        retire();
         close();
         resolve({ start: 'new', tutorial });
       }
@@ -565,25 +541,24 @@ export function showBoard(state: GameState): Promise<void> {
   });
 }
 
-export function showMenu(state: GameState): Promise<'resume' | 'new'> {
+export function showMenu(state: GameState): Promise<'resume' | 'new' | 'hide'> {
   return new Promise((resolve) => {
-    const s = state.stats;
+    const toggle = (act: string, label: string, on: boolean, icon = '') =>
+      `<button data-act="${act}" aria-label="${label}" aria-pressed="${on}">${icon}${label}</button>`;
     const { root, close } = overlay(
       'menu',
-      `<h2>A little breather</h2>
-       <div class="mon-stats">
-         <span>${img('cogon')}${s.invasivesRemoved}</span><span>${ICON.bag}${s.trashCollected}</span>
-         <span>${ICON.plant}${s.planted}</span><span>${ICON.truck}${s.relocated}</span>
-         <span>${ICON.postcard}${state.postcards.length}</span>
+      `<h2>Paused</h2>
+       <button data-act="resume" aria-label="Resume">Keep exploring</button>
+       <div class="settings">
+         ${toggle('music', 'Music', audio.musicOn)}
+         ${toggle('voice', 'Voices', audio.voiceOn)}
+         ${toggle('sfx', 'Sound effects', audio.sfxOn)}
+         ${tutorialUnfinished(state) ? toggle('tips', 'Tutorial tips', tutorialActive(state), img('robot','menu-bot')) : ''}
        </div>
-       <div class="row">
-         <button class="primary big-icon" data-act="resume" aria-label="Resume">▶<span class="menu-label">Keep exploring</span></button>
-         <button class="big-icon toggle${audio.musicOn ? '' : ' muted'}" data-act="music" aria-label="Music" aria-pressed="${audio.musicOn}">🎵<span class="menu-label">Music</span></button>
-         <button class="big-icon toggle${audio.voiceOn ? '' : ' muted'}" data-act="voice" aria-label="Voices" aria-pressed="${audio.voiceOn}">${ICON.sound}<span class="menu-label">Voices</span></button>
-         <button class="big-icon toggle${audio.sfxOn ? '' : ' muted'}" data-act="sfx" aria-label="Sound effects" aria-pressed="${audio.sfxOn}">🔔<span class="menu-label">Sounds</span></button>
-         ${tutorialUnfinished(state) ? `<button class="big-icon toggle${tutorialActive(state) ? '' : ' muted'}" data-act="tips" aria-label="Tutorial tips" aria-pressed="${tutorialActive(state)}"><img class="menu-bot" src="${icon('robot')}" alt="" /><span class="menu-label">Tutorial</span></button>` : ''}
-         ${document.fullscreenEnabled ? '<button class="big-icon" data-act="full" aria-label="Fullscreen">⛶</button>' : ''}
-         <button class="big-icon" data-act="new" aria-label="New game">✦<span class="menu-label">Start fresh</span></button>
+       <button data-act="hide" aria-label="Hide controls">${eye} Hide controls <kbd>H</kbd></button>
+       <div class="pause-actions">
+         ${document.fullscreenEnabled ? '<button data-act="full">Fullscreen</button>' : ''}
+         <button data-act="new" aria-live="polite" aria-label="New game">New game</button>
        </div>`,
     );
     root.addEventListener('click', (e) => {
@@ -592,14 +567,12 @@ export function showMenu(state: GameState): Promise<'resume' | 'new'> {
       if (act === 'music' || act === 'sfx' || act === 'voice') {
         audio.toggle(act);
         const on = audio[`${act}On`];
-        btn!.classList.toggle('muted', !on);
         btn!.setAttribute('aria-pressed', String(on));
         return;
       }
       if (act === 'tips') {
         const on = !tutorialActive(state);
         setTutorialTips(state, on);
-        btn!.classList.toggle('muted', !on);
         btn!.setAttribute('aria-pressed', String(on));
         return;
       }
@@ -609,7 +582,7 @@ export function showMenu(state: GameState): Promise<'resume' | 'new'> {
         return;
       }
       if (act === 'new' && !armable(btn!)) return;
-      if (act === 'resume' || act === 'new') {
+      if (act === 'resume' || act === 'new' || act === 'hide') {
         close();
         resolve(act);
       }

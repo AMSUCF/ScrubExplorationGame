@@ -17,7 +17,7 @@
   display: flex;
   gap: 10px;
 }
-.mission button, .overlay.title button.title-story {
+.mission button {
   border-radius: 50px;
   min-height: var(--touch, 42px);
   min-width: var(--touch, 42px);
@@ -37,9 +37,8 @@
 .mission button:hover { filter: brightness(1.07); }
 .mission button:active { translate: 0 2px; }
 .mission-sound .pictogram { width: 1.65em; height: 1.65em; }
-.mission svg, .overlay.title button.title-story svg { width: 1.18em; height: 1.18em; }
-.mission .mission-skip, .overlay.title button.title-story { padding: 0 .95em; }
-.overlay.title button.title-story { border-width: 3px; align-self: stretch; min-height: 0; font-size: clamp(15px, 1.55vw, 22px); }
+.mission svg { width: 1.18em; height: 1.18em; }
+.mission .mission-skip { padding: 0 .95em; }
 .mission-card {
   position: absolute;
   left: 50%;
@@ -113,12 +112,10 @@
   }
   .mission-portrait { position: absolute; width: 3.5em; top: -2.5em; left: .55em; z-index: 1; }
   .mission-speech strong { left: 2.9em; padding-left: 1.4em; }
-  .overlay.title button.title-story { padding: 0 .64em; border-width: 2px; }
 }
 @media (max-height: 510px) and (orientation: landscape) {
   .mission-card { font-size: 16px; padding: 1.04em 1em 1.07em; gap: .75em; }
   .mission-steps { bottom: .46em; }
   .mission-portrait { max-width: 3.3em; justify-self: center; }
   .mission-speech strong { top: -.95em; }
-  .overlay.title button.title-story { border-width: 2px; }
 }

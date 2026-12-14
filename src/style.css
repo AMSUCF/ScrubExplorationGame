@@ -825,20 +825,7 @@ button.chip {
   }
 }
 
-.overlay button.big-icon {
-  min-width: 72px;
-  font-size: 26px !important;
-  line-height: 1;
-}
-
-.overlay button.armed {
-  background: #f7c9b8 !important;
-  animation: shake 0.3s;
-}
-
-.overlay button.armed::after {
-  content: ' ❗';
-}
+.overlay button.armed { animation: shake .3s; }
 
 .pict {
   font-size: 30px;
@@ -1186,10 +1173,6 @@ button.chip {
   font-size: 12px;
 }
 
-.overlay button.toggle.muted {
-  opacity: 0.45;
-  text-decoration: line-through;
-}
 
 /* Less card-like, more like warm paper and little wooden buttons in the play UI. */
 .panel, .icon-btn { border: 1px solid #fff5d9; background: #fbf5e6f2; }

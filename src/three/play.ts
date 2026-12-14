@@ -226,7 +226,11 @@ export abstract class PlayView implements View {
   }
 
   highlight(target?: Target) {
-    this.selected = target ? targetKey(target) : undefined;
+    const key = target ? targetKey(target) : undefined;
+    if (key === this.selected) return;
+    if (this.selected) this.labels.get(this.selected)?.element.classList.remove('pointed');
+    this.selected = key;
+    if (key) this.labels.get(key)?.element.classList.add('pointed');
   }
 
   /** The same coach drives both views. Project its target only once the current camera is ready. */
@@ -336,8 +340,8 @@ export abstract class PlayView implements View {
       }
       element.hidden = false;
       const x = edge ? clamp(p.x, 54, this.w - 54) : p.x;
-      // Edge pins extend 44px above their anchors. Leave room for the scaled inventory in free play.
-      const minY = Math.max(Math.min(174, this.h * 0.43), this.coachTop + 54);
+      // Clear the actual tools rather than pushing the objective deep into the scene.
+      const minY = Math.max(110, this.coachTop + 54);
       const y = edge ? clamp(p.y, Math.min(minY, this.h - 100), this.h - 100) : p.y;
       element.style.left = x + 'px';
       element.style.top = y + 'px';
