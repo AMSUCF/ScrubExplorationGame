@@ -24,6 +24,9 @@ const species = [
   'palmetto',
   'hickory',
   'oak',
+  'edge',
+  'fire',
+  'thicket',
 ];
 mkdirSync('screenshots', { recursive: true });
 const browser = await chromium.launch();
@@ -74,6 +77,32 @@ try {
     assert.ok(await model.getAttribute('aria-label'), id + ' has no accessible name');
     await page.screenshot({ path: 'screenshots/specimen-' + id + '.png' });
     await page.getByRole('button', { name: 'Turn specimen right' }).click();
+    const choices = page.locator('.plant-stages');
+    if (species.indexOf(id) >= 8) {
+      await choices.waitFor();
+      assert.equal(await choices.locator('[data-phase]').count(), 4);
+      if (id === 'oak') await page.getByRole('button', { name: 'See myrtle oak' }).click();
+      const name = await choices.locator('strong').innerText();
+      if (id === 'oak') assert.equal(name, 'Myrtle oak');
+      for (const phase of [3, 0, 2, 1]) {
+        const button = choices.locator(`[data-phase="${phase}"]`);
+        await button.click();
+        assert.equal(await button.getAttribute('aria-pressed'), 'true');
+        const label = await button.locator('span').textContent();
+        assert.equal(await model.getAttribute('aria-label'), name + ' · ' + label);
+        if (id === 'oak' && phase === 3) {
+          await page.waitForFunction(() => document.querySelector('.detail .is-reading') && window.__audio.dialogue.level > 0);
+          assert.match(await page.locator('.field-lens p').innerText(), /another year/);
+        }
+        if (id === 'hickory' && phase === 3) await page.screenshot({ path: 'screenshots/winter-buds.png' });
+      }
+      if (id === 'oak') {
+        await page.setViewportSize({ width: 375, height: 740 });
+        await page.screenshot({ path: 'screenshots/myrtle-phone.png' });
+        await page.getByRole('button', { name: 'See sand live oak' }).tap();
+        await page.setViewportSize({ width: 1200, height: 800 });
+      }
+    } else assert.equal(await choices.isVisible(), false);
     await page.getByRole('button', { name: 'Back', exact: true }).click();
   }
   await page.reload();
@@ -82,7 +111,7 @@ try {
   const saved = await page.evaluate(() => window.__game.scene.getScene('World').state.scanned);
   for (const id of species) assert.ok(saved.includes(id), 'Missing saved observation for ' + id);
   assert.deepEqual(problems, []);
-  console.log('STANDALONE OK — offline launch, camera, all 16 specimens and saved observations.');
+  console.log('STANDALONE OK — offline launch, camera, all field specimens, 48 plant stages and saved observations.');
 } finally {
   await browser.close();
 }

@@ -47,7 +47,7 @@ describe('painted 3D models', () => {
 
   it('keeps each pod or oak in one batch and reduces the oak in lightweight mode', () => {
     const oak = plant('oak', 4);
-    const small = plant('oak', 4, 3, false, false, undefined, true);
+    const small = plant('oak', 4, { lite: true });
     expect(small.geometry.index!.count).toBeLessThan(oak.geometry.index!.count);
     for (const mesh of [oak, small, pod(), pod(2)]) {
       const { position, uv } = mesh.geometry.attributes;

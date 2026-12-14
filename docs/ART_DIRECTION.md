@@ -18,6 +18,17 @@ Keep the atlas alive when disposing of a specimen or changing scenes. All the mo
 it. Check the identifying marks at both field and guide scale. Scrub oaks have low twisting
 branches, hickories have paired leaflets, and Brazilian pepper carries clusters of red fruit.
 
+## Trees, shrubs, vines and grasses
+
+Follow the [botanical references and plant calendar](PLANT_CYCLES.md) when revising a plant.
+Keep the main stem, branch forks and roots in place between stages. Give each species a
+distinct leaf shape or branching habit that players can recognize even before they see fruit.
+Keep fruit and seed heads large enough to resolve beside the robot.
+
+Run `npm run art:render` after changing the geometry. The illustrated view shares the
+same four growth stages, including a separate sheet for young plants. Run `npm run art:guide`
+to update the printable calendar, then `npm run art:check` to check the edges of every frame.
+
 ## Wildflowers of the Florida scrub
 
 `src/three/wildflowers.ts` builds the stems, leaves and flowers in a shared mesh.

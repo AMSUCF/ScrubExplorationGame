@@ -95,6 +95,22 @@ for (const font of ['nunito', 'fraunces']) {
   const bytes = await readFile(path.join(root, `public/fonts/${font}-latin.woff2`));
   assert.equal(bytes.subarray(0, 4).toString(), 'wOF2', `${font}: invalid font`);
 }
+const plantSheets = JSON.parse(await readFile(path.join(root, 'src/art/plantSheets.json'), 'utf8'));
+for (const { key, size, rows } of plantSheets) {
+  const { data, info } = await sharp(path.join(dir, key + '.webp')).extractChannel('alpha').raw().toBuffer({ resolveWithObject: true });
+  assert.equal(info.width, size * 4);
+  assert.equal(info.height, size * rows.length);
+  for (const [r, plant] of rows.entries()) for (let col = 0; col < 4; col++) {
+    let visible = 0, clipped = 0;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      if (data[(r * size + y) * info.width + col * size + x] < 16) continue;
+      visible++;
+      if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) clipped++;
+    }
+    assert(visible > size * size * .007, `Missing ${plant} stage ${col}`);
+    assert.equal(clipped, 0, `Clipped ${plant} stage ${col}`);
+  }
+}
 const splash = await sharp(path.join(dir, 'splash.webp')).metadata();
 assert(splash.width >= 1440 && splash.width > splash.height, 'Splash must be a large landscape illustration');
 for (const file of ['splash-tall.webp', 'splash-tablet.webp']) {
@@ -110,4 +126,4 @@ for (const file of ['../scrub-bot.png', 'scrub-bot-loading.webp', 'robot-portrai
   assert(alpha.every((a, i) => a < 32 || (i >= width && i < width * (height - 1) && i % width > 0 && i % width < width - 1)),
     `${file}: a character touches the edge of its frame`);
 }
-console.log(`ART OK — ${manifest.length} assets, ${required.length} original + ${requests.length} second-brief keys and ${flowers.length - 1} wildflower life cycles, 4× sRGB delivery, transparent sprites, rounded cards, seamless ground edges, opaque surfaces, fonts and splash verified.`);
+console.log(`ART OK — ${manifest.length} assets, ${required.length} original + ${requests.length} second-brief keys and ${flowers.length - 1} wildflower life cycles, 48 plant stages and 20 young plant frames, 4× sRGB delivery, transparent sprites, rounded cards, seamless ground edges, opaque surfaces, fonts and splash verified.`);

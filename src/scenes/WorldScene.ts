@@ -3,6 +3,8 @@ import { Scrub } from '../three/scrub';
 import { targetKey } from '../three/play';
 import Phaser from 'phaser';
 import { ART_SCALE, groundImage } from '../art/placeholders';
+import { plantFrame } from '../art/plantFrames';
+import { plantState, wiregrassPatch } from '../data/plantCycles';
 import { fieldFlowers, flowerImage } from '../art/wildflowers';
 import { tex } from '../art/effects';
 import { FIRE_TICK_MS, MAP_H, MAP_W, REACH, ROBOT_SPEED, ROBOT_SPEED_CARRYING, ROBOT_SPEED_EMPTY, TILE, WORLD_H, WORLD_W } from '../config';
@@ -92,6 +94,13 @@ export class WorldScene extends PlayScene {
     } else {
       groundImage(this);
       fieldFlowers(this, this.state.day);
+      for (let ty = 1; ty < MAP_H - 1; ty++) for (let tx = 1; tx < MAP_W - 1; tx++) {
+        const bunch = wiregrassPatch(tx, ty, this.state.day, this.state.burned);
+        if (!bunch) continue;
+        const { sheet, frame } = plantFrame('wiregrass', bunch.phase);
+        this.add.image(bunch.x * TILE, bunch.z * TILE, 'art:' + sheet.key, frame)
+          .setOrigin(.5, .92).setDisplaySize(26, 25).setDepth(-6);
+      }
     }
     this.physics.world.setBounds(TILE * 0.6, TILE * 0.6, WORLD_W - TILE * 1.2, WORLD_H - TILE * 1.2);
     this.blockers = this.physics.add.staticGroup();
@@ -263,14 +272,24 @@ export class WorldScene extends PlayScene {
     for (const e of this.state.entities) {
       alive.add(e.id);
       let view = this.views.get(e.id);
+      const added = !view;
       if (!view) {
         view = this.createView(e);
         this.views.set(e.id, view);
-        if (!initial) {
-          const scaleX = view.sprite.scaleX, scaleY = view.sprite.scaleY;
-          view.sprite.setScale(0);
-          this.tweens.add({ targets: view.sprite, scaleX, scaleY, duration: 350, ease: 'Back.Out' });
+      }
+      if (!this.view && (e.kind === 'nativePlant' || e.kind === 'invasivePlant' || (e.kind === 'hazard' && e.species === 'thicket'))) {
+        const { form, phase, juvenile } = plantState(e, this.state.day, frostBrowned);
+        const { sheet, frame } = plantFrame(form, phase, juvenile);
+        const key = 'art:' + sheet.key;
+        if (view.sprite.texture.key !== key || Number(view.sprite.frame.name) !== frame) {
+          const w = view.sprite.displayWidth, h = view.sprite.displayHeight;
+          view.sprite.setTexture(key, frame).setDisplaySize(w, h);
         }
+      }
+      if (added && !initial) {
+        const scaleX = view.sprite.scaleX, scaleY = view.sprite.scaleY;
+        view.sprite.setScale(0);
+        this.tweens.add({ targets: view.sprite, scaleX, scaleY, duration: 350, ease: 'Back.Out' });
       }
       if (e.kind === 'invasivePlant' && e.species === 'cogon') {
         if (frostBrowned) view.sprite.setTint(0xd9a982);
@@ -350,7 +369,10 @@ export class WorldScene extends PlayScene {
       if (e.kind !== 'invasivePlant' || e.species !== 'airpotato') continue;
       const host = vineHost(this.state, e);
       const view = this.views.get(e.id)?.sprite;
-      if (!host) { view?.setTexture('art:airpotato').setDisplaySize(...worldSize(e, this.state.day)); continue; }
+      if (!host) { view?.setDisplaySize(...worldSize(e, this.state.day)); continue; }
+      const frost = this.state.weather.kind === 'cold' || frostThisWinter(this.state.seed, this.state.day);
+      const { phase } = plantState(e, this.state.day, frost);
+      const dry = phase === 3;
       const root = tileCenter(e.tx, e.ty), crown = tileCenter(host.tx, host.ty), [w, h] = worldSize(host, this.state.day);
       view?.setTexture('art:vine_root').setDisplaySize(42, 32);
       const ropes = keep(this.add.graphics().setDepth(crown.y + 10.3));
@@ -358,16 +380,22 @@ export class WorldScene extends PlayScene {
         const end = { x: crown.x + (i - 2) * w * .15, y: crown.y + 10 - h * (.58 + (i % 3) * .1) };
         const c1 = { x: root.x + (i - 2) * 12, y: root.y - 32 }, c2 = { x: end.x + (i % 2 ? -23 : 23), y: end.y + 36 };
         const curve = new Phaser.Curves.CubicBezier(new Phaser.Math.Vector2(root.x, root.y + 6), new Phaser.Math.Vector2(c1.x, c1.y), new Phaser.Math.Vector2(c2.x, c2.y), new Phaser.Math.Vector2(end.x, end.y));
-        for (const [thickness, color] of [[1.5, 0x596a3c], [.45, 0xa4ad70]]) {
+        for (const [thickness, color] of [[1.5, dry ? 0x905130 : 0x596a3c], [.45, dry ? 0xcc9656 : 0xa4ad70]]) {
           ropes.lineStyle(thickness, color, .86).beginPath().moveTo(root.x, root.y + 6);
           const points = curve.getPoints(24);
           points.forEach(point => ropes.lineTo(point.x, point.y)); ropes.strokePath();
         }
         for (let j = 1; j <= 7; j++) {
-          const at = curve.getPoint(j / 8), side = j % 2 ? -1 : 1, size = 9 + (i + j) % 4;
-          keep(this.add.image(at.x + side * 3, at.y - 1, 'art:vine_leaf').setDisplaySize(size, size * 1.14).setAngle(side * (25 + j * 4)).setDepth(crown.y + 10.4));
+          if (dry && j % 3) continue;
+          const at = curve.getPoint(j / 8), side = j % 2 ? -1 : 1, size = (phase === 0 ? 6 : 9) + (i + j) % 4;
+          keep(this.add.image(at.x + side * 3, at.y - 1, 'art:vine_leaf').setTint(dry ? 0xe0913c : 0xffffff).setDisplaySize(size, size * 1.14).setAngle(side * (25 + j * 4)).setDepth(crown.y + 10.4));
         }
-        if (i % 2 === 0) keep(this.add.image(end.x + 3, end.y + 22, 'art:vine_bulbil').setDisplaySize(5, 7).setDepth(crown.y + 10.5));
+        if (phase !== 0) {
+          const at = curve.getPoint(.75);
+          const x = dry ? root.x + (i - 2) * 6 : at.x, y = dry ? root.y + 10 + i % 2 * 3 : at.y;
+          const size = phase === 1 ? 3 : 6;
+          keep(this.add.image(x, y + 3, 'art:vine_bulbil').setDisplaySize(size, size * 1.2).setDepth(Math.max(root.y, crown.y) + 10.5));
+        }
       }
     }
   }

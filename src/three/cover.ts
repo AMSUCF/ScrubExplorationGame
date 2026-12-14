@@ -94,12 +94,12 @@ export function cover() {
   oak.position.set(-5.0, 0.012, -2.73);
   oak.scale.setScalar(1.13);
   scene.add(oak);
-  const headland = plant('oak', 43);
+  const headland = plant('myrtle', 43, { phase: 0 });
   headland.position.set(6.5, 0, -4.9);
   headland.scale.setScalar(1.08);
   scene.add(headland);
   for (let i = 0; i < 8; i++) {
-    const m = plant('palmetto', i);
+    const m = plant('palmetto', i, { phase: i % 2 ? 1 : 3 });
     m.position.set(-5.2 + i * 1.37, 0, -2.55 - rng() * 1.9);
     m.scale.setScalar((i === 6 || i === 7 ? 0.21 : 0.36) + rng() * 0.19);
     scene.add(m);

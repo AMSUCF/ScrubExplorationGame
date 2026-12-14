@@ -12,6 +12,8 @@ Take the [one-page wildflower guide](https://anastasiasalter.net/ScrubExploratio
 
 Follow a favorite stem [from bud to seed](https://anastasiasalter.net/ScrubExplorationGame/Scrub-Bot-From-Bud-to-Seed.pdf). Look beside the pod steps before you go inside. After each sleep, check the same spot for changes. A stem cycles through budding, blooming, fading and going to seed in seven game days. Neighboring stems start on different days. Real plants take longer.
 
+Use the [Florida scrub plant calendar](https://anastasiasalter.net/ScrubExplorationGame/Scrub-Bot-Plant-Calendar.pdf) to compare four stages of each plant. In the **Field guide**, open a plant you’ve scanned and choose **Look in 3D**. Turn it, then tap a stage to see what changes. The jay reads one clue while you compare. Try **See myrtle oak** on the scrub oak page. The habitat edge page features sand pine, and the fire page features wiregrass. On devices using the illustrated view, choose **Watch it change**.
+
 Open a hosted build in a current browser, or open the self-contained **Scrub-Bot-3D.html** created with `npm run standalone`. The 3D view requires WebGL 2. Devices without it automatically get the illustrated overhead game. Add `?flat` to the URL to choose that version explicitly.
 
 Each new game opens with a Florida scrub-jay, an acorn and a call for help. Watch for the white plumes of cogongrass. You’ll see them again near the pod. Pause the story to read, use the gold arrow to move ahead, or choose **Skip**. Keyboard players can use **Space**, **Right Arrow** and **Esc**. Choose **Story** on the title screen to watch again without changing your save.
@@ -90,7 +92,8 @@ npm run smoke      # after build: Playwright drives the game in a phone viewport
 npm run audio      # renders every sound offline, checks none is silent or clipping, writes WAV previews
 npm run art:render # renders the loading scene, portraits, icons, robot frames and covers from Three.js
 npm run art:build  # rebuilds the other PNGs from retained illustration and vector sources
-npm run art:check  # checks brief coverage, 4× sizes, transparency, fonts, and splash
+npm run art:guide  # uses the rendered plant sheets and game calendar to print the three-page PDF
+npm run art:check  # checks plant stages, brief coverage, 4× sizes, transparency, fonts, and splash
 npm run art:smoke  # after build: illustrated fallback, Canvas rendering and responsive guide checks
 npm run restoration:smoke # after build: touch vine care, pause/reload, keyboard care, nursery and monitor
 npm run seasons:smoke     # after build: storms, lightning fire, fire line, portrait, dig, burrow scope, sorting, goals, morning card, fire map; phone, small phone and landscape
@@ -138,5 +141,6 @@ If the live page is blank and the console shows a 404 for `/src/main.ts`, check 
 | `src/audio/` | Web Audio synth, sound effects, robot and animal voices, the generative music and the ambience. |
 | `public/art/` | Drop-in folder for finished illustrations (listed in `manifest.json`); each replaces the placeholder with the same key. |
 | `docs/DESIGN.md` | The game design doc. |
+| [Plant calendar and botanical sources](docs/PLANT_CYCLES.md) | Field marks, seasonal timing, seedling growth, and fire responses in the 3D and illustrated views. |
 | `docs/ART_ASSET_BRIEF.md` | The illustration brief: style guide, every asset with sizes and anchors, and the field marks for each species. |
 | `docs/ART_ASSET_BRIEF_2.md`, `docs/art-requests.json` | The delivered seasons, weather, fire and mini-game art specifications, with one prompt per asset. |

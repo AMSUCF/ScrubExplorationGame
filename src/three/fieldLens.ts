@@ -1,42 +1,66 @@
 import * as T from 'three';
-import { LINES, type Clip } from '../data/lines';
+import { plantFrame } from '../art/plantFrames';
+import { artUrl } from '../art/url';
+import { LINES, type Clip, type Line } from '../data/lines';
+import { cycles, phases, plantForm, type Phase, type PlantForm } from '../data/plantCycles';
 import { bindVoice } from '../ui/reading';
 import { audio } from '../audio';
-import { GuideEntry, InvasivePlantId, NativePlantId } from '../data/species';
-import { AnimalEntity } from '../systems/state';
+import type { GuideEntry } from '../data/species';
+import type { AnimalEntity } from '../systems/state';
 import { plant } from './flora';
 import { disposeTree, group } from './shapes';
 import { stage } from './stage';
 import { animal } from './wildlife';
 
 type Animal = AnimalEntity['species'];
-type Subject = NativePlantId | InvasivePlantId | Animal;
 
-const fieldMarks = (id: Subject) => `jay-see-${id}` as const;
+// Sand pine and wiregrass illustrate two existing discoveries. They do not
+// require a new scan, change the guide count or alter a saved collection.
+function plantFor(entry: GuideEntry): PlantForm | undefined {
+  if (entry.id === 'edge') return 'pine';
+  if (entry.id === 'fire') return 'wiregrass';
+  if (entry.category === 'nativePlant' || entry.category === 'invasivePlant' || entry.id === 'thicket')
+    return plantForm(entry.id, 0);
+}
 
 // A small, on-demand canvas keeps the paused landscape visible behind the guide.
-// Reuse it across visits and draw only in response to a turn.
+// Reuse it across visits and draw only in response to a turn or stage change.
 let viewer: T.WebGLRenderer | undefined;
 
 export function fieldLens(container: HTMLElement, entry: GuideEntry, page: Clip[]): () => void {
-  if (!stage || !(fieldMarks(entry.id as Subject) in LINES)) return () => {};
-  const id = entry.id as Subject;
+  let form = plantFor(entry);
+  let phase: Phase = form ? cycles[form].guide : 0;
+  const mark = `jay-see-${entry.id}` as Line;
+  const hasMark = Object.hasOwn(LINES, mark);
+  if (!form && (!stage || !hasMark)) return () => {};
   const photo = container.querySelector<HTMLImageElement>('.hero')!;
   const lens = document.createElement('section');
+  const action = stage ? 'Look in 3D' : 'Watch it change';
   lens.className = 'field-lens';
   lens.innerHTML = `<div class="specimen" hidden></div>
     <div class="lens-controls">
       <button data-turn="-1" aria-label="Turn specimen left" hidden>↶</button>
-      <button data-mode>Look in 3D</button>
+      <button data-mode>${action}</button>
       <button data-turn="1" aria-label="Turn specimen right" hidden>↷</button>
     </div>
-    <p hidden>${LINES[fieldMarks(id)]}</p>`;
+    <div class="plant-stages" hidden>
+      <div class="plant-name"><strong></strong>${entry.id === 'oak' ? '<button data-oak></button>' : ''}</div>
+      <div role="group" aria-label="Growth stages">
+        ${phases.map(i => `<button data-phase="${i}"><b aria-hidden="true">${i + 1}</b><span></span></button>`).join('')}
+      </div>
+    </div>
+    <p hidden></p>`;
   photo.after(lens);
   const mode = lens.querySelector('button[data-mode]')!;
   const notes = lens.querySelector('p')!;
+  const choices = lens.querySelector<HTMLElement>('.plant-stages')!;
+  const oak = lens.querySelector<HTMLButtonElement>('[data-oak]');
+  const buttons = choices.querySelectorAll<HTMLButtonElement>('[data-phase]');
   const box = lens.querySelector<HTMLElement>('.specimen')!;
   const scene = new T.Scene();
   const pivot = group(scene);
+  pivot.rotation.y = form ? -0.53 : 1.18;
+  if (entry.id === 'indigo') pivot.rotation.x = 0.43;
   const camera = new T.OrthographicCamera(-1.23, 1.23, 1, -1, 0.01, 32);
   camera.position.set(0, 2.45, 8);
   camera.lookAt(0, 0, 0);
@@ -44,47 +68,89 @@ export function fieldLens(container: HTMLElement, entry: GuideEntry, page: Clip[
   const sun = new T.DirectionalLight(0xfff3d5, 2.1);
   sun.position.set(-5, 9, 6);
   scene.add(sun);
-  const living = entry.category === 'nativeAnimal' || entry.category === 'invasiveAnimal';
+
   function draw() {
-    viewer?.render(scene, camera);
+    if (stage) viewer?.render(scene, camera);
   }
-  function open() {
-    if (!viewer) {
+
+  let currentClue: Line | undefined;
+  function present(opening: boolean) {
+    const name = form ? cycles[form].name + ' · ' + cycles[form].labels[phase] : entry.name;
+    const useMark = opening && hasMark && (!form || (form === entry.id && phase === cycles[form].guide));
+    const clue = form && !useMark ? `jay-grow-${form}` as const : mark;
+    notes.textContent = LINES[clue];
+    notes.hidden = false;
+    // Read the comparison once. Let the player keep changing stages without
+    // interrupting the explanation or replaying the first few words.
+    if (opening || clue !== currentClue) bindVoice(container, clue);
+    currentClue = clue;
+    if (form) {
+      choices.hidden = false;
+      choices.querySelector('strong')!.textContent = cycles[form].name;
+      if (oak) oak.textContent = form === 'oak' ? 'See myrtle oak' : 'See sand live oak';
+      for (const i of phases) {
+        buttons[i].setAttribute('aria-pressed', String(i === phase));
+        buttons[i].querySelector('span')!.textContent = cycles[form].labels[i];
+      }
+      if (!stage) {
+        const { sheet, row } = plantFrame(form, phase);
+        box.classList.add('plant-portrait');
+        box.setAttribute('role', 'img');
+        box.setAttribute('aria-label', name);
+        box.style.backgroundImage = `url("${artUrl(sheet.key + '.webp')}")`;
+        box.style.backgroundPosition = `${phase * 100 / 3}% ${row * 100 / 3}%`;
+        return;
+      }
+    }
+    if (!viewer) return;
+    // Swap one mesh while keeping the angle the player chose.
+    disposeTree(pivot);
+    pivot.clear();
+    const specimen = form ? plant(form, 21, { phase }) : animal(pivot, entry.id as Animal).root;
+    // Measure locally before the previous specimen's turn and scale are applied.
+    const bounds = new T.Box3().setFromObject(specimen.removeFromParent(), true);
+    pivot.add(specimen);
+    const size = bounds.getSize(new T.Vector3());
+    specimen.position.sub(bounds.getCenter(new T.Vector3()));
+    const elongated = size.z > size.y * 1.55;
+    pivot.scale.setScalar((elongated ? 2.08 : 1.8) / Math.max(size.x, size.y, size.z));
+    if (!form) audio.animal(entry.id as Animal);
+    box.append(viewer.domElement);
+    viewer.domElement.setAttribute('aria-label', name);
+    draw();
+  }
+
+  mode.addEventListener('click', () => {
+    const show = box.hidden;
+    if (show && stage && !viewer) {
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
       if (!context) {
         lens.remove();
-        return false;
+        return;
       }
       viewer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
       viewer.setSize(738, 600, false);
       canvas.setAttribute('role', 'img');
     }
-    if (!pivot.children.length) {
-      const specimen = living ? animal(pivot, id as Animal).root : plant(id, 21);
-      if (!living) pivot.add(specimen);
-      const bounds = new T.Box3().setFromObject(specimen, true);
-      const size = bounds.getSize(new T.Vector3());
-      specimen.position.sub(bounds.getCenter(new T.Vector3()));
-      const elongated = size.z > size.y * 1.55;
-      pivot.scale.setScalar((elongated ? 2.08 : 1.8) / Math.max(size.x, size.y, size.z));
-      pivot.rotation.y = living ? 1.18 : -0.53;
-      if (id === 'indigo') pivot.rotation.x = 0.43;
-    }
-    if (living) audio.animal(id as Animal);
-    box.append(viewer.domElement);
-    viewer.domElement.setAttribute('aria-label', entry.name);
-    draw();
-    return true;
-  }
-  mode.addEventListener('click', () => {
-    const show = box.hidden;
-    if (show && !open()) return;
-    mode.textContent = show ? 'See illustration' : 'Look in 3D';
+    mode.textContent = show ? 'See illustration' : action;
     photo.hidden = show;
-    bindVoice(container, show ? fieldMarks(id) : page, show);
-    notes.hidden = box.hidden = !show;
-    for (const el of lens.querySelectorAll<HTMLButtonElement>('[data-turn]')) el.hidden = !show;
+    box.hidden = !show;
+    for (const el of lens.querySelectorAll<HTMLButtonElement>('[data-turn]')) el.hidden = !show || !stage;
+    if (show) present(true);
+    else {
+      notes.hidden = choices.hidden = true;
+      bindVoice(container, page, false);
+    }
+  });
+  oak?.addEventListener('click', () => {
+    form = form === 'oak' ? 'myrtle' : 'oak';
+    present(false);
+  });
+  for (const i of phases) buttons[i].addEventListener('click', () => {
+    if (i === phase) return;
+    phase = i;
+    present(false);
   });
   for (const el of lens.querySelectorAll<HTMLButtonElement>('[data-turn]')) {
     el.addEventListener('click', () => {
@@ -92,10 +158,9 @@ export function fieldLens(container: HTMLElement, entry: GuideEntry, page: Clip[
       draw();
     });
   }
-  let previousX = 0,
-    previousY = 0;
+  let previousX = 0, previousY = 0;
   box.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary) return;
+    if (!stage || !e.isPrimary) return;
     box.setPointerCapture(e.pointerId);
     previousX = e.clientX;
     previousY = e.clientY;

@@ -21,7 +21,7 @@ function clearing(scene: T.Scene) {
   storyHorizon(scene, true);
   const brush = new Shapes();
   for (const side of [-1, 1]) {
-    const oak = plant('oak', side + 48, 3, false, false, undefined, stage?.lite);
+    const oak = plant(side < 0 ? 'oak' : 'myrtle', side + 48, { lite: stage?.lite });
     oak.position.set(side * 4.25, 0, -4.6);
     oak.scale.setScalar(0.91);
     scene.add(oak);

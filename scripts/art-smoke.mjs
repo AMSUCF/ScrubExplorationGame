@@ -111,10 +111,15 @@ try {
     return ['oak', 'hickory', 'palmetto', 'rosemary'].map(species => {
       const e = w.state.entities.find(e => e.kind === 'nativePlant' && e.species === species);
       const image = w.views.get(e.id).sprite;
-      return { species, texture: image.texture.key, width: image.displayWidth, height: image.displayHeight };
+      return { species, texture: image.texture.key, frame: Number(image.frame.name), source: image.frame.width, width: image.displayWidth, height: image.displayHeight };
     });
   });
-  for (const p of canopies) assert.equal(p.texture, `art:${p.species}`, `${p.species}: canopy uses a downsampled icon`);
+  for (const p of canopies) {
+    assert.equal(p.texture, ['oak', 'hickory'].includes(p.species) ? 'art:trees' : 'art:shrubs');
+    assert(p.source >= 2 * Math.max(p.width, p.height), p.species + ' needs a high-resolution canopy');
+    const rows = { oak: [0, 1], hickory: [2], palmetto: [0], rosemary: [1] };
+    assert(rows[p.species].includes(Math.floor(p.frame / 4)), 'Wrong plant for ' + p.species);
+  }
   assert(canopies[0].width > 135 && canopies[1].height > 160 && canopies[2].height < canopies[0].height, 'Native canopy hierarchy changed');
 
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -133,6 +138,22 @@ try {
   });
   await page.waitForTimeout(350);
   await page.screenshot({ path: 'screenshots/nature-grove-phone.png' });
+
+  await page.evaluate(() => {
+    const w = window.__game.scene.getScene('World');
+    w.state.scanned.push('oak');
+    void w.openGuide();
+  });
+  await page.locator('.guide .entry[data-id="oak"]').click();
+  await page.getByRole('button', { name: 'Watch it change' }).click();
+  await page.getByRole('button', { name: 'See myrtle oak' }).click();
+  await page.getByRole('button', { name: 'Tiny cups' }).click();
+  const portrait = page.locator('.plant-portrait');
+  assert.equal(await portrait.getAttribute('aria-label'), 'Myrtle oak · Tiny cups');
+  assert.match(await portrait.evaluate(el => el.style.backgroundImage), /trees\.webp/);
+  await page.screenshot({ path: 'screenshots/flat-myrtle.png' });
+  await page.locator('.guide [data-close]').click();
+  await page.locator('.guide').waitFor({ state: 'hidden' });
 
   for (let level = 0; level < 3; level++) {
     await page.evaluate(level => {

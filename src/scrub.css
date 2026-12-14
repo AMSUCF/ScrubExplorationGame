@@ -657,6 +657,69 @@ button.scene-label:not(.room-label):after {
   gap: 9px;
   margin: 5px 0 10px;
 }
+.field-lens .specimen.plant-portrait {
+  aspect-ratio: 1;
+  background-size: 400% 400%;
+  background-repeat: no-repeat;
+  cursor: default;
+  touch-action: auto;
+  width: min(100%, 34dvh, 320px);
+}
+.plant-stages {
+  max-width: 354px;
+  margin: 0 auto;
+}
+.plant-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 16px;
+  margin-bottom: 7px;
+}
+.plant-stages [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.overlay .plant-stages button:not(.icon-btn):not(.entry) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 5px 8px;
+  gap: 6px;
+  min-height: 41px;
+  font-size: 14px;
+  line-height: 1.14;
+  border: 1.5px solid #cfbd92;
+  background: #fff8dc;
+  box-shadow: none;
+  border-radius: 13px;
+  text-align: left;
+  color: #30533e;
+}
+.overlay .plant-stages [aria-pressed="true"]:not(.icon-btn):not(.entry) {
+  color: #fffce8;
+  background: #245846;
+  border-color: #245846;
+}
+.plant-stages b {
+  flex: 0 0 21px;
+  line-height: 21px;
+  border-radius: 50%;
+  color: #30533e;
+  background: #ecdfb8;
+  text-align: center;
+}
+.plant-stages [aria-pressed="true"] b {
+  background: #ffda63;
+}
+.overlay .plant-stages button[data-oak]:not(.icon-btn):not(.entry) {
+  background: #ffda63;
+  border: 0;
+  padding-inline: 12px;
+  border-radius: 24px;
+}
 .field-lens p {
   margin: 12px auto;
   font-size: 15px;

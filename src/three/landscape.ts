@@ -5,7 +5,8 @@ import { zoneAt } from '../data/map';
 import { flowerPatch, flowerStage, wildflowers } from '../data/wildflowers';
 import { hash2, mulberry32, pick, Rng } from '../systems/rng';
 import { wildflower } from './wildflowers';
-import { tuft } from './flora';
+import { wiregrassPatch } from '../data/plantCycles';
+import { tuft, wiregrass } from './flora';
 import { canvasMap, clamp, Point, polar, Shapes, tau } from './shapes';
 
 // The game's painted, tileable quartz surface adds flecks and twigs at close range.
@@ -210,7 +211,7 @@ export function pebbles(s: Shapes, rng: Rng, o: Point, size: number) {
   }
 }
 
-export function groundCover(scene: T.Scene, lite: boolean, day: number) {
+export function groundCover(scene: T.Scene, lite: boolean, day: number, burned: number[]) {
   const rng = mulberry32(85125);
   const patches: T.Mesh[] = [];
   // Separate patches let Three cull most of the cover in a close view.
@@ -253,6 +254,11 @@ export function groundCover(scene: T.Scene, lite: boolean, day: number) {
       // Batch the flowers with the grass, independently of the grass detail level.
       for (let tx = u; tx < Math.min(MAP_W, u + 8); tx++) {
         for (let ty = v; ty < Math.min(MAP_H, v + 8); ty++) {
+          const bunch = wiregrassPatch(tx, ty, day, burned);
+          if (bunch) {
+            const { x, z, id, phase } = bunch;
+            wiregrass(s, mulberry32(id), [x, elevation(x, z) - 0.014, z], 0.53, phase);
+          }
           const bloom = flowerPatch(tx, ty);
           if (!bloom) continue;
           const { kind, x, z } = bloom;

@@ -1,0 +1,6 @@
+[
+  { "key": "trees", "rows": ["oak", "myrtle", "hickory", "pepper"], "size": 448 },
+  { "key": "shrubs", "rows": ["palmetto", "rosemary", "thicket", "airpotato"], "size": 352 },
+  { "key": "grasses", "rows": ["cogon", "natal", "wiregrass", "pine"], "size": 264 },
+  { "key": "sprouts", "rows": ["oak", "myrtle", "hickory", "palmetto", "rosemary"], "size": 176, "juvenile": true }
+]

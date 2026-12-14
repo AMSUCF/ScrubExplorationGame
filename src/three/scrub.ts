@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { MAP_W, TILE } from '../config';
 import { STATIONS, zoneAt } from '../data/map';
+import { plantState } from '../data/plantCycles';
 import { flowerStage, wildflowerAt, wildflowers } from '../data/wildflowers';
 import { vineHost, worldSize, WORLD_SIZE } from '../data/visuals';
 import { seasonOf } from '../systems/calendar';
@@ -64,7 +65,7 @@ export class Scrub extends PlayView {
     super();
     this.season = seasonOf(state.day);
     this.boundary = preserveBoundary(this.scene, this.lite, undefined, state.day);
-    this.patches = groundCover(this.scene, this.lite, state.day);
+    this.patches = groundCover(this.scene, this.lite, state.day, state.burned);
     this.controls(innerWidth / innerHeight < 0.8 ? -0.096 : -0.51);
 
     for (const st of STATIONS) {
@@ -219,8 +220,10 @@ export class Scrub extends PlayView {
         radius = 0.62;
         height = 1.29;
       }
-      const bloom = native && (e.bloomUntil ?? 0) >= this.state.day;
-      const mesh = plant(species, e.id, 'hp' in e ? e.hp : 3, bloom, browned, attach, this.lite);
+      const state = plantState(e, this.state.day, browned);
+      const mesh = plant(state.form, e.id, {
+        ...state, stems: 'hp' in e ? e.hp : 3, frost: browned, host: attach, lite: this.lite,
+      });
       mesh.scale.setScalar(attach ? 1 : w / WORLD_SIZE[species][0]);
       mesh.rotation.y = attach ? 0 : e.id * 2.392;
       root.add(mesh);
@@ -232,7 +235,7 @@ export class Scrub extends PlayView {
       const charred = native && e.burnedDay === this.state.day;
       instance.base = charred ? 0x675041 : choked ? 0xc0ad86 : 0xffffff;
       mesh.material.color.setHex(instance.base);
-      if (native && !choked && !charred) {
+      if (native && !choked && !state.juvenile) {
         const kind = wildflowerAt(zoneAt(e.tx, e.ty), hash2(e.tx, e.ty, 72));
         if (kind) {
           const fringe = new Shapes(), rng = mulberry32(e.id);
@@ -246,8 +249,8 @@ export class Scrub extends PlayView {
           }
           root.add(fringe.mesh(0, false));
         }
-        instance.wing = butterfly(root);
       }
+      if (native && !choked && !charred) instance.wing = butterfly(root);
     } else {
       root.add(debris(e.kind === 'burrow' ? 'burrow' : e.species, e.kind === 'burrow' ? 1 : e.hp));
       if (species === 'burrow') height = 0.48;

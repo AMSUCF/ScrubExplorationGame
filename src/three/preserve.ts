@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { MAP_H, MAP_W } from '../config';
+import { phaseAt } from '../data/plantCycles';
 import { flowerStage } from '../data/wildflowers';
 import { mulberry32, pick, type Rng } from '../systems/rng';
 import { wildflower } from './wildflowers';
@@ -161,12 +162,12 @@ export function preserveBoundary(scene: T.Scene, lite: boolean, signMap: T.Textu
       }
       for (let j = 0; j < (lite ? 1 : 2); j++) {
         const p = at(u + rng() * span, -2.8 - j * 6 - rng() * 6);
-        palmetto(plants, rng, p, 0.43 + rng() * 0.5, false, true);
+        palmetto(plants, rng, p, 0.43 + rng() * 0.5, true, j === 0 ? phaseAt('palmetto', day, i) : undefined);
       }
     }
     for (let i = 0; i < (lite ? 9 : 13); i++) {
       const p = at(rng() * (length + 36) - 18, -15 - rng() * 11);
-      sandPine(plants, rng, p, 3.2 + rng() * 4.8);
+      sandPine(plants, rng, p, 3.2 + rng() * 4.8, phaseAt('pine', day, i), true);
     }
 
     const fence = wood.mesh();

@@ -4,12 +4,14 @@ import catalog from '../../src/art/catalog.json';
 import { flowerStages, wildflowers } from '../../src/data/wildflowers';
 import { mulberry32 } from '../../src/systems/rng';
 import { butterfly, cover } from '../../src/three/cover';
-import { palmetto, tuft } from '../../src/three/flora';
+import plantSheets from '../../src/art/plantSheets.json';
+import { phases } from '../../src/data/plantCycles';
+import { palmetto, plant, tuft } from '../../src/three/flora';
 import { wildflower } from '../../src/three/wildflowers';
 import { landscapeLighting, pebbles } from '../../src/three/landscape';
 import { pod } from '../../src/three/props';
 import { makeBot } from '../../src/three/robot';
-import { contact, shadeMap, Shapes, tau } from '../../src/three/shapes';
+import { contact, disposeTree, shadeMap, Shapes, tau } from '../../src/three/shapes';
 import { animal } from '../../src/three/wildlife';
 
 function portraitScene() {
@@ -148,6 +150,42 @@ export async function render() {
     }
   }
   images.push(['art/flower_stages.png', sheetW * 4, sheet.toDataURL()]);
+
+  // Fit the four stages together so that the roots, crown and small branch
+  // tips stay registered when a player changes the day or turns a guide page.
+  for (const { key, rows, size, juvenile } of plantSheets) {
+    const atlas = document.createElement('canvas');
+    atlas.width = size * 4;
+    atlas.height = size * rows.length;
+    const paint = atlas.getContext('2d');
+    for (const [row, kind] of rows.entries()) {
+      const tilt = kind === 'palmetto' ? 0.44 : 0.3;
+      const models = phases.map(phase => plant(kind, 21, { phase, juvenile }));
+      const bounds = new T.Box3(), v = new T.Vector3();
+      const view = new T.Matrix4().makeRotationX(Math.atan(tilt));
+      for (const model of models) {
+        model.rotation.y = -0.53;
+        model.updateMatrix();
+        const transform = view.clone().multiply(model.matrix);
+        const points = model.geometry.attributes.position;
+        for (let i = 0; i < points.count; i++)
+          bounds.expandByPoint(v.fromBufferAttribute(points, i).applyMatrix4(transform));
+      }
+      const center = bounds.getCenter(new T.Vector3()), extent = bounds.getSize(new T.Vector3());
+      const span = Math.max(extent.x, extent.y) * 1.07;
+      // Leave the same small gap below each root, even on wide shrubs.
+      const y = bounds.min.y + span * 0.5 - span * 0.035;
+      for (const [column, model] of models.entries()) {
+        const garden = portraitScene();
+        garden.add(model);
+        model.position.x = -center.x;
+        still(null, garden, size, size, span, y * Math.hypot(1, tilt), tilt);
+        paint.drawImage(renderer.domElement, column * size, row * size, size, size);
+        disposeTree(garden);
+      }
+    }
+    images.push(['art/' + key + '.webp', atlas.width, atlas.toDataURL()]);
+  }
 
   // Use the live cover's portrait and landscape camera compositions for the flat title.
   const sand = new Image();

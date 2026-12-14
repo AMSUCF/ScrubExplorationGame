@@ -1,4 +1,5 @@
 import { artUrl, assetUrl, portraitUrl } from '../art/url';
+import plantSheets from '../art/plantSheets.json';
 import { stage, startCover } from '../three/stage';
 import { cover } from '../three/cover';
 import Phaser from 'phaser';
@@ -26,6 +27,9 @@ export class BootScene extends Phaser.Scene {
    * Art only the DOM shows is fetched by URL after the game starts, so it doesn't hold up the title.
    */
   preload(): void {
+    if (!stage) for (const { key, size } of plantSheets) {
+      this.load.spritesheet('art:' + key, artUrl(key + '.webp'), { frameWidth: size, frameHeight: size });
+    }
     this.load.json('art-manifest', artUrl('manifest.json'));
     for (const actor of ['robot', 'jay'] as const) this.load.image(actor + '-portrait', portraitUrl(actor));
     for (const { id } of STORY) this.load.binary('voice:' + id, assetUrl(`voices/${id}.mp3`));

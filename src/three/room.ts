@@ -207,7 +207,7 @@ export class Room extends PlayView {
       if (item.bh) contact(root, this.shade, item.bw * 1.6, 1.8, 0.69);
       if (item.kind === 'vase')
         state.vases[item.index ?? 0]?.forEach((kind, i) => {
-          const sprig = plant(kind, i + 1, 1, false, false, undefined, true);
+          const sprig = plant(kind, i + 1, { juvenile: true, lite: true });
           sprig.scale.setScalar(0.155);
           sprig.position.y = 1.22;
           sprig.rotation.z = 0.43 * (1 - i);
@@ -216,7 +216,7 @@ export class Room extends PlayView {
       if (item.kind === 'slot') {
         const tray = state.trays[item.index ?? 0];
         if (tray?.seed && tray.growth > 0) {
-          const plantlet = plant(tray.seed, 1, 1, false, false, undefined, true);
+          const plantlet = plant(tray.seed, 1, { juvenile: true, lite: true });
           plantlet.position.y = 0.97;
           plantlet.scale.setScalar(tray.growth >= 2 ? 0.196 : 0.088);
           root.add(plantlet);
