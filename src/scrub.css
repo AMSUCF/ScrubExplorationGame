@@ -224,6 +224,9 @@
   .title [data-friend=tortoise] { left: 70%; top: 71%; width: 19%; height: 10%; }
   .title [data-friend=butterfly] { left: 32%; top: 43.5%; width: 11%; height: 7%; }
 }
+@media (min-aspect-ratio: 65/100) and (max-aspect-ratio: 94/100) {
+  .title .card { --logo-size: 42dvh; }
+}
 @media (max-aspect-ratio: 65/100) {
   .title-landscape, .title picture ~ .title-friends {
     width: max(100%, 47.5dvh);

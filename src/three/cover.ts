@@ -263,12 +263,15 @@ export function cover() {
     acorn.visible = toss > .09 && toss < .81;
     acorn.position.set(0, .51 + .92 * hop - .086 * bump(toss), .417 + .094 * hop);
     acorn.rotation.x = .44 + 2 * tau * toss;
+    // With the wordmark overhead, hover at its left edge, clear of the lettering.
+    const besideLogo = portrait && aspect > .54;
+    const offset = besideLogo ? 1.34 : .731 * scale;
     flutter.root.position.set(
-      bx - 0.731 * scale + 0.192 * Math.sin(time * 0.71),
+      bx - offset + (besideLogo ? .11 : .192) * Math.sin(time * .71),
       1.616 * scale + 0.115 * Math.sin(time * 1.661),
       -0.064,
     );
-    flutter.root.position.x += scale * (1.04 * bump(loop) + .31 * Math.sin(loop * tau * 2));
+    flutter.root.position.x += (offset + .31 * scale) * bump(loop) + scale * .31 * Math.sin(loop * tau * 2);
     flutter.root.position.y += scale * (.42 * Math.sin(loop * tau) + .19 * bump(loop));
     flutter.root.position.z += .64 * bump(loop);
     flutter.root.rotation.z = -.43 * Math.sin(loop * tau * 2);
