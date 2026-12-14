@@ -82,11 +82,15 @@ export function shotStars(s: Shot): 0 | 1 | 2 | 3 {
 }
 
 /** Keep the best portrait per species. The first 3-star portrait of each species earns parts. */
-export function recordPortrait(state: GameState, species: NativeAnimalId, stars: number): { best: number; improved: boolean; reward: number } {
+export function recordPortrait(state: GameState, species: NativeAnimalId, stars: number, print?: string): { best: number; improved: boolean; reward: number } {
   state.portraits ??= {};
   const before = state.portraits[species] ?? 0;
   const improved = stars > before;
   if (improved) state.portraits[species] = stars;
+  // A tied score can add a photograph to an old illustrated record. A higher
+  // score in the illustrated game must not inherit the previous shot's image.
+  if (stars > 0 && stars >= before && print) (state.portraitPrints ??= {})[species] = print;
+  else if (improved) delete state.portraitPrints?.[species];
   if (stars > 0) state.stats.portraits = (state.stats.portraits ?? 0) + 1;
   const reward = improved && stars === 3 ? 2 : 0;
   state.parts += reward;

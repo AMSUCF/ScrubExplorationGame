@@ -145,6 +145,21 @@ describe('portrait mini-game', () => {
     expect(Array.from({ length: 60 }, (_, i) => animalPose('mouse', i * 0.5, 2).hidden).some(Boolean)).toBe(true);
   });
 
+  it('keeps one photo per species consistent with the best score across both renderers', () => {
+    const s = emptyGame();
+    recordPortrait(s, 'mouse', 0, 'miss');
+    expect(s.portraitPrints).toBeUndefined();
+    recordPortrait(s, 'mouse', 2);
+    recordPortrait(s, 'mouse', 2, 'sniffing');
+    recordPortrait(s, 'jay', 2, 'perched');
+    recordPortrait(s, 'mouse', 1, 'blurry');
+    expect(s.portraitPrints).toEqual({ mouse: 'sniffing', jay: 'perched' });
+    recordPortrait(s, 'jay', 3, 'sentinel');
+    recordPortrait(s, 'mouse', 3);
+    expect(s.portraitPrints).toEqual({ jay: 'sentinel' });
+    expect(s.portraits.mouse).toBe(3);
+  });
+
   it('keeps the best portrait and rewards the first 3-star shot', () => {
     const s = emptyGame();
     expect(recordPortrait(s, 'jay', 2)).toMatchObject({ improved: true, reward: 0 });

@@ -1,3 +1,4 @@
+import { wildlifeLens } from '../../three/activities/lens';
 import { audio } from '../../audio';
 import { ICON } from '../../data/icons';
 import { NativeAnimalId, speciesName } from '../../data/species';
@@ -10,6 +11,7 @@ import { frameLoop, minigameShell, stars, resultLine } from './shell';
 export interface PortraitResult {
   stars: number;
   shots: number;
+  print?: string;
 }
 
 const SIZE: Record<NativeAnimalId, number> = { tortoise: 0.3, mouse: 0.16, jay: 0.21, indigo: 0.38 };
@@ -23,7 +25,7 @@ export function showPortrait(species: NativeAnimalId, seed: number): Promise<Por
   const zone = ANIMAL_HOME[species];
   const decor = zone === 'oak' ? ['oak', 'palmetto', 'oak'] : zone === 'rosemary' ? ['rosemary', 'rosemary', 'palmetto'] : ['palmetto', 'rosemary', 'palmetto'];
   return new Promise((resolve) => {
-    const { root, stage, notebook, feedback, close } = minigameShell(
+    const { view, root, stage, notebook, feedback, close } = minigameShell(
       'portrait',
       { eyebrow: 'Wildlife camera · Portrait', title: speciesName(species) },
       `<div class="pt-frame" tabindex="0" aria-label="Viewfinder. Drag or use arrow keys to frame the animal.">
@@ -55,48 +57,73 @@ export function showPortrait(species: NativeAnimalId, seed: number): Promise<Por
     let t = 0, shots = 0, best = 0, done = false;
     let drag: { id: number; x: number; y: number; pan: { x: number; y: number } } | null = null;
     let pose = animalPose(species, 0, seed);
+    let bestPrint: string | undefined, bestFrame: HTMLCanvasElement | undefined;
+    if (view) {
+      // Let a first-time photographer see the animal before it moves away.
+      scene.remove();
+      pan.x = Math.max(0, Math.min(SCENE_W - 1, pose.x * SCENE_W - .5));
+      pan.y = Math.max(0, Math.min(SCENE_H - FRAME_H, pose.y * SCENE_H - .06 - FRAME_H / 2));
+      wildlifeLens(view, frame, species, seed, () => ({ pose, t, pan }));
+    }
     const paintFilm = () => (film.innerHTML = Array.from({ length: FILM }, (_, i) => `<i class="${i < shots ? 'used' : ''}"></i>`).join(''));
 
     const clampPan = () => {
       pan.x = Math.max(0, Math.min(SCENE_W - 1, pan.x));
       pan.y = Math.max(0, Math.min(SCENE_H - FRAME_H, pan.y));
     };
+    const offset = () => ({
+      dx: pose.x * SCENE_W - (pan.x + .5),
+      dy: pose.y * SCENE_H - .06 - (pan.y + FRAME_H / 2),
+    });
     const stop = frameLoop(root, (_dt, now) => {
       t = now;
       pose = animalPose(species, t, seed);
-      const w = frame.clientWidth;
-      scene.style.transform = `translate(${-pan.x * w}px, ${-pan.y * w}px)`;
-      scene.style.width = `${SCENE_W * w}px`;
-      scene.style.height = `${SCENE_H * w}px`;
-      animal.style.left = `${pose.x * 100}%`;
-      animal.style.top = `${pose.y * 100}%`;
-      animal.style.transform = `translate(-50%, -85%) scaleX(${pose.facing})`;
-      animal.classList.toggle('hidden', pose.hidden);
       const focus = lensFocus(t);
-      scene.style.filter = `blur(${((1 - focus) * 3.5).toFixed(2)}px)`;
+      if (!view) {
+        const w = frame.clientWidth;
+        scene.style.transform = `translate(${-pan.x * w}px, ${-pan.y * w}px)`;
+        scene.style.width = `${SCENE_W * w}px`;
+        scene.style.height = `${SCENE_H * w}px`;
+        animal.style.left = `${pose.x * 100}%`;
+        animal.style.top = `${pose.y * 100}%`;
+        animal.style.transform = `translate(-50%, -85%) scaleX(${pose.facing})`;
+        animal.classList.toggle('hidden', pose.hidden);
+        scene.style.filter = `blur(${((1 - focus) * 3.5).toFixed(2)}px)`;
+      }
       focusBar.style.width = `${focus * 100}%`;
       focusBar.classList.toggle('sharp', focus > 0.85);
-      poseText.textContent = pose.pose && !pose.hidden ? `${POSE_NAME[species]}!` : '';
+      const { dx, dy } = offset();
+      const cue = pose.hidden ? 'Hiding in the scrub…'
+        : Math.abs(dx) > .5 ? (dx < 0 ? '← Look left' : 'Look right →')
+        : Math.abs(dy) > FRAME_H / 2 ? (dy < 0 ? '↑ Look up' : '↓ Look down')
+        : pose.pose ? `${POSE_NAME[species]}!` : '';
+      if (poseText.textContent !== cue) poseText.textContent = cue;
     });
 
     const shoot = () => {
       if (done || shots >= FILM) return;
       const shot: Shot = {
-        dx: pose.x * SCENE_W - (pan.x + 0.5),
-        dy: pose.y * SCENE_H - 0.06 - (pan.y + FRAME_H / 2),
+        ...offset(),
         hidden: pose.hidden,
         focus: lensFocus(t),
         pose: pose.pose,
       };
       const n = shotStars(shot);
       shots++;
+      const captured = view?.print(shot.focus);
+      const print = captured?.thumb;
+      if (n > best) {
+        bestPrint = print;
+        bestFrame = captured?.review;
+      }
       best = Math.max(best, n);
       audio.sfx('shutter');
       if (n >= 2) audio.animal(species, { delay: 0.3, vol: 0.6 });
       frame.classList.remove('flash');
       void frame.offsetWidth;
       frame.classList.add('flash');
-      strip.insertAdjacentHTML('beforeend', `<figure class="pt-print"><img src="${services.icon(species)}" alt="" style="${shot.hidden ? 'opacity:.2;' : ''}filter:blur(${((1 - shot.focus) * 2).toFixed(1)}px);transform:translate(${(-shot.dx * 60).toFixed(0)}%, ${(-shot.dy * 60).toFixed(0)}%)"/><figcaption>${stars(n)}</figcaption></figure>`);
+      const photo = print ? `<img src="${print}" alt="${speciesName(species)}"/>` : `<img src="${services.icon(species)}" alt="" style="${shot.hidden ? 'opacity:.2;' : ''}filter:blur(${((1 - shot.focus) * 2).toFixed(1)}px);transform:translate(${(-shot.dx * 60).toFixed(0)}%, ${(-shot.dy * 60).toFixed(0)}%)"/>`;
+      strip.insertAdjacentHTML('beforeend', `<figure class="pt-print">${photo}<figcaption>${stars(n)}</figcaption></figure>`);
       feedback.textContent = n === 3 ? 'A beautiful portrait!' : n === 2 ? 'Lovely! Sharp and well framed.' : n === 1 ? 'You caught it! Try waiting for the focus bar to fill.' : shot.hidden ? 'It slipped out of sight.' : 'Try again when the animal is inside the ring.';
       paintFilm();
       if (shots >= FILM) finish();
@@ -105,6 +132,21 @@ export function showPortrait(species: NativeAnimalId, seed: number): Promise<Por
       done = true;
       resultLine(root, best > 0 ? 'jay-photoDone' : 'jay-photoTry');
       stop();
+      drag = null;
+      if (view) {
+        frame.tabIndex = -1;
+        frame.classList.add('review');
+        const shutter = stage.querySelector<HTMLButtonElement>('.pt-shutter')!;
+        shutter.disabled = true;
+        if (bestFrame) {
+          frame.replaceChildren(bestFrame);
+          frame.setAttribute('aria-label', `Best photo of the ${speciesName(species)}`);
+          feedback.textContent = `Best shot · ${best} star${best === 1 ? '' : 's'}`;
+        } else {
+          poseText.textContent = '';
+          frame.setAttribute('aria-label', 'Out of film');
+        }
+      }
       const btn = notebook.querySelector<HTMLButtonElement>('.pt-done')!;
       btn.hidden = false;
       btn.innerHTML = renderIcons(best > 0 ? `${ICON.done}<span>Pin it to the corkboard</span>` : `${ICON.done}<span>Back to the scrub</span>`);
@@ -113,10 +155,11 @@ export function showPortrait(species: NativeAnimalId, seed: number): Promise<Por
     const leave = () => {
       stop();
       close();
-      resolve({ stars: best, shots });
+      resolve({ stars: best, shots, print: bestPrint });
     };
 
     frame.addEventListener('pointerdown', (e) => {
+      if (done) return;
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pan: { ...pan } };
       frame.setPointerCapture(e.pointerId);
     });
@@ -134,7 +177,7 @@ export function showPortrait(species: NativeAnimalId, seed: number): Promise<Por
     root.addEventListener('keydown', (e) => {
       const step = 0.06;
       const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
-      if (moves[e.key]) {
+      if (!done && moves[e.key]) {
         e.preventDefault();
         pan = { x: pan.x + moves[e.key][0], y: pan.y + moves[e.key][1] };
         clampPan();

@@ -1,3 +1,4 @@
+import { scopeTunnel } from '../../three/activities/tunnel';
 import { audio } from '../../audio';
 import { ICON } from '../../data/icons';
 import { speciesName } from '../../data/species';
@@ -18,7 +19,7 @@ const SHY_SECONDS = 2.4;
 /** Lower a little camera down the burrow and tap the neighbours caught in its light. */
 export function showBurrowScope(guests: ScopeGuest[]): Promise<ScopeResult> {
   return new Promise((resolve) => {
-    const { root, stage, notebook, feedback, close } = minigameShell(
+    const { view, root, stage, notebook, feedback, close } = minigameShell(
       'scope',
       { eyebrow: 'Burrow scope', title: 'Who lives down there?' },
       `<svg class="bs-canvas" viewBox="0 0 180 320" aria-label="Side view of a tortoise burrow">
@@ -54,11 +55,25 @@ export function showBurrowScope(guests: ScopeGuest[]): Promise<ScopeResult> {
     let depth = 0;
     let drag: { id: number; y: number; depth: number } | null = null;
 
+    if (view) {
+      svg.querySelectorAll(':scope > image, :scope > rect, .bs-cable').forEach(e => e.remove());
+      ring.setAttribute('fill', 'none');
+      ring.setAttribute('stroke', '#fff8ceaa');
+      ring.setAttribute('stroke-dasharray', '3 2');
+      ring.style.pointerEvents = 'none';
+      scopeTunnel(view, svg, at, live, () => depth, LIGHT);
+    }
+
     const placeGuests = () => {
+      const focus = (document.activeElement as SVGElement | null)?.dataset.g;
       layer.innerHTML = live.map((g, i) => {
         const p = at(g.depth), s = GUEST_SIZE[g.id] ?? 22;
+        if (view) return `<g class="bs-guest" data-g="${i}" transform="translate(${p.x} ${p.y})" role="button" tabindex="0" aria-label="${speciesName(g.id)}" aria-pressed="${g.seen}">
+          <circle r="${Math.max(15, s * .46)}" fill="transparent"/>
+          ${g.seen ? '<circle cx="13" cy="-11" r="6.5" fill="#228262"/><path d="M10 -11 l2 3 4 -6" fill="none" stroke="#fff" stroke-width="2"/>' : ''}</g>`;
         return `<image class="bs-guest${g.seen ? ' seen' : ''}" data-g="${i}" href="${services.icon(g.id)}" x="${p.x - s / 2}" y="${p.y - s * 0.7}" width="${s}" height="${s * 0.8}" role="button" tabindex="0" aria-label="${speciesName(g.id)}"/>`;
       }).join('');
+      if (focus !== undefined) layer.querySelector<SVGElement>(`[data-g="${focus}"]`)?.focus({ preventScroll: true });
     };
     const paintFound = () => {
       found.innerHTML = renderIcons(`<h3>${ICON.eye} Found ${seen.length}</h3>${seen.map((id) => `<span class="bs-chip"><img src="${services.icon(id)}" alt=""/>${speciesName(id)}</span>`).join('')}`);
@@ -66,14 +81,18 @@ export function showBurrowScope(guests: ScopeGuest[]): Promise<ScopeResult> {
 
     const stop = frameLoop(root, (dt) => {
       const p = at(depth);
-      hole.setAttribute('cx', String(p.x));
-      hole.setAttribute('cy', String(p.y));
+      if (!view) {
+        hole.setAttribute('cx', String(p.x));
+        hole.setAttribute('cy', String(p.y));
+        cable.setAttribute('d', `M30 20 ${Array.from({ length: 12 }, (_, i) => { const q = at((depth * i) / 11); return `L${q.x} ${q.y}`; }).join(' ')}`);
+      }
       ring.setAttribute('cx', String(p.x));
       ring.setAttribute('cy', String(p.y));
-      cable.setAttribute('d', `M30 20 ${Array.from({ length: 12 }, (_, i) => { const q = at((depth * i) / 11); return `L${q.x} ${q.y}`; }).join(' ')}`);
-      for (const g of live) {
+      for (const [i, g] of live.entries()) {
         const q = at(g.depth);
-        const inLight = Math.hypot(q.x - p.x, q.y - p.y) < LIGHT * 0.9;
+        const distance = Math.hypot(q.x - p.x, q.y - p.y);
+        if (view) (layer.children[i] as SVGElement).style.pointerEvents = !g.seen && distance <= LIGHT ? 'auto' : 'none';
+        const inLight = distance < LIGHT * 0.9;
         g.lit = inLight ? g.lit + dt : 0;
         if (g.shy && !g.seen && !g.moved && g.lit > SHY_SECONDS) {
           g.moved = true;

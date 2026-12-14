@@ -1,11 +1,13 @@
 // End-to-end touch care, interruption/reload, and readable home views on a phone.
+import { checkActivity, checkReturn, debug, flat, folder } from './activity-check.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const server = await preview({ preview: { port: 4176, strictPort: true }, logLevel: 'warn' });
-mkdirSync('screenshots', { recursive: true });
+const port = flat ? 4186 : 4176;
+const server = await preview({ preview: { port, strictPort: true }, logLevel: 'warn' });
+mkdirSync(folder, { recursive: true });
 let browser;
 try {
   browser = await chromium.launch();
@@ -34,27 +36,27 @@ try {
       w.openMenu(w.interactables().find(it => it.target.type === 'entity' && it.target.entity.id === vine.id));
     });
     await page.getByRole('button', { name: 'Untangle vines', exact: true }).click();
-    await page.locator('.vine-care.in').waitFor();
+    await checkActivity(page, '.vine-care');
     await page.waitForTimeout(250);
   };
   const work = () => page.evaluate(() => window.__game.scene.getScene('World').state.entities.find(e => e.kind === 'invasivePlant' && e.tx === 31 && e.ty === 28)?.care);
-  await page.goto('http://localhost:4176/?debug');
+  await page.goto(`http://localhost:${port}/${debug}`);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await page.waitForFunction(() => window.__game.scene.isActive('World'));
   await page.waitForTimeout(500);
-  await page.screenshot({ path: 'screenshots/refined-world.png' });
+  await page.screenshot({ path: `${folder}/refined-world.png` });
   await openVine();
   for (const [name, width, height] of [['landscape', 844, 390], ['small-phone', 320, 568], ['phone', 390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(180);
     const mark = await page.getByRole('button', { name: 'Cut vine 1', exact: true }).boundingBox();
     assert(mark && mark.width >= 24 && mark.x >= 0 && mark.x + mark.width <= width && mark.y >= 0 && mark.y + mark.height <= height, `${name}: snip mark is clipped or too small`);
-    await page.screenshot({ path: `screenshots/vine-care-${name}.png` });
+    await page.screenshot({ path: `${folder}/vine-care-${name}.png` });
   }
   const before = await page.evaluate(() => window.__game.scene.getScene('World').state.battery);
-  await page.screenshot({ path: 'screenshots/vine-care-before.png' });
+  await page.screenshot({ path: `${folder}/vine-care-before.png` });
   // A broad, unsafe swipe is caught rather than damaging the host or progressing the work.
   await touch({ x: 110, y: 346 }, { x: 430, y: 346 });
   assert.equal((await work()).cuts.length, 0);
@@ -64,6 +66,7 @@ try {
   assert.deepEqual((await work()).cuts, [0]);
   await page.getByRole('button', { name: 'Pause vine care' }).click();
   assert.equal(await page.evaluate(() => window.__game.scene.getScene('World').state.battery), before);
+  await checkReturn(page);
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.waitForFunction(() => window.__game.scene.isActive('World'));
@@ -72,17 +75,18 @@ try {
   await touch({ x: 294, y: 381 }, { x: 342, y: 381 });
   await touch({ x: 374, y: 338 }, { x: 422, y: 338 });
   assert.equal(await page.locator('.vine-care').getAttribute('data-stage'), 'bag');
+  await page.screenshot({ path: `${folder}/vine-care-gather.png` });
   for (const from of [{ x: 122, y: 235 }, { x: 339, y: 184 }, { x: 412, y: 267 }]) await touch(from, { x: 397, y: 481 });
   assert.equal(await page.locator('.vine-care').getAttribute('data-stage'), 'pull');
   await touch({ x: 263, y: 432 }, { x: 263, y: 505 });
   assert.equal(await page.locator('.vine-care').getAttribute('data-stage'), 'done');
-  await page.screenshot({ path: 'screenshots/vine-care-finished.png' });
+  await page.screenshot({ path: `${folder}/vine-care-finished.png` });
   await page.getByRole('button', { name: 'Back to the scrub', exact: true }).click();
   await page.waitForFunction(() => !window.__game.scene.getScene('World').state.entities.some(e => e.kind === 'invasivePlant' && e.tx === 31 && e.ty === 28));
   assert.equal(await page.evaluate(() => window.__game.scene.getScene('World').state.bag), 3);
   assert.equal(await page.evaluate(() => window.__game.scene.getScene('World').state.battery), before - 4);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: 'screenshots/grove-after-care.png' });
+  await page.screenshot({ path: `${folder}/grove-after-care.png` });
 
   // Whole-room overview and large detail views, with actions going through real game logic.
   await page.evaluate(() => {
@@ -91,20 +95,20 @@ try {
   });
   await page.waitForFunction(() => window.__game.scene.isActive('Home'));
   await page.waitForTimeout(400);
-  await page.screenshot({ path: 'screenshots/refined-home.png' });
+  await page.screenshot({ path: `${folder}/refined-home.png` });
   await page.getByRole('button', { name: 'Nursery', exact: true }).click();
   await page.getByRole('button', { name: 'Sow Scrub oak in jar 1', exact: true }).click();
   await page.getByRole('button', { name: 'Water in jar 1', exact: true }).click();
   assert(await page.locator('.jar-card').first().textContent().then(t => t.includes('Watered today')));
   assert.equal(await page.evaluate(() => window.__game.scene.getScene('Home').state.trays[0].seed), 'oak');
   assert.equal(await page.evaluate(() => window.__game.scene.getScene('Home').state.trays[0].watered), true);
-  await page.screenshot({ path: 'screenshots/refined-nursery.png' });
+  await page.screenshot({ path: `${folder}/refined-nursery.png` });
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Wildlife', exact: true }).click();
   await page.locator('.monitor.in').waitFor();
   assert.match(await page.locator('.monitor').textContent(), /Clear the old wire fences/);
   assert.match(await page.locator('.monitor').textContent(), /Healthy scrub oaks/);
-  await page.screenshot({ path: 'screenshots/refined-monitor.png' });
+  await page.screenshot({ path: `${folder}/refined-monitor.png` });
   await page.getByRole('button', { name: 'Close', exact: true }).click();
 
   // Keyboard alternatives operate the same work model, with clean-care reward paid just once.

@@ -1,4 +1,5 @@
 import { cycles, type Phase, type PlantForm, type PlantState } from '../data/plantCycles';
+import type { VineCareProgress } from '../systems/vineCare';
 import { sapling, tree } from './branches';
 import { mulberry32, pick, Rng } from '../systems/rng';
 import { Point, polar, Shapes, tau } from './shapes';
@@ -279,7 +280,7 @@ function rosemary(s: Shapes, rng: Rng, lite: boolean, phase: Phase, juvenile = f
 const stemBrown = 0x8f6332;
 
 /** Alternate heart-shaped blades with veins radiating from the petiole. */
-function heart(s: Shapes, q: Point, dir: number, r: number, tint: number, lite: boolean) {
+export function heart(s: Shapes, q: Point, dir: number, r: number, tint: number, lite: boolean) {
   const at = (x: number, y: number, z: number) => polar(polar(q, dir, r * z, r * y), dir + 1.57, r * x);
   const center = at(0, -0.43, 0.49), tip = at(0, -1.18, 0.63);
   s.paint('blade');
@@ -302,7 +303,7 @@ function heart(s: Shapes, q: Point, dir: number, r: number, tint: number, lite: 
   s.paint();
 }
 
-function vine(s: Shapes, rng: Rng, host: Point, phase: Phase, lite: boolean) {
+function vine(s: Shapes, rng: Rng, host: Point, phase: Phase, lite: boolean, work?: VineCareProgress) {
   const dry = phase === 3;
   for (let i = 0; i < 4; i++) {
     let prev = p;
@@ -310,6 +311,12 @@ function vine(s: Shapes, rng: Rng, host: Point, phase: Phase, lite: boolean) {
       const f = j / 22;
       const a = i * 1.57 + f * 8;
       const point = polar([host[0] * f, host[1] * f, host[2] * f], a, 0.15 + f * 0.68, -0.47 * Math.sin(f * Math.PI));
+      // A rescued stem stays severed when the player saves and steps away.
+      if (work?.cuts.includes(i) && (j === 6 || j === 7)) {
+        prev = point;
+        rng();
+        continue;
+      }
       s.paint().rod(dry ? stemBrown : 0x5b8430, prev, point, 0.035, 0.029, lite ? 3 : 5);
       const c = pick(rng, [0x488a25, 0x75b630, 0x9dc432]);
       const dir = a + (j % 2 ? 0.87 : -0.87);
@@ -318,7 +325,7 @@ function vine(s: Shapes, rng: Rng, host: Point, phase: Phase, lite: boolean) {
         s.rod(dry ? stemBrown : 0x78953d, point, petiole, 0.015, 0.009, 3);
         heart(s, petiole, dir, phase === 0 ? 0.217 : 0.332, dry ? 0xb5772b : c, lite);
       }
-      if (phase !== 0 && j % 6 === 3) {
+      if (phase !== 0 && j % 6 === 3 && !work?.bagged.includes(i % 3)) {
         const r = phase === 1 ? 0.054 : 0.124;
         const fallen = dry && j < 16;
         const bulb = fallen ? polar(p, a, 0.33 + j * 0.031, r * 0.72) : polar(point, a, r * 0.77, -r * 0.71);
@@ -338,6 +345,7 @@ export interface PlantOptions extends Omit<PlantState, 'form' | 'phase'> {
   phase?: Phase;
   frost?: boolean;
   host?: Point;
+  care?: VineCareProgress;
   lite?: boolean;
 }
 
@@ -346,7 +354,7 @@ export function plant(kind: PlantForm, id: number, options: PlantOptions = {}) {
   const { phase = cycles[kind].guide, lite = false, juvenile, charred, postFire } = options;
   if (kind === 'palmetto') palmetto(s, rng, p, 1, false, phase, juvenile, postFire);
   else if (kind === 'rosemary') rosemary(s, rng, lite, phase, juvenile);
-  else if (kind === 'airpotato') vine(s, rng, options.host ?? [0, 2.54, 0], phase, lite);
+  else if (kind === 'airpotato') vine(s, rng, options.host ?? [0, 2.54, 0], phase, lite, options.care);
   else if (kind === 'cogon' || kind === 'natal') grasses(s, rng, kind === 'natal', !!options.frost, lite, phase);
   else if (kind === 'pine') sandPine(s, rng, p, 4.8, phase);
   else if (kind === 'wiregrass') wiregrass(s, rng, p, 1.32, phase);

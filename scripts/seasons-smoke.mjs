@@ -1,12 +1,13 @@
 // Seasons, weather, fire and mini-games on a phone, with screenshots. Usage: npm run build && npm run seasons:smoke
+import { checkActivity, checkReturn, debug, flat, folder } from './activity-check.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 4178;
-mkdirSync('screenshots', { recursive: true });
+const PORT = flat ? 4188 : 4178;
+mkdirSync(folder, { recursive: true });
 const server = await preview({ preview: { port: PORT, strictPort: true }, logLevel: 'warn' });
 let browser;
 try {
@@ -17,7 +18,7 @@ try {
   page.setDefaultTimeout(15000);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  const shot = (name) => page.screenshot({ path: `screenshots/seasons-${name}.png` });
+  const shot = (name) => page.screenshot({ path: `${folder}/seasons-${name}.png` });
   /** Run a function against the World scene (and the exposed systems). */
   const world = (src, arg) => page.evaluate(([s, a]) => new Function('w', 'sys', 'a', s)(window.__game.scene.getScene('World'), window.__systems, a), [src, arg]);
   /** Put the robot beside a thing and open its tray. */
@@ -28,7 +29,7 @@ try {
     w.openMenu(it);`);
   const action = (label) => page.getByRole('button', { name: label, exact: true });
 
-  await page.goto(`http://localhost:${PORT}/?debug`);
+  await page.goto(`http://localhost:${PORT}/${debug}`);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
@@ -72,7 +73,7 @@ try {
   // Contain it in the fire-line close-up: spray flames until the patch is out.
   await openOn(`i => i.target.type === 'fire'`);
   await action('Contain the fire').click();
-  await page.locator('.mg-fireline.in').waitFor();
+  await checkActivity(page, '.mg-fireline');
   const flamesAtOpen = await world('return JSON.stringify(w.state.fires)');
   await page.waitForTimeout(1500);
   assert.equal(await world('return JSON.stringify(w.state.fires)'), flamesAtOpen, 'Wait for the first move before spreading fire');
@@ -98,7 +99,7 @@ try {
     w.refreshViews();`);
   await openOn(`i => i.target.type === 'entity' && i.target.entity.species === 'jay'`);
   await action('Take a portrait').click();
-  await page.locator('.mg-portrait.in').waitFor();
+  await checkActivity(page, '.mg-portrait');
   await page.waitForTimeout(800);
   await shot('6-portrait');
   for (let i = 0; i < 3; i++) {
@@ -106,8 +107,15 @@ try {
     await page.waitForTimeout(450);
   }
   await shot('7-portrait-prints');
+  if (!flat) assert(await page.locator('.pt-print img').evaluateAll(images => images.length === 3 &&
+    images.every(img => img.src.startsWith('data:image/jpeg;base64,') && img.naturalWidth === 336 && img.naturalHeight === 224)));
   await page.locator('.pt-done').click();
   await page.waitForTimeout(400);
+
+  await checkReturn(page);
+  if (!flat && await world("return w.state.portraits.jay")) {
+    assert(await world("return w.state.portraitPrints?.jay?.startsWith('data:image/jpeg;base64,')"), 'Pin the player’s photo');
+  }
 
   // Dig out a cogon clump, roots and all (keyboard tracing).
   await world(`
@@ -117,7 +125,7 @@ try {
     w.refreshViews();`);
   await openOn(`i => i.target.type === 'entity' && i.target.entity.species === 'cogon' && Math.hypot(i.x - w.robot.x, i.y - w.robot.y) < 200`);
   await action('Dig out roots').click();
-  await page.locator('.mg-rhizome.in').waitFor();
+  await checkActivity(page, '.mg-rhizome');
   await page.waitForTimeout(300);
   assert.equal(await page.locator('.rz-timer i').evaluate(el => el.style.width), '', 'Wait for the first trace before counting down');
   await shot('8-rhizome');
@@ -134,9 +142,15 @@ try {
     w.refreshViews();`);
   await openOn(`i => i.target.type === 'entity' && i.target.entity.kind === 'burrow'`);
   await action('Burrow scope').click();
-  await page.locator('.mg-scope.in').waitFor();
+  await checkActivity(page, '.mg-scope');
   await page.locator('.bs-depth input').fill('55');
   await page.waitForTimeout(400);
+  if (!flat) {
+    // The last guest is the tortoise in the deep chamber.
+    await page.locator('.bs-depth input').fill('94');
+    await page.locator('.bs-guest').last().press('Enter');
+    await page.locator('.bs-chip').waitFor();
+  }
   await shot('10-scope');
   await page.locator('.bs-done').click();
   await page.waitForTimeout(400);
@@ -145,13 +159,15 @@ try {
   await world(`w.state.bag = 4; w.state.bagItems = ['bottle', 'can', 'plastic', 'bulbil'];`);
   await openOn(`i => i.target.type === 'station' && i.target.station.kind === 'recycler'`);
   await action('Sort for a bonus').click();
-  await page.locator('.mg-sort.in').waitFor();
+  await checkActivity(page, '.mg-sort');
   const position = () => page.locator('.so-item').evaluate(el => el.style.left);
   const first = await position();
   await page.waitForTimeout(650);
   assert.equal(await position(), first, 'Wait for the first choice before moving the belt');
   await shot('11-sort');
-  for (const bin of ['Glass', 'Metal', 'Plastic', 'Sealed bag']) {
+  await page.locator('.so-item').dragTo(page.locator('[data-bin=glass]'));
+  assert.match(await page.locator('.so-score').innerText(), /1\s+sorted right/);
+  for (const bin of ['Metal', 'Plastic', 'Sealed bag']) {
     await page.locator('.so-bin', { hasText: bin }).click();
     await page.waitForTimeout(150);
   }
@@ -159,6 +175,7 @@ try {
   const partsBefore = await world('return w.state.parts');
   await page.locator('.so-done').click();
   await page.waitForTimeout(400);
+  await checkReturn(page);
   assert((await world('return w.state.parts')) >= partsBefore + 6, 'sorting pays parts plus a bonus');
 
   // Goals list and a sleep: the morning card shows weather, forecast, arrivals and goals.
@@ -230,7 +247,7 @@ try {
       w.refreshViews();`);
     await openOn(`i => i.target.type === 'fire'`);
     await action('Contain the fire').click();
-    await page.locator('.mg-fireline.in').waitFor();
+    await checkActivity(page, '.mg-fireline');
     await page.waitForTimeout(250);
     const grid = await page.locator('.fl-grid').boundingBox();
     const card = await page.locator('.mg-fireline .card').boundingBox();

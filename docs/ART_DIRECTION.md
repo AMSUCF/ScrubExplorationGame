@@ -109,6 +109,19 @@ choked plants.
 
 ## Seasons, weather, fire and mini-games
 
+The six activities use the preserve's WebGL canvas. The player works directly
+on a model, with a small field notebook alongside it or below it. Keep the
+gold gesture marks legible at phone size. The touch coordinates also locate
+the snips, the three bulbils and the satchel on the 3D air potato vine.
+The host follows its botanical growth stage. A completed cut stays visible
+in the field when the player leaves the rescue halfway through.
+
+Use the same game data for the other close-ups. Trace the actual cogon
+runners, build the fire patch from the surrounding nine rows of ground,
+lower the lamp along the burrow path and put the contents of the bag onto
+the rollers. The portrait camera crops the scene before the HUD is drawn.
+The illustrated versions remain playable without WebGL 2.
+
 All **48 required second-brief keys** in [art-requests.json](art-requests.json) are delivered.
 The set adds 15 fire/weather effects, three storm-litter objects, three burrow neighbors,
 three guide cards, two mini-game backdrops and 22 pictograms. Painted species retain the

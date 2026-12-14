@@ -8,6 +8,8 @@ import { services } from '../services';
 import { InvasivePlantEntity, NativePlantEntity } from '../systems/state';
 import { BAG, BRANCHES, BULBILS, PULL, SNIPS, Point, bagBulbil, careStage, cutStroke, newVineCare, pullVine, snipVine } from '../systems/vineCare';
 import { overlay } from './overlays';
+import { closeup } from '../three/activities/view';
+import { vineRescue } from '../three/activities/vines';
 
 const VINES = [
   'M144 457C135 418 117 383 138 346C167 296 113 256 160 211C198 176 155 137 215 110',
@@ -17,23 +19,26 @@ const VINES = [
 const steps = ['Snip', 'Gather', 'Unwind'];
 
 /** A calm, pointer-driven close-up. State changes happen only through the tested work rules. */
-export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity | undefined, onProgress: () => void): Promise<boolean> {
+export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity | undefined, onProgress: () => void, day: number, frost: boolean): Promise<boolean> {
   vine.care ??= newVineCare();
   const work = vine.care;
+  const hostName = host && speciesName(host.species).toLowerCase().replace(/^florida /, 'Florida ');
   return new Promise(resolve => {
     const { root, close } = overlay('vine-care', `
-      <header class="care-header"><div><div class="eyebrow">Vine rescue</div><h2>Room to breathe</h2><p>Free the air potato vine${host ? ` from this ${speciesName(host.species).toLowerCase()}` : ''}.</p></div>
+      <header class="care-header"><div><div class="eyebrow">Vine rescue</div><h2>Room to breathe</h2><p>Free the air potato vine${host ? ` from this ${hostName}` : ''}.</p></div>
       ${listen}<button class="care-pause" data-pause aria-label="Pause vine care">${ICON.close}<span>Save & leave</span></button></header>
       <div class="care-layout"><div class="care-stage"><svg class="care-canvas" viewBox="0 0 540 540" aria-label="Vine restoration work area"><defs><radialGradient id="care-sun"><stop stop-color="#fff9da"/><stop offset="1" stop-color="#e6dfbf"/></radialGradient></defs><g class="care-art"></g><path class="care-stroke" fill="none" stroke="#fff3bf" stroke-width="5" stroke-linecap="round"/></svg></div>
       <aside class="care-notebook"><div class="care-steps"></div><div class="care-instruction" aria-live="polite"></div><div class="care-tip">${ICON.plant}<span>Take your time. Your work is saved.</span></div><p class="care-feedback" role="status"></p><div class="care-cost">${ICON.battery} 4 energy when finished<br>${ICON.bag} Room for 3 bulbils needed</div><button class="primary care-finish" disabled>${ICON.done}<span>Back to the scrub</span></button><p class="care-keyboard">Touch or mouse: swipe and drag.<br>Keyboard: Tab to a gold mark, then Enter.</p></aside></div>`);
     const canvas = root.querySelector<SVGSVGElement>('.care-canvas')!;
+    const view = closeup(root);
+    const drag = view && vineRescue(view, canvas, vine, host, day, frost);
     const art = root.querySelector<SVGGElement>('.care-art')!;
     const trail = root.querySelector<SVGPathElement>('.care-stroke')!;
     const status = root.querySelector<HTMLElement>('.care-feedback')!;
     const finish = root.querySelector<HTMLButtonElement>('.care-finish')!;
     let active: { id: number; points: Point[]; bulbil: number } | null = null;
     let closed = false;
-    const leave = (completed: boolean) => { if (closed) return; closed = true; onProgress(); close(); resolve(completed); };
+    const leave = (completed: boolean) => { if (closed) return; closed = true; onProgress(); view?.close(); close(); resolve(completed); };
 
     const paint = (message = '') => {
       const stage = careStage(work);
@@ -46,11 +51,33 @@ export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity 
         snip: `<h3>Find the gold circles</h3><p>${LINES.snip}</p><strong>${work.cuts.length} / 3 stems cut</strong>`,
         bag: `<h3>Catch the air potatoes</h3><p>${LINES.bag}</p><strong>${work.bagged.length} / 3 bulbils gathered</strong>`,
         pull: `<h3>One last tug</h3><p>${LINES.unwind}</p>`,
-        done: `<h3>${LINES.vineDone}</h3><p>${work.brushes === 0 ? 'You kept every branch safe! +1 recycled part.' : 'You freed the tree!'}</p><strong>A butterfly found the sunshine.</strong>`,
+        done: `<h3>${LINES.vineDone}</h3><p>${work.brushes === 0 ? 'You kept every branch safe! +1 recycled part.' : 'You gathered all three air potatoes.'}</p>`,
       }[stage];
-      status.textContent = message;
+      status.textContent = stage === 'done' ? '' : message;
+      if (stage === 'done') {
+        root.querySelector('.care-header p')!.textContent = host
+          ? `This ${hostName} has room to grow.`
+          : 'The vine is down. More light can reach the ground.';
+      }
       finish.disabled = stage !== 'done';
       const native = host?.species ?? 'oak';
+      if (view) {
+        // The SVG carries only the accessible gesture marks in the 3D scene.
+        art.innerHTML = stage === 'snip' ? SNIPS.map((p, i) => work.cuts.includes(i)
+          ? `<g transform="translate(${p.x},${p.y})"><circle r="14" fill="#225745"/><path d="M-6 0l4 4 8-9" fill="none" stroke="#fff9dc" stroke-width="3"/></g>`
+          : `<g role="button" tabindex="0" data-cut="${i}" aria-label="Cut vine ${i + 1}" class="care-target" transform="translate(${p.x},${p.y})">
+              <circle r="33" fill="#fff2bd" fill-opacity=".91" stroke="#fabc24" stroke-width="5"/>
+              <image href="${artUrl('ui_cut.png')}" x="-21" y="-21" width="42" height="42"/></g>`).join('')
+          : stage === 'bag' ? BULBILS.map((p, i) => work.bagged.includes(i) ? '' :
+            `<g role="button" tabindex="0" data-bulbil="${i}" aria-label="Bag bulbil ${i + 1}" class="care-target">
+              <circle cx="${p.x}" cy="${p.y}" r="33" fill="transparent" stroke="#ffdd61" stroke-width="5"/></g>`).join('') +
+            `<g class="care-satchel"><circle cx="${BAG.x}" cy="${BAG.y}" r="${BAG.radius}" stroke="#fff8d0" stroke-dasharray="10 6" stroke-width="5" fill="none"/></g>`
+          : stage === 'pull' ? `<g role="button" tabindex="0" data-pull aria-label="Gently pull the vine free" class="care-target">
+              <circle cx="${PULL.x}" cy="${PULL.y}" r="33" fill="#fff2bd" stroke="#fabc24" stroke-width="5"/>
+              <image href="${artUrl('ui_pull.png')}" x="${PULL.x - 23}" y="${PULL.y - 23}" width="46" height="46"/>
+              <path d="M263 475v39m-13-13 13 13 13-13" fill="none" stroke="#ffde55" stroke-width="8" stroke-linecap="round"/></g>` : '';
+        return;
+      }
       art.innerHTML = `<rect width="540" height="540" rx="28" fill="url(#care-sun)"/>
         <ellipse cx="270" cy="457" rx="203" ry="38" fill="#c6ba94" opacity=".35"/>
         <image href="${services.icon(native)}" x="80" y="26" width="380" height="422" opacity="${stage === 'done' ? 1 : .66}"/>
@@ -94,6 +121,12 @@ export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity 
     canvas.addEventListener('pointermove', e => {
       if (!active || active.id !== e.pointerId) return;
       const at = point(e); active.points.push(at);
+      const from = active.points[0];
+      if (careStage(work) === 'bag' && active.bulbil >= 0) drag?.(active.bulbil, from, at);
+      if (careStage(work) === 'pull' && Math.hypot(from.x - PULL.x, from.y - PULL.y) <= 40) {
+        drag?.(-1, from, at);
+        art.querySelector('[data-pull]')?.setAttribute('transform', `translate(0 ${Math.min(70, Math.max(0, at.y - from.y))})`);
+      }
       if (careStage(work) === 'snip') trail.setAttribute('d', active.points.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(''));
       if (careStage(work) === 'bag' && active.bulbil >= 0) {
         const start = active.points[0];
@@ -102,7 +135,7 @@ export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity 
     });
     canvas.addEventListener('pointerup', e => {
       if (!active || active.id !== e.pointerId) return;
-      const gesture = active; active = null;
+      const gesture = active; active = null; drag?.(-1);
       const at = point(e); gesture.points.push(at); trail.setAttribute('d', '');
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
       const stage = careStage(work);
@@ -118,7 +151,7 @@ export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity 
         else paint('Start on the little hand and draw the loose vine downward.');
       }
     });
-    canvas.addEventListener('pointercancel', () => { active = null; trail.setAttribute('d', ''); paint('Take your time. Your work is saved.'); });
+    canvas.addEventListener('pointercancel', () => { active = null; drag?.(-1); trail.setAttribute('d', ''); paint('Take your time. Your work is saved.'); });
     canvas.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
@@ -127,7 +160,7 @@ export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity 
       if (el.hasAttribute('data-cut') && snipVine(work, Number(el.dataset.cut))) changed('A careful snip.');
       else if (el.hasAttribute('data-bulbil') && bagBulbil(work, Number(el.dataset.bulbil))) changed('Safely in the satchel.', 'pickup');
       else if (el.hasAttribute('data-pull') && pullVine(work, PULL, { x: PULL.x, y: PULL.y + 70 })) changed('Hello, sunshine!', 'pull');
-      requestAnimationFrame(() => (canvas.querySelector('[tabindex="0"]') as SVGElement | null)?.focus());
+      requestAnimationFrame(() => (canvas.querySelector<SVGElement>('[tabindex="0"]') ?? finish).focus({ preventScroll: true }));
     });
     root.querySelector('[data-pause]')!.addEventListener('click', () => leave(false));
     finish.addEventListener('click', () => { if (careStage(work) === 'done') leave(true); });

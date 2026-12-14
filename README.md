@@ -2,7 +2,7 @@
 
 Drive a little robot through the sandy ridges, oak thickets and rosemary balds of Florida scrub. Start with the white plumes near the pod. Scan the grass, compare its seed heads with the field guide, then pull it and see which native plants you can free. Over time, a healthier habitat brings back gopher tortoises, Florida mice, Florida scrub-jays and eastern indigo snakes.
 
-The game uses Three.js for its outdoor world, pod interior, characters and field specimens. Phaser runs the original simulation, input and scene transitions. The illustrated guide, mini-games, synthesized soundscape, local saves and restoration progression carry over. The game compresses years into days and simplifies wildlife care and fire management for play.
+Three.js draws the preserve, pod interior, characters, field specimens and six close-up activities. Phaser runs the simulation, input and scene transitions. Progress and wildlife photos stay in your browser. The game compresses years into days and simplifies wildlife care and fire management for play.
 
 ## Play
 
@@ -41,16 +41,16 @@ The game saves automatically in your browser using the original save format. Kee
 8. **Fire.** Every patch of ground remembers when it last burned. After about 20 days it's **ready**: a fire there clears thickets, wakes rosemary seeds, and makes palmettos bloom, and oaks resprout from their roots. Ground that burned less than 8 days ago is **recovering**: a fire there kills its sprouts. Past 40 days it's **overdue**: thickets creep in and the habitat suffers. The monitor's fire map shows it all. At level 4 the drip torch lets you light careful prescribed burns on calm days.
 9. **The edges.** Every night something new arrives from outside: cogon, natal grass, pepper, air potato, anoles, roaming cats, storm litter. Pressure grows slowly over time. Healthy natives near the edge stop most seeds from taking root.
 10. **Levels and goals.** Everything you do earns care points. Levels unlock new tools and activities: a wildlife camera (2), a rhizome probe (3), a drip torch (4) and a burrow scope (5), then lasting perks and, after that, a gift of parts every level. Three daily goals pay extra parts.
-11. **Close-up activities:**
+11. **Close-up activities.** The camera moves in for each job. Use touch, mouse or the keyboard. The game keeps your place in the preserve. Devices without WebGL 2 use the illustrated controls for the same tasks.
 
     | Activity | What you do |
     | --- | --- |
-    | Vine care | Snip air potato safely, bag the bulbils, and pull the vine off its host. |
+    | Vine care | Swipe across each gold mark, drag the three air potatoes (bulbils) into the satchel and pull down to loosen the vine. You can also Tab to a mark and press Enter. **Save & leave** remembers each cut and each bulbil. |
     | Hold the line | Spray flames and rake firebreaks on a close-up of the burning ground. |
-    | Portrait | Frame a native animal, wait for focus, and catch its signature pose for up to 3 stars. |
+    | Portrait | Drag or use the arrow keys to frame a native animal. Wait for sharp focus and a special pose to earn up to three stars. Your best 3D photo of each species goes on the corkboard. |
     | Roots and all | Trace cogon's hidden runners to every shoot so the patch never comes back. |
     | Burrow scope | Lower a light into a tortoise burrow and meet the gopher frog, scarab beetle and camel cricket. |
-    | Sort it out | Sort the bag into glass, metal, plastic, rubber and the sealed bag for bonus parts. |
+    | Sort it out | Drag each object from the rollers to its bin or tap the bin. Seal air potato bulbils so they can’t sprout. |
 
 12. **Inside the pod:**
 
@@ -98,6 +98,8 @@ npm run art:smoke  # after build: illustrated fallback, Canvas rendering and res
 npm run restoration:smoke # after build: touch vine care, pause/reload, keyboard care, nursery and monitor
 npm run seasons:smoke     # after build: storms, lightning fire, fire line, portrait, dig, burrow scope, sorting, goals, morning card, fire map; phone, small phone and landscape
 npm run reading:smoke     # after build: on-demand voice playback, mute, interrupted pages, goals and target selection
+FLAT=1 npm run restoration:smoke # run the same gestures on the illustrated version
+FLAT=1 npm run seasons:smoke
 npm run mission:smoke     # after build: loading, character portraits, story controls, replay and saved progress
 npm run tutorial:smoke    # after build: plays the whole tutorial with real taps on a phone, then desktop, landscape and small-phone layouts, tuck/skip/resume, reload and Start fresh
 npm run readability:smoke # after build: measures every visible text on 17 screens at 8 window sizes (320px phone to 1920px desktop); --report prints every size
@@ -134,6 +136,7 @@ If the live page is blank and the console shows a 404 for `/src/main.ts`, check 
 | `src/systems/` | Pure game logic with no Phaser dependency: state, actions, battery, nursery, habitat, populations, home upgrades, pathfinding, calendar, weather, fire, edge arrivals, levels and goals, the tutorial's steps (`tutorial.ts`), night tick, and saving (with migration). `minigames/` holds the rules of each close-up activity. Fully unit-tested. |
 | `src/art/` | Texture assembly, fallback art, feathered habitat surfaces and the delivered-asset catalog. `effects.ts` draws the placeholders for weather, fire, new litter, burrow neighbors, backdrops and pictograms. `src/data/visuals.ts` defines ecological world proportions, tree growth, and vine attachment. |
 | `src/three/` | Three.js renderer and cameras, terrain and weather, animated robot and wildlife, plant models, pod and field guide viewer. |
+| `src/three/activities/` | Close-up cameras, models, lighting and animation on the shared renderer. The scenes read the same gesture coordinates and simulation state as the accessible controls. |
 | `src/scenes/` | Phaser scenes: `Boot`, `Intro` (the opening story), `World` (the scrub), and `Home` (the pod interior). Both play scenes extend `PlayScene` (tap-to-go, radial menus, mini-games, feedback, and the tutorial's hand, drawn by `tutorialPointer.ts`). `world/` holds the weather and fire effects. |
 | `src/entities/` | The robot (path following, antennas, emotes) and critter wander AI. |
 | `src/ui/` | Labelled action tray, HUD, the tutorial coach (`coach.ts`) and begin card, touch/keyboard vine-care encounter, nursery dashboard, guide, morning summary, wildlife monitor, level-up card, and `minigames/` (fire line, portrait, rhizome dig, burrow scope, sorting). |

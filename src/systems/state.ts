@@ -202,6 +202,8 @@ export interface GameState {
   tasks: DailyTask[];
   /** Best portrait stars per species. */
   portraits: Partial<Record<NativeAnimalId, number>>;
+  /** One small viewfinder capture per species, when taken in 3D. */
+  portraitPrints?: Partial<Record<NativeAnimalId, string>>;
   /** Burrow neighbors met through the scope. */
   guests: GuestId[];
   bagItems: BagItem[];

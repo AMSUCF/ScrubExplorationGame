@@ -1,3 +1,4 @@
+import { digSite } from '../../three/activities/dig';
 import { audio } from '../../audio';
 import { ICON } from '../../data/icons';
 import { services } from '../../services';
@@ -20,7 +21,7 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
   const work = newDig(r);
   const S = RHIZOME_SIZE;
   return new Promise((resolve) => {
-    const { root, stage, notebook, feedback, close } = minigameShell(
+    const { root, view, stage, notebook, feedback, close } = minigameShell(
       'rhizome',
       { eyebrow: 'Rhizome probe', title: 'Roots and all' },
       `<svg class="rz-canvas" viewBox="0 0 ${S} ${S}" aria-label="Sand with hidden cogon runners">
@@ -39,6 +40,10 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
       'Stop digging',
     );
     const svg = stage.querySelector<SVGSVGElement>('.rz-canvas')!;
+    if (view) {
+      svg.querySelectorAll(':scope > image').forEach(image => image.remove());
+      digSite(view, svg, r, work, seed);
+    }
     const runners = svg.querySelector('.rz-runners')!;
     const tips = svg.querySelector('.rz-tips')!;
     const trail = svg.querySelector('.rz-stroke')!;
@@ -48,6 +53,14 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
     let stroke: { id: number; pts: Point[] } | null = null;
 
     const paint = () => {
+      progress.innerHTML = renderIcons(`${ICON.dig}<b>${tipsFound(r, work)} / ${r.tips.length}</b> shoots reached`);
+      if (view) {
+        tips.innerHTML = r.tips.map(i => {
+          const p = r.nodes[i];
+          return work.covered[i] ? `<g transform="translate(${p.x},${p.y})"><circle r="12" fill="#23644c"/><path d="M-5 0l4 4 7-8" stroke="#fffacd" stroke-width="3" fill="none"/></g>` : '';
+        }).join('');
+        return;
+      }
       const lines = (lit: boolean) => r.nodes.map((p, i) => {
         if (i === 0 || work.covered[i] !== lit) return '';
         const q = r.nodes[r.parent[i]];
@@ -62,7 +75,6 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
         const p = r.nodes[i];
         return `<image href="${services.icon('cogon')}" x="${p.x - 15}" y="${p.y - 26}" width="30" height="30" opacity="${work.covered[i] ? 0.35 : 1}"/>${work.covered[i] ? `<circle cx="${p.x}" cy="${p.y}" r="9" fill="#a5bb8d"/>` : ''}`;
       }).join('');
-      progress.innerHTML = renderIcons(`${ICON.dig}<b>${tipsFound(r, work)} / ${r.tips.length}</b> shoots reached`);
     };
 
     const finish = (timeUp: boolean) => {
@@ -96,7 +108,7 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
       svg.setPointerCapture(e.pointerId);
     });
     svg.addEventListener('pointermove', (e) => {
-      if (!stroke || stroke.id !== e.pointerId) return;
+      if (finished || !stroke || stroke.id !== e.pointerId) return;
       stroke.pts.push(svgPoint(svg, e));
       trail.setAttribute('d', stroke.pts.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(''));
       // Trace live, so runners light up under the finger.
@@ -108,10 +120,11 @@ export function showRhizomeDig(seed: number): Promise<DigResult> {
     });
     const end = (e: PointerEvent) => {
       if (!stroke || stroke.id !== e.pointerId) return;
-      traceStroke(r, work, stroke.pts);
+      if (!finished) traceStroke(r, work, stroke.pts);
       stroke = null;
       trail.setAttribute('d', '');
       paint();
+      if (finished) return;
       if (digComplete(r, work)) finish(false);
       else feedback.textContent = 'Start on a glowing stem and follow it out.';
     };

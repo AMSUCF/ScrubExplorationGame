@@ -1,3 +1,4 @@
+import { recyclingStation } from '../../three/activities/recycler';
 import { audio } from '../../audio';
 import { ICON } from '../../data/icons';
 import { services } from '../../services';
@@ -22,7 +23,7 @@ const WHY: Record<BagItem, string> = {
 export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
   const placed: (Bin | null)[] = items.map(() => null);
   return new Promise((resolve) => {
-    const { root, stage, notebook, feedback, close } = minigameShell(
+    const { view, root, stage, notebook, feedback, close } = minigameShell(
       'sort',
       { eyebrow: 'Recycling station', title: 'Sort it out' },
       `<div class="so-belt"><div class="so-track"></div><img class="so-item" alt="" draggable="false"/></div>
@@ -37,6 +38,13 @@ export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
     const item = stage.querySelector<HTMLImageElement>('.so-item')!;
     const belt = stage.querySelector<HTMLElement>('.so-belt')!;
     const queue = stage.querySelector<HTMLElement>('.so-queue')!;
+    const surface = document.createElement('div');
+    if (view) {
+      surface.className = 'so-work';
+      surface.append(belt, queue, stage.querySelector('.so-bins')!);
+      stage.append(surface);
+    }
+    const send = view && recyclingStation(view, surface, item, items);
     const score = notebook.querySelector<HTMLElement>('.so-score')!;
     let current = 0, progress = 0, correct = 0, done = false;
     let drag: { id: number; dx: number; dy: number } | null = null;
@@ -49,12 +57,14 @@ export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
       }
       item.hidden = !it;
       queue.innerHTML = items.slice(current + 1).map((q) => `<img src="${services.icon(ITEM_TEX[q])}" alt="${ITEM_NAME[q]}"/>`).join('');
-      score.innerHTML = renderIcons(`${ICON.recycle} <b>${correct}</b> sorted right · ${Math.max(0, items.length - current)} to go`);
+      const hint = view && it ? `<strong>Where does the ${ITEM_NAME[it]} go?</strong>` : '';
+      score.innerHTML = renderIcons(`${hint}${ICON.recycle} <b>${correct}</b> sorted right · ${Math.max(0, items.length - current)} to go`);
     };
     const place = (bin: Bin | null) => {
       const it = items[current];
       if (!it || done) return;
       placed[current] = bin;
+      send?.(bin);
       if (bin === BIN_OF[it]) {
         correct++;
         audio.sfx('sortOk');
@@ -65,6 +75,7 @@ export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
       }
       current++;
       progress = 0;
+      item.style.left = '8%';
       item.style.removeProperty('translate');
       if (current >= items.length) finish();
       paint();
@@ -110,8 +121,8 @@ export function showSorting(items: BagItem[]): Promise<(Bin | null)[]> {
       item.style.visibility = 'hidden';
       const under = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-bin]');
       item.style.visibility = '';
+      if (under && e.type === 'pointerup') place(under.dataset.bin as Bin);
       item.style.removeProperty('translate');
-      if (under) place(under.dataset.bin as Bin);
     };
     item.addEventListener('pointerup', drop);
     item.addEventListener('pointercancel', drop);

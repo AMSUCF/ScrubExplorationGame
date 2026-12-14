@@ -18,6 +18,7 @@ export class Stage {
   readonly lite: boolean;
   private pending: WebGLSync | null = null;
   private view?: View;
+  private activity?: View;
   private width = 0;
   private height = 0;
   private elapsed = 0;
@@ -38,14 +39,37 @@ export class Stage {
     document.documentElement.classList.add('in-3d');
     canvas.addEventListener('webglcontextrestored', () => this.render(0));
   }
+  /** Temporarily use this canvas for a field task. Leave the preserve, camera
+   * heading and resident meshes intact until the task returns its result. */
+  focus(view: View): () => void {
+    this.activity = view;
+    let last = performance.now(), request = 0;
+    const frame = (now: number) => {
+      if (this.activity !== view) return;
+      if (!document.hidden) this.render(Math.max(1, now - last));
+      last = now;
+      request = requestAnimationFrame(frame);
+    };
+    request = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(request);
+      if (this.activity !== view) return;
+      this.activity = undefined;
+      this.release(view);
+      this.render(0);
+    };
+  }
+  private release(view: View) {
+    view.destroy?.();
+    view.scene.traverse(o => { if (o instanceof T.Light) o.dispose(); });
+    disposeTree(view.scene);
+  }
   display(view?: View) {
-    if (this.view) {
-      this.view.destroy?.();
-      this.view.scene.traverse((o) => {
-        if (o instanceof T.DirectionalLight) o.dispose();
-      });
-      disposeTree(this.view.scene);
+    if (this.activity) {
+      this.release(this.activity);
+      this.activity = undefined;
     }
+    if (this.view) this.release(this.view);
     this.renderer.shadowMap.enabled = !this.lite || !!view?.cover;
     this.view = view;
     this.renderer.domElement.hidden = !view;
@@ -55,13 +79,14 @@ export class Stage {
   render(ms: number, still = false) {
     if (
       !this.view ||
-      ((still || (this.view.cover && (this.software || this.reduced.matches))) &&
+      (!this.activity && (still || (this.view.cover && (this.software || this.reduced.matches))) &&
         ms &&
         this.width === innerWidth &&
         this.height === innerHeight)
     )
       return;
-    const { scene, camera } = this.view;
+    const active = this.activity ?? this.view;
+    const { scene, camera } = active;
     const r = this.renderer;
     const w = r.domElement.parentElement!.clientWidth,
       h = r.domElement.parentElement!.clientHeight;
@@ -82,8 +107,8 @@ export class Stage {
       );
       r.setSize(Math.round(w * scale), Math.round(h * scale), false);
     }
-    this.elapsed += Math.min(ms, 100) * 0.001;
-    this.view.draw(this.reduced.matches ? 0 : this.elapsed, w, h);
+    if (!this.activity) this.elapsed += Math.min(ms, 100) * 0.001;
+    active.draw(this.reduced.matches ? 0 : this.elapsed, w, h);
     r.render(scene, camera);
     if (this.software) this.pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   }

@@ -1,5 +1,6 @@
 // Shared layout for the close-up activities: a header, a square play area and a side notebook.
 // Mirrors the vine-care encounter so every mini-game feels like part of the same field kit.
+import { closeup, type Closeup } from '../../three/activities/view';
 import { bindVoice, listen } from '../reading';
 import { LINES, type Line } from '../../data/lines';
 import { ICON } from '../../data/icons';
@@ -7,6 +8,7 @@ import { overlay } from '../overlays';
 
 export interface ShellParts {
   root: HTMLElement;
+  view?: Closeup;
   stage: HTMLElement;
   notebook: HTMLElement;
   feedback: HTMLElement;
@@ -22,12 +24,13 @@ export function minigameShell(kind: 'fireline' | 'scope' | 'rhizome' | 'portrait
        <aside class="mg-notebook">${notebook}<p class="mg-feedback" role="status" aria-live="polite"></p></aside></div>`,
   );
   bindVoice(root, kind);
+  const view = closeup(root);
   return {
-    root,
+    root, view,
     stage: root.querySelector<HTMLElement>('.mg-stage')!,
     notebook: root.querySelector<HTMLElement>('.mg-notebook')!,
     feedback: root.querySelector<HTMLElement>('.mg-feedback')!,
-    close,
+    close() { view?.close(); close(); },
   };
 }
 
@@ -55,8 +58,10 @@ export function frameLoop(root: HTMLElement, step: (dt: number, t: number) => vo
   let last = performance.now(), elapsed = 0, running = true;
   const tick = (now: number) => {
     if (!running || !root.isConnected) return;
-    const dt = Math.min(0.1, (now - last) / 1000);
-    last = now;
+    // An RAF timestamp can predate the activity if setup took place in the
+    // same frame. A negative time would put the jay on the previous perch.
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+    last = Math.max(now, last);
     // Time stands still while the tab is hidden.
     if (!document.hidden) step(dt, (elapsed += dt));
     requestAnimationFrame(tick);

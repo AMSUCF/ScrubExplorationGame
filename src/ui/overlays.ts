@@ -532,7 +532,12 @@ export function showBoard(state: GameState): Promise<void> {
       .join('');
     const cards = [...state.postcards].reverse().map(postcardHtml).join('');
     const portraits = NATIVE_ANIMALS.filter((sp) => state.portraits?.[sp])
-      .map((sp, i) => `<div class="portrait" style="--tilt:${(i % 2 ? 1 : -1) * 3}deg">${img(sp)}<span class="mg-stars">${'★'.repeat(state.portraits[sp] ?? 0)}</span></div>`)
+      .map((sp, i) => {
+        const print = state.portraitPrints?.[sp];
+        const photo = typeof print === 'string' && print.length < 150000 && /^data:image\/jpeg;base64,[\w+/]+=*$/.test(print)
+          ? `<img class="snapshot" src="${print}" alt="${speciesName(sp)}"/>` : img(sp);
+        return `<div class="portrait" style="--tilt:${(i % 2 ? 1 : -1) * 3}deg">${photo}<span class="mg-stars">${'★'.repeat(state.portraits[sp] ?? 0)}</span></div>`;
+      })
       .join('');
     const guests = (['frog', 'beetle', 'cricket'] as const)
       .map((g) => `<div class="guest${state.guests.includes(g) ? '' : ' unknown'}">${img(g)}<span>${state.guests.includes(g) ? escape(speciesName(g)) : '?'}</span></div>`)

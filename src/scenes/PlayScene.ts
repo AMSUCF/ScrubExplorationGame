@@ -16,7 +16,7 @@ import { logGuests, planBurrow } from '../systems/minigames/burrowScope';
 import { digOut } from '../systems/minigames/rhizome';
 import { recordPortrait } from '../systems/minigames/portrait';
 import { bagContents, finishSort } from '../systems/minigames/sorting';
-import { WEATHER } from '../systems/weather';
+import { frostThisWinter, WEATHER } from '../systems/weather';
 import { showBurrowScope } from '../ui/minigames/burrowScope';
 import { showFireLine } from '../ui/minigames/fireLine';
 import { showPortrait } from '../ui/minigames/portrait';
@@ -388,9 +388,12 @@ export abstract class PlayScene extends Phaser.Scene {
     if (vine?.kind === 'invasivePlant') {
       this.busy = true; this.robot.stop(); this.down = null; this.menu.hide();
       let complete = false;
-      try { complete = await showVineCare(vine, vineHost(this.state, vine), () => this.saveNow()); }
+      const frost = this.state.weather.kind === 'cold' || frostThisWinter(this.state.seed, this.state.day);
+      try {
+        complete = await showVineCare(vine, vineHost(this.state, vine), () => this.saveNow(), this.state.day, frost);
+      }
       finally { this.busy = false; }
-      if (!complete) { this.openMenu(it); return; }
+      if (!complete) { this.refreshViews(); this.openMenu(it); return; }
     } else if (a.verb === 'remove') {
       this.busy = true; this.robot.stop();
       const name = targetInfo(this.state, it.target).name;
@@ -462,7 +465,7 @@ export abstract class PlayScene extends Phaser.Scene {
         case 'photo': {
           if (e?.kind !== 'nativeAnimal') break;
           const shot = await showPortrait(e.species, e.id);
-          const rec = recordPortrait(s, e.species, shot.stars);
+          const rec = recordPortrait(s, e.species, shot.stars, shot.print);
           out = result({ fx: shot.stars ? 'sparkle' : 'none', at: { x: e.x, y: e.y - 10 }, mood: shot.stars >= 2 ? 'love' : 'happy', gains: rec.reward ? [{ icon: ICON.parts, n: rec.reward }] : [] });
           out.note = shot.stars === 0 ? undefined : rec.improved ? `A ${shot.stars}-star portrait, pinned to your corkboard.` : `Nice shot! Your best is still ${rec.best} stars.`;
           withCredit(out, s, [['photo', shot.stars >= 2 ? 1 : 0, shot.stars * 3]]);

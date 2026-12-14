@@ -1,3 +1,4 @@
+import { firePatch } from '../../three/activities/fire';
 import { audio } from '../../audio';
 import { ICON } from '../../data/icons';
 import { ZONE_NAME } from '../../data/map';
@@ -34,7 +35,7 @@ export function showFireLine(state: GameState, at: { tx: number; ty: number }): 
   const angle = Math.atan2(state.weather.wind.y, state.weather.wind.x);
 
   return new Promise((resolve) => {
-    const { root, stage, notebook, feedback, close } = minigameShell(
+    const { view: camera, root, stage, notebook, feedback, close } = minigameShell(
       'fireline',
       { eyebrow: `Wildfire · ${ZONE_NAME[zoneOf(at.tx, at.ty)]}`, title: 'Hold the line' },
       `<div class="fl-grid" style="--cols:${view.w}" role="grid" aria-label="Ground around the fire"></div>`,
@@ -51,13 +52,14 @@ export function showFireLine(state: GameState, at: { tx: number; ty: number }): 
     );
     const grid = stage.querySelector<HTMLElement>('.fl-grid')!;
     const status = notebook.querySelector<HTMLElement>('.fl-status')!;
+    const patch = camera && firePatch(camera, grid, state);
     let finished = false;
 
     // Cells are built once and patched in place, so keyboard focus survives each fire step.
     const cellState = (c: FireCellView) => {
       const bg = c.burning ? '#5a3a28' : c.age < 2 ? '#7a6a5a' : GROUND[c.zone];
-      const thing = c.thing ? `<img class="fl-thing" src="${services.icon(c.thing)}" alt=""/>` : '';
-      const flame = c.burning ? `<img class="fl-flame" style="--heat:${Math.min(1, 0.5 + c.heat * 0.1)}" src="${services.icon('wildfire')}" alt=""/>` : '';
+      const thing = !camera && c.thing ? `<img class="fl-thing" src="${services.icon(c.thing)}" alt=""/>` : '';
+      const flame = !camera && c.burning ? `<img class="fl-flame" style="--heat:${Math.min(1, 0.5 + c.heat * 0.1)}" src="${services.icon('wildfire')}" alt=""/>` : '';
       const fragile = c.fragile ? `<span class="fl-fragile" aria-hidden="true">${ICON.plant}</span>` : '';
       return {
         cls: `fl-cell${c.burning ? ' burning' : ''}${c.firebreak ? ' break' : ''}${c.age < 2 && !c.burning ? ' burnt' : ''}`,
@@ -69,11 +71,12 @@ export function showFireLine(state: GameState, at: { tx: number; ty: number }): 
 
     let cells: FireCellView[] = [];
     const drawn: string[] = [];
-    const paint = () => {
+    const paint = (doused?: FireCellView) => {
       cells = windowCells(state, view);
+      patch?.(cells, doused);
       if (!grid.children.length) grid.innerHTML = cells.map((_, i) => `<button class="fl-cell" data-i="${i}"></button>`).join('');
       cells.forEach((c, i) => {
-        const v = cellState(c), key = v.cls + v.style + v.html;
+        const v = cellState(c), key = v.cls + v.style + v.label + v.html;
         if (drawn[i] === key) return;
         drawn[i] = key;
         const btn = grid.children[i] as HTMLElement;
@@ -127,7 +130,7 @@ export function showFireLine(state: GameState, at: { tx: number; ty: number }): 
       else if (move === 'noWater') { audio.sfx('nope'); feedback.textContent = 'The tank is empty. Rake breaks instead, or let it burn.'; }
       else if (move === 'noEnergy') { audio.sfx('nope'); feedback.textContent = 'Out of energy for raking.'; }
       else feedback.textContent = 'Nothing here to burn.';
-      paint();
+      paint(move === 'douse' ? c : undefined);
     });
     root.querySelector('[data-leave]')!.addEventListener('click', leave);
     root.querySelector('.fl-done')!.addEventListener('click', leave);

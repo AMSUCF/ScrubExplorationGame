@@ -280,7 +280,7 @@ export function animal(parent: T.Object3D, kind: Species) {
   const eyes = pupils.mesh(0.13, false);
   eyes.position.y = eyeHeight;
   neck.add(eyes);
-  function animate(t: number, moving: boolean) {
+  function animate(t: number, moving: boolean, lift = 0) {
     const beat = t * (kind === 'tortoise' ? 4 : 12);
     const blink = t % 5.37;
     eyes.scale.y = 1 - 0.88 * Math.max(0, 1 - Math.abs(blink - 3.2) * 10);
@@ -291,6 +291,13 @@ export function animal(parent: T.Object3D, kind: Species) {
     if (kind === 'jay') for (const leg of legs) leg.position.y = 0.176 + hop;
     torso.position.y = 0.008 * Math.sin(t * 3) + hop;
     legs.forEach((leg, i) => (leg.rotation.x = moving ? Math.sin(beat) * 0.43 * (i === 0 || i === 3 ? 1 : -1) : 0));
+    if (kind === 'indigo') {
+      // Lift the front of the spine with the chin, tapering to the ground.
+      neck.position.y = .0994 + .22 * lift;
+      tail[0].position.y = .08946 + .22 * lift;
+      tail[0].rotation.x = -.46 * lift;
+      tail[5].rotation.x = .46 * lift;
+    }
     tail.forEach(
       (seg, i) =>
         (seg.rotation.y = Math.sin(i * 0.65 - t * (moving ? 6 : 1.05)) * (kind === 'indigo' ? 0.4 : i < 6 ? 0.025 : 0.119)),

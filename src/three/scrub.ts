@@ -170,7 +170,8 @@ export class Scrub extends PlayView {
       const native = e.kind === 'nativePlant';
       const host = e.kind === 'invasivePlant' && e.species === 'airpotato' ? vineHost(s, e) : undefined;
       const choked = native && isChoked(s, e);
-      const signature = [s.day, 'hp' in e ? e.hp : 0, host?.id, choked, native ? e.burnedDay : 0].join('/');
+      const care = e.kind === 'invasivePlant' ? e.care : undefined;
+      const signature = [s.day, care?.cuts.length, care?.bagged.length, 'hp' in e ? e.hp : 0, host?.id, choked, native ? e.burnedDay : 0].join('/');
       const prev = this.residents.get(e.id);
       if (prev?.signature === signature) continue;
       if (prev) this.removeResident(e.id, prev);
@@ -222,7 +223,7 @@ export class Scrub extends PlayView {
       }
       const state = plantState(e, this.state.day, browned);
       const mesh = plant(state.form, e.id, {
-        ...state, stems: 'hp' in e ? e.hp : 3, frost: browned, host: attach, lite: this.lite,
+        ...state, care: e.kind === 'invasivePlant' ? e.care : undefined, stems: 'hp' in e ? e.hp : 3, frost: browned, host: attach, lite: this.lite,
       });
       mesh.scale.setScalar(attach ? 1 : w / WORLD_SIZE[species][0]);
       mesh.rotation.y = attach ? 0 : e.id * 2.392;
