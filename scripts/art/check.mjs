@@ -12,6 +12,7 @@ assert.equal(new Set(manifest).size, manifest.length, 'Duplicate manifest keys')
 assert.deepEqual([...manifest].sort(), Object.keys(catalog).sort(), 'Catalog and manifest differ');
 assert.deepEqual((await readdir(dir)).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4)).sort(), [...manifest].sort(), 'PNG files and manifest differ');
 
+const flowers = ['decor_flower', 'decor_greeneyes', 'decor_goldenrod', 'decor_orchid'];
 const required = ['robot', 'robot_blink', 'robot_happy', 'antenna', 'antenna_leaf', 'crate', 'pod0', 'pod1', 'pod2', 'pod_shut', 'flame', 'dust',
   'palmetto', 'rosemary', 'oak', 'hickory', 'cogon', 'pepper', 'airpotato', 'natal', 'tire', 'bottle', 'fence', 'thicket', 'burrow',
   'tortoise', 'mouse', 'jay', 'indigo', 'cat', 'tegu', 'iguana', 'anole', 'room0', 'room1', 'room2', 'cradle', 'monitor', 'board', 'bench',
@@ -19,7 +20,7 @@ const required = ['robot', 'robot_blink', 'robot_happy', 'antenna', 'antenna_lea
   ...['sand', 'oak', 'rosemary', 'base'].map(z => `ground_${z}`),
   ...['palmetto', 'rosemary', 'oak', 'hickory'].map(s => `sprig_${s}`),
   ...['empty', 'sown', 'sprout', 'ready'].flatMap(s => ['dry', 'wet'].map(w => `hydro_${s}_${w}`))];
-for (const key of required) assert(manifest.includes(key), `Missing brief asset: ${key}`);
+for (const key of [...required, ...flowers]) assert(manifest.includes(key), `Missing brief asset: ${key}`);
 const requests = JSON.parse(await readFile(path.join(root, 'docs/art-requests.json'), 'utf8')).assets;
 for (const asset of requests) {
   assert(manifest.includes(asset.key), `Missing second-brief asset: ${asset.key}`);
@@ -45,7 +46,7 @@ for (const key of manifest) {
     assert(meta.hasAlpha, `${key}: missing transparency`);
     assert(!isOpaque, `${key}: background must be transparent`);
   }
-  if (['robot', 'robot_blink', 'robot_happy', 'antenna', 'antenna_leaf', 'pod0', 'pod1', 'pod2', 'pod_shut'].includes(key)) {
+  if (['robot', 'robot_blink', 'robot_happy', 'antenna', 'antenna_leaf', 'pod0', 'pod1', 'pod2', 'pod_shut', ...flowers].includes(key)) {
     const alpha = await pic.extractChannel('alpha').raw().toBuffer();
     const { width, height } = meta;
     assert(alpha.every((a, i) => a < 32 || (i >= width && i < width * (height - 1) && i % width > 0 && i % width < width - 1)),
@@ -96,4 +97,4 @@ for (const file of ['../scrub-bot.png', 'scrub-bot-loading.webp', 'robot-portrai
   assert(alpha.every((a, i) => a < 32 || (i >= width && i < width * (height - 1) && i % width > 0 && i % width < width - 1)),
     `${file}: a character touches the edge of its frame`);
 }
-console.log(`ART OK — ${manifest.length} assets, ${required.length} original + ${requests.length} second-brief keys, 4× sRGB delivery, transparent sprites, rounded cards, seamless ground edges, opaque surfaces, fonts and splash verified.`);
+console.log(`ART OK — ${manifest.length} assets, ${required.length} original + ${requests.length} second-brief keys and ${flowers.length} wildflowers, 4× sRGB delivery, transparent sprites, rounded cards, seamless ground edges, opaque surfaces, fonts and splash verified.`);

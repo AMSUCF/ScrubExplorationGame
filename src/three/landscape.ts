@@ -2,8 +2,10 @@ import { artUrl } from '../art/url';
 import * as T from 'three';
 import { MAP_H, MAP_W } from '../config';
 import { zoneAt } from '../data/map';
-import { mulberry32, pick, Rng } from '../systems/rng';
-import { flower, tuft } from './flora';
+import { flowerPatch, wildflowers } from '../data/wildflowers';
+import { hash2, mulberry32, pick, Rng } from '../systems/rng';
+import { wildflower } from './wildflowers';
+import { tuft } from './flora';
 import { canvasMap, clamp, Point, polar, Shapes, tau } from './shapes';
 
 // The game's painted, tileable quartz surface adds flecks and twigs at close range.
@@ -236,10 +238,6 @@ export function groundCover(scene: T.Scene, lite = false) {
         }
         const tall = rng() > 0.7;
         tuft(s, rng, o, (tall ? 0.41 : 0.19) * (0.6 + rng()), i % 3 === 0);
-        if (i % 9 === 1) {
-          for (let j = 0; j < 3; j++)
-            flower(s, rng, polar(o, j * 2, 0.17), 0.26 + rng() * 0.22, pick(rng, [0xffb71b, 0xffefae, 0xff9355, 0xd673ac]));
-        }
         if (i % 11 === 2 && !bald) {
           // Low mats of groundcover leave open sightlines across the sand.
           for (let k = 0; k < 14; k++) {
@@ -252,30 +250,51 @@ export function groundCover(scene: T.Scene, lite = false) {
             s.ball(0xbd7434, polar(o, k * 2, 0.35, 0.026), [0.061, 0.016, 0.144], [0, rng() * tau, 0], 3);
         }
       }
+      // Batch the flowers with the grass, independently of the grass detail level.
+      for (let tx = u; tx < Math.min(MAP_W, u + 8); tx++) {
+        for (let ty = v; ty < Math.min(MAP_H, v + 8); ty++) {
+          const bloom = flowerPatch(tx, ty);
+          if (!bloom) continue;
+          const { kind, x, z } = bloom;
+          const stems = kind === 'bidens' ? 2 : 1;
+          for (let j = 0; j < stems; j++) {
+            const a = hash2(tx, ty, 92 + j) * tau;
+            const pt = polar([x, 0, z], a, stems === 1 ? 0 : 0.136);
+            pt[1] = elevation(pt[0], pt[2]) - 0.012;
+            wildflower(s, kind, pt, wildflowers[kind].height * (0.84 + hash2(tx, ty, 94 + j) * 0.32), a);
+          }
+        }
+      }
       const patch = s.mesh(0, false);
       scene.add(patch);
       patches.push(patch);
     }
   // Flowering verge around the pod. Keep the steps, paths and wildlife pad clear.
   const edge = new Shapes();
+  const beds = mulberry32(3491);
   for (const side of [-1, 1]) {
     for (let i = 0; i < 14; i++) {
       const a = side * (0.52 + i * 0.123);
       const p: Point = [28.5 + Math.sin(a) * 1.76, 0, 33 + Math.cos(a) * 1.44];
       // Taper the side beds so flowers stay below the bot's face when the pod cuts away.
       const height = 1 - 0.45 * T.MathUtils.smoothstep(Math.abs(a), 0.92, 1.37);
-      tuft(edge, rng, p, (0.4 + rng() * 0.39) * height, false, 24);
-      flower(edge, rng, p, (0.37 + rng() * 0.28) * height, pick(rng, [0xffb412, 0xff6c46, 0xfff8d8]));
-      if (i % 2 === 1) pebbles(edge, rng, p, 2.3);
+      tuft(edge, beds, p, (0.4 + beds() * 0.39) * height, false, 24);
+      if (i % 2 === 0) wildflower(edge, 'bidens', p, (0.39 + beds() * 0.24) * height, beds() * tau, true);
+      if (i % 2 === 1) pebbles(edge, beds, p, 2.3);
     }
     for (let k = 0; k < 7; k++) {
-      const x = 28.5 + side * (1.37 + rng() * 2.34),
-        z = 36.85 + rng() * 2.28;
+      const x = 28.5 + side * (1.37 + beds() * 2.34),
+        z = 36.85 + beds() * 2.28;
       const at: Point = [x, elevation(x, z), z];
       for (let i = 0; i < 6; i++) {
-        const o = polar(at, i * 2.4, 0.33 * rng());
-        tuft(edge, rng, o, 0.19 + rng() * 0.35, i % 3 === 0, 10);
-        if (i < 3) flower(edge, rng, o, 0.33 + rng() * 0.28, k % 3 ? 0xffbc1a : 0xf385ac);
+        const o = polar(at, i * 2.4, 0.33 * beds());
+        tuft(edge, beds, o, 0.19 + beds() * 0.35, i % 3 === 0, 10);
+        // Keep the approach to the pod low. Taller stems stand beyond the path.
+        if (!i && k === 0) wildflower(edge, 'goldenrod', o, 0.68, beds() * tau);
+        else if (i < 2 && k > 0) {
+          const kind = k % 3 === 1 ? 'greeneyes' : 'bidens';
+          wildflower(edge, kind, o, wildflowers[kind].height * (0.84 + beds() * 0.33), beds() * tau);
+        }
       }
     }
   }

@@ -1,9 +1,10 @@
 import * as T from 'three';
 import { MAP_H, MAP_W } from '../config';
 import { mulberry32, pick, type Rng } from '../systems/rng';
-import { flower, palmetto, sandPine, tuft } from './flora';
+import { wildflower } from './wildflowers';
+import { palmetto, sandPine, tuft } from './flora';
 import { elevation } from './landscape';
-import { canvasMap, group, type Point, Shapes } from './shapes';
+import { canvasMap, group, type Point, Shapes, tau } from './shapes';
 
 // Stay outside the 0.6-tile movement limit, including signs and the bot’s overhang.
 const inset = 0.08;
@@ -135,11 +136,14 @@ export function preserveBoundary(scene: T.Scene, lite: boolean, signMap: T.Textu
         edge.add(sign);
       }
 
-      // Small tufts and golden flowers at the posts, then open sand and scattered fans.
+      // Beggarticks at the trail edge and an occasional taller spray of goldenrod.
       for (let j = 0; j < (lite ? 4 : 7); j++) {
         const p = at(u + rng() * 0.93 - 0.45, rng() * 0.68 - 0.44);
         tuft(plants, rng, p, 0.18 + rng() * 0.28, j % 4 === 1, 10);
-        if (j < 2 && i % 3) flower(plants, rng, p, 0.34 + rng() * 0.19, j ? 0xffc21b : 0xffefb7);
+        if (j < 2 && i % 3) {
+          const tall = !j && i % 4 === 1;
+          wildflower(plants, tall ? 'goldenrod' : 'bidens', p, (tall ? 0.57 : 0.31) + rng() * 0.16, rng() * tau);
+        }
       }
     }
 

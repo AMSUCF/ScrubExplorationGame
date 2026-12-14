@@ -9,7 +9,7 @@ import { audio } from '../audio';
 import { Critter } from '../entities/Critter';
 import { Robot, floatIcon } from '../entities/Robot';
 import { services } from '../services';
-import { BASE_CENTER, POD, STATIONS, Station, isStationTile, stationTiles, tileCenter, zoneAtPx } from '../data/map';
+import { BASE_CENTER, POD, STATIONS, Station, isStationTile, stationTiles, tileCenter, zoneAt, zoneAtPx } from '../data/map';
 import { HAZARDS, INVASIVE_PLANTS, NativeAnimalId } from '../data/species';
 import { ActionResult, getActions, performAction } from '../systems/actions';
 import { batteryFraction } from '../systems/battery';
@@ -24,7 +24,8 @@ import { burnHistory } from '../ui/targetInfo';
 import { seasonOf } from '../systems/calendar';
 import { fireTick, fuelAge, lightningStrike } from '../systems/fire';
 import { hasPerk } from '../systems/progress';
-import { mulberry32 } from '../systems/rng';
+import { wildflowerAt, wildflowers } from '../data/wildflowers';
+import { hash2, mulberry32 } from '../systems/rng';
 import { FireFx } from './world/fireFx';
 import { WeatherFx } from './world/weatherFx';
 import { FrostFx, Frosted, frostToday } from './world/frostFx';
@@ -331,7 +332,15 @@ export class WorldScene extends PlayScene {
       if (e.kind === 'nativePlant' && !isChoked(this.state, e)) {
         const p = tileCenter(e.tx, e.ty);
         const [w] = worldSize(e, this.state.day);
-        for (let i = 0; i < 3; i++) keep(this.add.image(p.x + Math.cos(i * 2.1 + e.id) * w * .33, p.y + 8 + Math.sin(i * 2.1) * 10, 'art:decor_flower').setDisplaySize(9, 11).setDepth(p.y - 2));
+        const kind = wildflowerAt(zoneAt(e.tx, e.ty), hash2(e.tx, e.ty, 72));
+        if (kind) {
+          const tall = kind === 'orchid' || kind === 'goldenrod';
+          for (let i = 0; i < (tall ? 1 : 3); i++) {
+            const dx = Math.cos(i * 2.1 + e.id) * w * .33;
+            keep(this.add.image(p.x + dx, p.y + 14 + Math.sin(i * 2.1) * 10, 'art:' + wildflowers[kind].sprite)
+              .setOrigin(.5, 1).setDisplaySize(tall ? 10 : 9, tall ? 18 : 11).setDepth(p.y - 2));
+          }
+        }
       }
       if (e.kind !== 'invasivePlant' || e.species !== 'airpotato') continue;
       const host = vineHost(this.state, e);

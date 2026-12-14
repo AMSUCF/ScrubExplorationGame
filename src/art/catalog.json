@@ -495,10 +495,6 @@
     28,
     22
   ],
-  "decor_flower": [
-    20,
-    25
-  ],
   "edge_bush": [
     76,
     64
@@ -830,5 +826,21 @@
   "edge": [
     48,
     48
+  ],
+  "decor_flower": [
+    20,
+    25
+  ],
+  "decor_greeneyes": [
+    20,
+    25
+  ],
+  "decor_goldenrod": [
+    20,
+    36
+  ],
+  "decor_orchid": [
+    20,
+    36
   ]
 }

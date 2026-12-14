@@ -117,6 +117,12 @@ for (const key of Object.keys(ICON_ART)) await emit(`ui_${key}`, 64, 64, Buffer.
 await buildNature(emit, out);
 await buildSeasons(emit);
 
+// These portraits come from the live plant models via art:render.
+for (const [key, height] of [['decor_flower', 25], ['decor_greeneyes', 25], ['decor_goldenrod', 36], ['decor_orchid', 36]]) {
+  catalog[key] = [20, height];
+  sourceIndex[key] = 'stills.js';
+}
+
 await writeFile(path.join(out, 'manifest.json'), `${JSON.stringify(Object.keys(catalog), null, 2)}\n`);
 await writeFile(path.join(root, 'src/art/catalog.json'), `${JSON.stringify(catalog, null, 2)}\n`);
 await writeFile(path.join(sources, '../sources.json'), `${JSON.stringify(sourceIndex, null, 2)}\n`);

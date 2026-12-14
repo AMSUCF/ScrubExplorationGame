@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mulberry32, pick } from '../systems/rng';
-import { flower, palmetto, plant, tuft } from './flora';
+import { wildflower } from './wildflowers';
+import { palmetto, plant, tuft } from './flora';
 import { storyHorizon, landscapeLighting, pebbles, terrain } from './landscape';
 import { pod } from './props';
 import { makeBot } from './robot';
@@ -80,7 +81,10 @@ export function cover() {
       z = rng() * 4 - 4.4;
     if (Math.abs(x - 0.61) < 2 && z > -1.37) continue;
     tuft(brush, rng, [x, 0, z], 0.24 + rng() * 0.68, i % 4 === 0, 22);
-    if (i % 3 === 0) flower(brush, rng, [x, 0, z], 0.34 + rng() * 0.44, pick(rng, [0xffc428, 0xff9550, 0xffffc2]));
+    if (i % 4 === 0) {
+      const rod = z < -1.55 && x < 0;
+      wildflower(brush, rod ? 'goldenrod' : 'bidens', [x, 0, z], (rod ? 0.62 : 0.32) + rng() * 0.21, rng() * tau);
+    }
   }
   for (let i = 0; i < 106; i++) {
     pebbles(brush, rng, [rng() * 6 - 3, 0, rng() * 3 - 1.6], 0.45);
@@ -105,15 +109,27 @@ export function cover() {
       s = new Shapes();
     palmetto(s, rng, [side * 0.09, 0, -2.09], 0.76);
     palmetto(s, rng, [side * 0.13, 0, -0.04], 0.45);
-    for (let i = 0; i < 49; i++) {
-      const pos: Point = [-side * rng() * 0.52, 0, -1.04 + rng() * 1.65];
-      tuft(s, rng, pos, rng() * 0.42 + 0.17, i % 4 === 2, 19);
-      if (i % 2 === 0) flower(s, rng, pos, 0.21 + rng() * 0.37, pick(rng, [0xffbd16, 0xff7b3d, 0xffeff6, 0xf995bb]), true);
+    // Tall spires at the back, then short, sunlit flowers along the sand.
+    const place = (x: number, z: number): Point => [-side * x, 0, z];
+    for (let i = 0; i < 37; i++) {
+      const pos = place(rng() * 0.78, rng() * 1.68 - 1.07);
+      tuft(s, rng, pos, rng() * 0.27 + 0.15, i % 4 === 2, 17);
+      if (i % 4 === 0) wildflower(s, 'bidens', pos, 0.37 + rng() * 0.22, rng() * tau);
     }
-    for (let i = 0; i < 10; i++) {
-      const pos: Point = [-side * rng() * 1.02, 0, 0.31 + rng() * 0.43];
-      tuft(s, rng, pos, 0.27 + rng() * 0.19, i % 3 === 2, 19);
-      flower(s, rng, pos, 0.24 + rng() * 0.19, pick(rng, [0xf6ae15, 0xffbf27, 0xfffddd]), true);
+    if (side === -1) {
+      wildflower(s, 'goldenrod', place(0.49, -0.41), 0.87, 1.53, true);
+      wildflower(s, 'goldenrod', place(0.26, -0.56), 0.68, 2.34, true);
+    } else {
+      wildflower(s, 'orchid', place(0.36, -0.31), 0.96, 0.3, true);
+    }
+    for (let i = 0; i < 6; i++) {
+      const pos = place(0.37 + rng() * 0.54, rng() * 0.51 - 0.17);
+      wildflower(s, 'bidens', pos, 0.33 + rng() * 0.185, rng() * tau, true);
+    }
+    for (let i = 0; i < 5; i++) {
+      const pos = place(0.51 + i * 0.137, 0.38 + rng() * 0.29);
+      tuft(s, rng, pos, 0.18 + rng() * 0.13, i % 3 === 2, 15);
+      wildflower(s, i < 3 ? 'greeneyes' : 'bidens', pos, 0.278 + rng() * 0.129, rng() * tau, true);
     }
     patch.add(s.mesh());
     return patch;
@@ -136,7 +152,7 @@ export function cover() {
   for (let i = 0; i < 22; i++) {
     const q = polar([0, 0, 0], i * 2.39, 0.224 + rng() * 0.171);
     tuft(stump, rng, q, 0.18 + rng() * 0.117, false);
-    if (i % 5 === 0) flower(stump, rng, q, 0.317, 0xffc019, true);
+    if (i % 6 === 0) wildflower(stump, 'bidens', q, 0.29 + 0.064 * rng(), rng() * tau, true);
   }
   perch.add(stump.mesh());
   contact(perch, shade, 1, 1);

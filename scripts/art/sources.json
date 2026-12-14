@@ -123,7 +123,6 @@
   "decor_grass": "source/nature/understory.png",
   "decor_lichen": "source/nature/understory.png",
   "decor_frond": "source/nature/understory.png",
-  "decor_flower": "source/nature/understory.png",
   "edge_bush": "source/nature/understory.png",
   "thicket": "source/nature/understory.png",
   "vine_leaf": "source/nature/details.png",
@@ -206,5 +205,9 @@
   "can": "source/seasons/neighbors-litter.png",
   "fire": "source/seasons/guide-cards.png",
   "storm": "source/seasons/guide-cards.png",
-  "edge": "source/seasons/guide-cards.png"
+  "edge": "source/seasons/guide-cards.png",
+  "decor_flower": "stills.js",
+  "decor_greeneyes": "stills.js",
+  "decor_goldenrod": "stills.js",
+  "decor_orchid": "stills.js"
 }

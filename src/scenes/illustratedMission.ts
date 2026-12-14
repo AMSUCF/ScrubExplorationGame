@@ -17,7 +17,8 @@ export function illustratedMission(scene: Phaser.Scene) {
     sprite('palmetto', side * 145, 36, 108);
     for (let i = 0; i < 5; i++) {
       sprite('decor_grass', side * (106 + i * 11), 57 - i * 19, 45);
-      sprite('decor_flower', side * (116 + i * 8), 56 - i * 21, 24);
+      const flower = i === 3 ? side < 0 ? 'decor_goldenrod' : 'decor_orchid' : i === 1 ? 'decor_greeneyes' : 'decor_flower';
+      sprite(flower, side * (110 + i * 7), 53 - i * 19, i === 3 ? 24 : 21);
     }
   }
   const grove = [sprite('rosemary', 12, 9, 83), sprite('cogon', -11, 17, 90), sprite('cogon', 60, 30, 106),

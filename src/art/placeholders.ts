@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import { MAP_H, MAP_W, TILE, WORLD_H, WORLD_W } from '../config';
 import { ZoneId, zoneAt } from '../data/map';
+import { flowerPatch, wildflowers } from '../data/wildflowers';
 import { PAL } from '../data/palette';
 import { hash2 } from '../systems/rng';
 import { generateHomeTextures } from './home';
@@ -599,16 +600,21 @@ async function drawGroundLayers(
   trail.stroke();
   c.drawImage(trail.canvas, px, py, pw, ph);
   await breathe(c);
-  // Tiny, non-interactive habitat details: wiry grasses, lichen, shed fans and golden blooms.
+  // Tiny, non-interactive habitat details: wiry grasses, lichen, shed fans and native blooms.
   // Keep the action area around the pod clear; these are baked into the ground, not blockers.
   for (let ty = 1; ty < MAP_H - 1; ty++) for (let tx = 1; tx < MAP_W - 1; tx++) {
     const n = hash2(tx, ty, 31);
-    if (n > .19 || Math.hypot(tx - 28, ty - 35) < 4) continue;
+    const bloom = flowerPatch(tx, ty);
+    if (!bloom && (n > .19 || Math.hypot(tx - 28, ty - 35) < 4)) continue;
     const zone = zoneAt(tx, ty);
-    const key = zone === 'rosemary' ? n < .012 ? 'decor_deadwood' : 'decor_lichen' : zone === 'oak' && n < .08 ? 'decor_acorns' : n < .018 ? 'decor_deadwood' : n < .035 ? 'decor_flower' : n < .06 ? 'decor_frond' : 'decor_grass';
+    const key = bloom ? wildflowers[bloom.kind].sprite
+      : zone === 'rosemary' ? n < .012 ? 'decor_deadwood' : 'decor_lichen'
+      : zone === 'oak' && n < .08 ? 'decor_acorns'
+      : n < .018 ? 'decor_deadwood' : n < .06 ? 'decor_frond' : 'decor_grass';
     const image = art(key);
     if (!image) continue;
-    const x = tx * TILE + hash2(tx, ty, 32) * 22, y = ty * TILE + hash2(tx, ty, 33) * 22;
+    const x = bloom ? bloom.x * TILE : tx * TILE + hash2(tx, ty, 32) * 22;
+    const y = bloom ? bloom.z * TILE : ty * TILE + hash2(tx, ty, 33) * 22;
     const [w, h] = catalog[key as keyof typeof catalog];
     const size = .6 + hash2(tx, ty, 34) * .5;
     c.save(); c.translate(x, y);

@@ -123,33 +123,6 @@ export function palmetto(s: Shapes, rng: Rng, o: Point, scale = 1, blossom = fal
     }
 }
 
-export function flower(s: Shapes, rng: Rng, o: Point, size: number, tint: number, detail = false) {
-  const top = polar(o, rng() * tau, size * 0.24, size);
-  s.rod(0x659033, o, top, size * 0.02, size * 0.013, 4);
-  for (let i = 0; i < 3; i++)
-    leaf(s, 0x83ad39, polar(o, i, 0, i * size * 0.165), i * 2.4 + o[0], size * 0.37, size * 0.17, size * 0.095, size * 0.04);
-  const radius = size * 0.129;
-  // Tilt the flower head toward the path so the sunny centers show at eye level.
-  const tilt = 0.27 + Math.sin(o[0] * 3 + o[2]) * 0.29;
-  const cup = (a: number, r: number, lift: number) =>
-    polar(top, a, radius * r, radius * (lift - tilt * Math.cos(a) * r));
-  const count = detail ? 8 : 7;
-  for (let j = 0; j < count; j++) {
-    const a = (j * tau) / count;
-    if (detail) {
-      s.ball(tint, cup(a, 1.29, 0.21), [radius * 0.68, radius * 0.33, radius * 1.1], [tilt, a, 0], 7);
-      s.ball(0xffd442, cup(a, 0.67, 0.31), [radius * 0.18, radius * 0.21, radius * 0.29], [tilt, a, 0], 3);
-    } else {
-      const l = cup(a - 0.47, 1.57, 0.22), r = cup(a + 0.47, 1.57, 0.22);
-      const bl = cup(a - 0.27, 2.22, 0.48), br = cup(a + 0.27, 2.22, 0.48);
-      s.face(top, l, r, tint, [0.49, 1, 1]);
-      s.face(l, bl, r, tint, [1, 1.25, 1]);
-      s.face(bl, br, r, tint, [1.25, 1.17, 1]);
-    }
-  }
-  s.ball(0xe7891d, cup(0, 0, 0.26), [radius * 0.72, radius * 0.56, radius * 0.72], [tilt, 0, 0], detail ? 9 : 3);
-}
-
 function grasses(s: Shapes, rng: Rng, pink: boolean, dry: boolean, lite: boolean) {
   tuft(s, rng, p, 1.29, dry, 81);
   s.paint('fur');

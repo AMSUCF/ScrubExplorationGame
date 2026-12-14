@@ -1,12 +1,15 @@
 // This entry runs only in the art tool, never in the player's browser.
 import * as T from 'three';
-import { mulberry32, pick } from '../../src/systems/rng';
+import catalog from '../../src/art/catalog.json';
+import { wildflowers } from '../../src/data/wildflowers';
+import { mulberry32 } from '../../src/systems/rng';
 import { butterfly, cover } from '../../src/three/cover';
-import { flower, palmetto, tuft } from '../../src/three/flora';
+import { palmetto, tuft } from '../../src/three/flora';
+import { wildflower } from '../../src/three/wildflowers';
 import { landscapeLighting, pebbles } from '../../src/three/landscape';
 import { pod } from '../../src/three/props';
 import { makeBot } from '../../src/three/robot';
-import { contact, shadeMap, Shapes } from '../../src/three/shapes';
+import { contact, shadeMap, Shapes, tau } from '../../src/three/shapes';
 import { animal } from '../../src/three/wildlife';
 
 function portraitScene() {
@@ -30,8 +33,9 @@ function clearing(scene) {
     for (let i = 0; i < 29; i++) {
       const p = [side * (0.67 + rng() * 0.71), -0.068, rng() * 0.9 - 0.4];
       tuft(shrubs, rng, p, 0.19 + rng() * 0.32, i % 6 === 1, 21);
-      if (i % 3 === 0) flower(shrubs, rng, p, 0.28 + rng() * 0.29, pick(rng, [0xffce14, 0xff8127, 0xfff3cc, 0xff99b7]), true);
+      if (i % 4 === 0) wildflower(shrubs, i % 12 === 0 ? 'greeneyes' : 'bidens', p, 0.332 + rng() * 0.19, rng() * tau, true);
     }
+    wildflower(shrubs, side > 0 ? 'orchid' : 'goldenrod', [side * 1.24, -0.03, -0.082], 0.79, side > 0 ? 0.26 : 1.63, true);
   }
   for (let i = 0; i < 22; i++) pebbles(shrubs, rng, [rng() * 1.6 - 0.8, -0.02, rng() * 0.4], 0.63);
   scene.add(sand.mesh(), shrubs.mesh());
@@ -115,6 +119,20 @@ export async function render() {
     const antenna = portraitScene();
     antenna.add(ear);
     still('art/' + key + '.png', antenna, width, 64, width / 100, 0.285, 0);
+  }
+
+  const angles = { bidens: 2.05, greeneyes: 1.86, goldenrod: 1.47, orchid: 0.34 };
+  for (const [kind, { sprite }] of Object.entries(wildflowers)) {
+    const garden = portraitScene(), stem = new Shapes();
+    wildflower(stem, kind, [0, 0, 0], 1, angles[kind], true);
+    const bloom = stem.mesh();
+    bloom.rotation.y = -0.18;
+    const { min, max } = new T.Box3().setFromObject(bloom, true);
+    bloom.position.x = -(min.x + max.x) / 2;
+    garden.add(bloom);
+    const [w, h] = catalog[sprite];
+    const tall = kind === 'orchid' || kind === 'goldenrod';
+    still('art/' + sprite + '.png', garden, w * 4, h * 4, tall ? 0.704 : 1.14, tall ? 0.53 : 0.625, tall ? 0.14 : 0.36);
   }
 
   // Use the live cover's portrait and landscape camera compositions for the flat title.

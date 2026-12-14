@@ -123,7 +123,6 @@
   "decor_grass",
   "decor_lichen",
   "decor_frond",
-  "decor_flower",
   "edge_bush",
   "thicket",
   "vine_leaf",
@@ -206,5 +205,9 @@
   "can",
   "fire",
   "storm",
-  "edge"
+  "edge",
+  "decor_flower",
+  "decor_greeneyes",
+  "decor_goldenrod",
+  "decor_orchid"
 ]

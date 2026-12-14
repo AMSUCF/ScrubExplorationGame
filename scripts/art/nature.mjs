@@ -115,13 +115,14 @@ export async function buildNature(emit, output) {
     ['grasses.png', 2, 1, [['cogon', 50, 62], ['natal', 52, 62]]],
     ['wildlife.png', 2, 2, [['tortoise', 120, 84, true], ['mouse', 51, 42, true], ['jay', 84, 75, true], ['indigo', 204, 96, true]]],
     ['animals.png', 2, 2, [['cat', 102, 87, true], ['tegu', 186, 78, true], ['iguana', 207, 90, true], ['anole', 69, 36, true]]],
-    ['understory.png', 3, 2, [['decor_grass', 24, 26], ['decor_lichen', 22, 18], ['decor_frond', 28, 22], ['decor_flower', 20, 25], ['edge_bush', 76, 64], ['thicket', 144, 136]]],
+    ['understory.png', 3, 2, [['decor_grass', 24, 26], ['decor_lichen', 22, 18], ['decor_frond', 28, 22], null, ['edge_bush', 76, 64], ['thicket', 144, 136]]],
     ['details.png', 3, 2, [['vine_leaf', 28, 32], ['vine_bulbil', 15, 18], ['sprig_palmetto', 18, 28], ['sprig_rosemary', 18, 28], ['sprig_oak', 18, 28], ['sprig_hickory', 18, 28]]],
     ['debris.png', 2, 2, [['burrow', 76, 50], ['decor_deadwood', 42, 23], ['decor_acorns', 18, 15], ['green_anole', 69, 36, true]]],
     ['butterfly.png', 1, 1, [['decor_butterfly', 30, 22]]],
   ]) {
     const items = await splitSheet(file, cols, rows);
     for (let i = 0; i < entries.length; i++) {
+      if (!entries[i]) continue; // The old flower slot is superseded by model renders.
       const [key, w, h, animal] = entries[i];
       await deliver(emit, key, w, h, items[i], file, animal);
     }

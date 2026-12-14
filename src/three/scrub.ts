@@ -1,15 +1,17 @@
 import * as T from 'three';
 import { MAP_W, TILE } from '../config';
 import { STATIONS, zoneAt } from '../data/map';
+import { wildflowerAt, wildflowers } from '../data/wildflowers';
 import { vineHost, worldSize, WORLD_SIZE } from '../data/visuals';
 import { seasonOf } from '../systems/calendar';
 import { batteryFraction } from '../systems/battery';
 import { Entity, entityPos, GameState, isAnimal, isChoked } from '../systems/state';
 import { frostThisWinter, WEATHER } from '../systems/weather';
-import { mulberry32 } from '../systems/rng';
+import { hash2, mulberry32 } from '../systems/rng';
 import { isOverlayOpen } from '../ui/overlays';
 import { butterfly } from './cover';
-import { flower, plant } from './flora';
+import { wildflower } from './wildflowers';
+import { plant } from './flora';
 import { groundShade } from './groundShade';
 import { elevation, groundCover, landscapeLighting, terrain } from './landscape';
 import { PlayView } from './play';
@@ -229,19 +231,18 @@ export class Scrub extends PlayView {
       instance.base = charred ? 0x675041 : choked ? 0xc0ad86 : 0xffffff;
       mesh.material.color.setHex(instance.base);
       if (native && !choked && !charred) {
-        const fringe = new Shapes(),
-          rng = mulberry32(e.id);
-        for (let i = 0; i < 7; i++) {
-          const a = i * 2.4;
-          flower(
-            fringe,
-            rng,
-            [Math.sin(a) * radius * 0.68, 0, Math.cos(a) * radius * 0.68],
-            0.24 + rng() * 0.25,
-            i % 2 ? 0xffc230 : 0xfff1cf,
-          );
+        const kind = wildflowerAt(zoneAt(e.tx, e.ty), hash2(e.tx, e.ty, 72));
+        if (kind) {
+          const fringe = new Shapes(), rng = mulberry32(e.id);
+          const count = kind === 'orchid' ? 1 : kind === 'goldenrod' ? 2 : 4;
+          for (let i = 0; i < count; i++) {
+            const a = i * 2.4 + e.id;
+            const foot: Point = [Math.sin(a) * radius * 0.68, 0, Math.cos(a) * radius * 0.68];
+            foot[1] = elevation(u + foot[0], z + foot[2]) - root.position.y - 0.01;
+            wildflower(fringe, kind, foot, wildflowers[kind].height * (0.69 + rng() * 0.28), rng() * Math.PI * 2);
+          }
+          root.add(fringe.mesh(0, false));
         }
-        root.add(fringe.mesh(0, false));
         instance.wing = butterfly(root);
       }
     } else {

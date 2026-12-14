@@ -2,7 +2,8 @@ import * as T from 'three';
 import { LAND, WAKE, type Frame } from '../systems/mission';
 import { mulberry32, pick } from '../systems/rng';
 import { butterfly } from './cover';
-import { flower, palmetto, plant, tuft } from './flora';
+import { wildflower } from './wildflowers';
+import { palmetto, plant, tuft } from './flora';
 import { storyHorizon, landscapeLighting, pebbles, terrain } from './landscape';
 import { debris, pod } from './props';
 import { makeBot } from './robot';
@@ -42,7 +43,10 @@ function clearing(scene: T.Scene) {
     const x = rng() * 14 - 7, z = rng() * 6 - 5.4;
     if (Math.abs(x) < 1.9 && z > -3.4) continue;
     tuft(brush, rng, [x, 0, z], 0.17 + rng() * 0.53, i % 4 === 0);
-    if (i % 3 === 0) flower(brush, rng, [x, 0, z], 0.25 + rng() * 0.62, 0xffcf2e);
+    if (i % 4 === 0) {
+      const tall = z < -2 && i % 8 === 0;
+      wildflower(brush, tall ? 'goldenrod' : 'bidens', [x, 0, z], (tall ? 0.58 : 0.28) + rng() * 0.26, rng() * tau);
+    }
   }
   for (let i = 0; i < 105; i++) pebbles(brush, rng, [rng() * 5 - 2.5, 0, rng() * 3 - 1.3], 0.34);
   scene.add(brush.mesh());
@@ -53,9 +57,10 @@ function clearing(scene: T.Scene) {
     for (let i = 0; i < 36; i++) {
       const pos: Point = [side * rng() * 0.92, 0, rng() * 1.84 - 0.82];
       tuft(blooms, rng, pos, 0.12 + rng() * 0.41, i % 5 === 3);
-      if (i % 2 === 0)
-        flower(blooms, rng, pos, 0.2 + rng() * 0.28, pick(rng, [0xffcc21, 0xff8e26, 0xfff6d3, 0xfb8ab5]), true);
+      if (i % 3 === 0) wildflower(blooms, i % 9 === 0 ? 'greeneyes' : 'bidens', pos, 0.29 + rng() * 0.19, rng() * tau, true);
     }
+    if (side < 0) wildflower(blooms, 'goldenrod', [-0.148, 0, -0.28], 0.69, 1.6, true);
+    else wildflower(blooms, 'orchid', [0.118, 0, -0.305], 0.82, 0.3, true);
     const bank = blooms.mesh();
     scene.add(bank);
     return bank;

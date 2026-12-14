@@ -18,9 +18,29 @@ Keep the atlas alive when disposing of a specimen or changing scenes. All the mo
 it. Check the identifying marks at both field and guide scale. Scrub oaks have low twisting
 branches, hickories have paired leaflets, and Brazilian pepper carries clusters of red fruit.
 
+## Wildflowers of the Florida scrub
+
+`src/three/wildflowers.ts` builds the stems, leaves and flowers in a shared mesh.
+The cover and opening story show the folds, buds and pollen up close. At trail distance
+the smaller models keep each plant's silhouette. The illustrated game uses four portraits
+rendered from those same models. The flowers are habitat details that players can pass
+through, so a rare plant never needs to be picked to finish a mission.
+
+| Plant and field reference | What to look for in the game |
+| --- | --- |
+| [Beggarticks (*Bidens alba*)](https://www.flawildflowers.org/flower-friday-bidens-alba/) | Pairs of leaves, branching stems and white rays around a golden center. Common on disturbed ground near the pod. |
+| [Florida greeneyes (*Berlandiera subacaulis*)](https://www.flawildflowers.org/flower-friday-berlandiera-subacaulis/) | A single green disk dotted with maroon, yellow rays with notched tips and a rosette of lobed leaves. Look in sunny sand. |
+| [Chapman’s goldenrod (*Solidago odora* var. *chapmanii*)](https://www.flawildflowers.org/flower-friday-solidago-odora-chapmanii/) | Rows of tiny yellow heads along one side of arching branches, above narrow alternate leaves. Look along oak scrub edges. |
+| [Giant orchid (*Orthochilus ecristatus*)](https://www.fnai.org/PDFs/FieldGuides/Orthochilus_ecristatus.pdf) | This native ground orchid has pleated leaves at the base and pale hoods over maroon lips. Occasional single plants grow in gaps in sand and oak scrub. |
+
+The Florida Wildflower Foundation and the Florida Natural Areas Inventory supplied
+the botanical references. The art shows several blooming seasons together for recognition.
+Keep open rosemary balds sparse. Preserve the pink plumes of invasive natal grass so
+players can tell them apart from the white plumes of cogongrass.
+
 ## Delivery and integration
 
-`public/art/` contains **208 PNGs** at 4× logical resolution, plus WebP portraits, the loading scene and responsive title stills.
+`public/art/` contains **211 PNGs** at 4× logical resolution, plus WebP portraits, the loading scene and responsive title stills.
 The set includes all **66 required texture keys** in [the brief](ART_ASSET_BRIEF.md) plus a
 separate `antenna_leaf` sprite for the left antenna. It also includes **80 UI
 pictograms**, four shelf figurines, a future green anole, an edge bush, and small habitat decorations.
@@ -102,8 +122,8 @@ not identification photographs.
 The first title, species, and major furniture were generated as original illustrations for this
 project. The current cover uses the live scene or a still from it. No downloaded wildlife photography or third-party game sprites are included. Retained
 production sheets are in `scripts/art/source/`. The eleven rebuilt sheets in `source/nature/` supply
-all plants, the main wildlife, cuttings, ground materials, and botanical decorations; `source/seasons/`
-supplies the burrow neighbors, storm litter, guide cards and dig sand. Earlier species sheets
+the scannable plants, the main wildlife, cuttings and ground materials. The folder
+`source/seasons/` supplies the burrow neighbors, storm litter, guide cards and dig sand. Earlier species sheets
 are retained as original development sources. `sources.json` maps every delivered PNG to its source.
 Furniture props, room shells, effects, figurines, and pictograms use the original vector constructions
 in `shapes.mjs`, `icons.mjs` and `seasons.mjs`; `nature.mjs` imports the paintings, preserves disconnected foliage,
@@ -115,9 +135,9 @@ development dependency and no image-generation service. The contact sheet is wri
 ignored `screenshots/art-catalog.png`. `screenshots/nature-scale.png` places native and invasive
 plants, wildlife, the robot, and pod at a shared 2× gameplay scale for proportion review. Run
 `npm run art:render` with Playwright and Chromium after changing the models. It captures the loading
-scene, tab icon, character and pod portraits, animated player frames, and three views of the title.
+scene, tab icon, flower, character and pod portraits, animated player frames, and three views of the title.
 The first two rows of the original home sheet stay in the source archive. The illustration build
-keeps the rendered robot frames, both antennae and all four pod states intact.
+keeps the rendered wildflowers, robot frames, both antennae and all four pod states intact.
 
 Run `npm run art:check` for required-key coverage, dimensions, sprite alpha, matching ground edges, opaque backgrounds,
 font signatures, and splash resolution. Then run `npm test`, `npm run build`, and `npm run smoke`.

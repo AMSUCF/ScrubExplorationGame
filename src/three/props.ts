@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { StationKind } from '../data/map';
 import { HazardId } from '../data/species';
+import { wildflower } from './wildflowers';
 import { Shapes, Point, tau, polar } from './shapes';
 
 const cream = 0xffecc2,
@@ -114,11 +115,7 @@ export function pod(level = 0, awake = true) {
     for (let j = -2; j <= 2; j++) {
       const sprig = polar(box, a + j * 0.085, 1.689, 0.14);
       s.ball(j % 2 ? 0x689730 : 0x8bb934, sprig, [0.065, 0.128, 0.069], [0.38, a, j * -0.34], 6);
-      if (j % 2) {
-        const petal = polar(sprig, a, 0.023, 0.088);
-        s.ball(j > 0 ? 0xff7a4c : 0xfff2ab, petal, [0.087, 0.081, 0.065], undefined, 8);
-        s.ball(0xffb223, polar(petal, a, 0.057, 0.02), [0.041, 0.04, 0.03], undefined, 6);
-      }
+      if (j % 2) wildflower(s, 'bidens', polar(sprig, a, 0.023, -0.04), j > 0 ? 0.235 : 0.206, a + j * 0.6);
     }
   }
   const arch = (color: number, z: number, r: number) => {
