@@ -1,18 +1,28 @@
 # Scrub Bot — finished art direction
 
-The delivered set follows [the illustration brief](ART_ASSET_BRIEF.md): rounded, gentle characters,
-warm colored outlines, sun-bleached foliage, cream highlights, and a tactile picture-book setting.
-The robot is an original cream-and-mint character with a wide head, dark face plate, glossy lens
-eyes, peach cheeks, soft treads, and separately animated antennas. It has matching blink and happy
-states. The title illustration gives the robot, tortoise, scrub-jay, and pod a shared home in the scrub.
-Nature uses finer botanical painting: small leaves on branching twigs, irregular crowns with gaps,
-bark fissures, pleated fans, needle foliage, shell growth rings, and feather and scale detail. This
-supersedes the first brief's flat nature silhouettes while retaining its warm, gentle character style.
+Scrub Bot wears a coral checkered scarf over a mint chassis, with a little sprig tucked under
+the left antenna. The helmet lights show the remaining charge when the player drives away
+from the camera. The home pod takes its green roof from a scrub oak acorn cap. The sprout
+on its lamp repeats on the rug and in the wallpaper. These designs carry through the title,
+the opening story, the playable preserve and the field guide.
+
+## Painting the 3D models
+
+`src/three/paint.ts` draws a single 1024×1024 texture atlas from seeded brushwork. Use
+`shapes.paint('wood')` before adding boards or `shapes.paint('bark')` before building a trunk.
+Call `shapes.paint()` for plain vertex color. A face can supply three local UV pairs to orient
+a leaf vein, roof shingle or section of scarf. The atlas packs each pair into two normalized
+16-bit values. Parts with different finishes can share one mesh and one material.
+
+Keep the atlas alive when disposing of a specimen or changing scenes. All the models share
+it. Check the identifying marks at both field and guide scale. Scrub oaks have low twisting
+branches, hickories have paired leaflets, and Brazilian pepper carries clusters of red fruit.
 
 ## Delivery and integration
 
-`public/art/` contains **207 PNGs** at 4× logical resolution, plus WebP portraits, the loading scene and responsive title stills.
-All **66 required texture keys** in the brief are supplied. The set also includes **80 UI
+`public/art/` contains **208 PNGs** at 4× logical resolution, plus WebP portraits, the loading scene and responsive title stills.
+The set includes all **66 required texture keys** in [the brief](ART_ASSET_BRIEF.md) plus a
+separate `antenna_leaf` sprite for the left antenna. It also includes **80 UI
 pictograms**, four shelf figurines, a future green anole, an edge bush, and small habitat decorations.
 The brief's optional additional robot animation frames and dedicated choked-plant variants remain
 optional future work: the game already animates the antennas, blinks, swaps happy eyes, and tints
@@ -106,8 +116,8 @@ ignored `screenshots/art-catalog.png`. `screenshots/nature-scale.png` places nat
 plants, wildlife, the robot, and pod at a shared 2× gameplay scale for proportion review. Run
 `npm run art:render` with Playwright and Chromium after changing the models. It captures the loading
 scene, tab icon, character and pod portraits, animated player frames, and three views of the title.
-The first row of the original home sheet stays in the source archive. The game uses the rendered
-robot frames and the illustration build keeps them intact.
+The first two rows of the original home sheet stay in the source archive. The illustration build
+keeps the rendered robot frames, both antennae and all four pod states intact.
 
 Run `npm run art:check` for required-key coverage, dimensions, sprite alpha, matching ground edges, opaque backgrounds,
 font signatures, and splash resolution. Then run `npm test`, `npm run build`, and `npm run smoke`.

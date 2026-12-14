@@ -14,7 +14,7 @@ import { groundShade } from './groundShade';
 import { elevation, groundCover, landscapeLighting, terrain } from './landscape';
 import { PlayView } from './play';
 import { preserveBoundary } from './preserve';
-import { carrier, debris, station } from './props';
+import { carrier, debris, podObstructs, station } from './props';
 import { clamp, disposeTree, group, Point, Shapes } from './shapes';
 import { stage } from './stage';
 import { animal } from './wildlife';
@@ -55,7 +55,7 @@ export class Scrub extends PlayView {
   private next?: (key: string) => void;
   private rain = 0;
   private charred = '';
-  private skyColor = new T.Color(0x159eef);
+  private skyColor = new T.Color(0x12a7e6);
   private duskColor = new T.Color(0x80568c);
 
   constructor(readonly state: GameState) {
@@ -348,7 +348,9 @@ export class Scrub extends PlayView {
     const s = this.state,
       w = s.weather.kind,
       wind = s.weather.wind;
-    const dusk = clamp(1 - batteryFraction(s) * 2, 0, 1);
+    const charge = batteryFraction(s);
+    this.bot.setCharge(charge);
+    const dusk = clamp(1 - charge * 2, 0, 1);
     const { sun, sky, hemi, back, fog, follow } = this.lighting;
     const storm = w === 'storm' || w === 'hurricane';
     const light = stage?.reduced.matches ? 0 : clamp((this.flash + 380 - performance.now()) / 380, 0, 1);
@@ -447,6 +449,7 @@ export class Scrub extends PlayView {
         }
       }
     }
+    const slope = Math.tan(angle);
     // Cut away foliage between the camera and bot, including the pod when driving behind it.
     for (const [key, hit] of this.targets) {
       const dist = Math.hypot(hit.root.position.x - x, hit.root.position.z - z);
@@ -457,6 +460,10 @@ export class Scrub extends PlayView {
       if (hit.height < 1.22) continue;
       const dx = hit.root.position.x - x,
         dz = hit.root.position.z - z;
+      if (key === 'pod') {
+        hit.root.visible = !podObstructs(this.state.homeLevel, dx, dz, this.yaw, slope);
+        continue;
+      }
       const near = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw);
       const lateral = Math.abs(dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw));
       const resident = this.residents.get(Number(key));
@@ -466,7 +473,7 @@ export class Scrub extends PlayView {
       const blocking =
         near > 0.12 &&
         lateral < clearance &&
-        near < (hit.height - 0.36) / Math.tan(0.614 + (this.zoom - 1) * 0.81);
+        near * slope < hit.height - 0.36;
       // Keep a plant selectable and its field marks visible even if it is in front of the player.
       if (foliage && resident.canopy) {
         const mat = foliage.material;

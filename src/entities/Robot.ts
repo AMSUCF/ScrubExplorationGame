@@ -50,7 +50,8 @@ export class Robot {
     this.body = scene.physics.add.image(x, y, 'robot').setScale(S);
     this.body.setCircle(18, 18, 38);
     this.body.setCollideWorldBounds(true);
-    this.antennas = [0, 1].map(() => scene.add.image(x, y, 'antenna').setScale(S).setOrigin(0.5, 0.95));
+    const left = scene.textures.exists('antenna_leaf') ? 'antenna_leaf' : 'antenna';
+    this.antennas = [left, 'antenna'].map((key) => scene.add.image(x, y, key).setScale(S).setOrigin(0.5, 0.95));
     this.crate = scene.add.image(x, y, 'crate').setScale(S).setVisible(false);
     this.blinkAt = scene.time.now + 2000;
   }

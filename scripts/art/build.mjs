@@ -88,24 +88,18 @@ const home = [
 ];
 for (let i = 0; i < home.length; i++) {
   const [key, w, h] = home[i];
-  // The original first row is superseded by the same rig used in play.
-  // art:render writes these four PNGs directly at their final size.
-  if (i < 4) {
+  // The first two rows come from the same models as the 3D game.
+  if (i < 8) {
     catalog[key] = [w, h];
     sourceIndex[key] = 'stills.js';
+    if (key === 'antenna') {
+      catalog.antenna_leaf = [12, 16];
+      sourceIndex.antenna_leaf = 'stills.js';
+    }
     continue;
   }
   if (key === 'thicket' || key === 'burrow') continue; // rebuilt with the nature paintings
-  if (i <= 7) {
-    // All pod upgrades share the same body scale and baseline, so upgrading never jumps.
-    const item = homes[i];
-    const factor = .273 * 4;
-    const input = await sharp(item.buffer).resize(Math.round(item.width * factor), Math.round(item.height * factor)).toBuffer({ resolveWithObject: true });
-    const coreX = [145, 125, 163, 136][i - 4];
-    const left = Math.round(w * 2 - coreX * factor);
-    const canvas = await sharp({ create: { width: w * 4, height: h * 4, channels: 4, background: transparent } }).composite([{ input: input.data, left: Math.max(0, left), top: h * 4 - input.info.height }]).png().toBuffer();
-    await emit(key, w, h, canvas, 'source/home.png');
-  } else await sprite(key, w, h, homes[i], 'source/home.png');
+  await sprite(key, w, h, homes[i], 'source/home.png');
 }
 
 for (const [level, w, h] of [[0, 384, 256], [1, 480, 288], [2, 576, 320]]) await emit(`room${level}`, w, h, Buffer.from(room(level, w, h)), 'shapes.mjs');

@@ -44,7 +44,7 @@ export function landscapeLighting(scene: T.Scene, hero = false) {
     sun.position.copy(center).add(offset);
   }
   follow(0, 0);
-  const fog = new T.FogExp2(0xfff4cd, hero ? 0.062 : 0.033);
+  const fog = new T.FogExp2(0xfaf3d6, hero ? 0.046 : 0.033);
   scene.fog = fog;
   const sky = new T.Mesh(
     new T.SphereGeometry(104, 24, 16),
@@ -53,7 +53,7 @@ export function landscapeLighting(scene: T.Scene, hero = false) {
       depthWrite: false,
       uniforms: {
         horizon: { value: new T.Color(0xfff4ce) },
-        zenith: { value: new T.Color(0x159eef) },
+        zenith: { value: new T.Color(0x12a7e6) },
         cloud: { value: new T.Color(0xfffef3) },
       },
       vertexShader: `
@@ -76,10 +76,12 @@ export function landscapeLighting(scene: T.Scene, hero = false) {
         vec3 d=normalize(v);
         float t=smoothstep(-.04,.41,d.y);
         vec3 sky=mix(horizon,zenith,pow(t,.38));
-        vec2 p=d.xz/max(.05,d.y+.085)*1.8+vec2(1.1,1.54);
-        float n=noise(p)*.68+noise(p*2.6)*.21+noise(p*7.)*.09+noise(p*15.)*.02;
-        float alpha=smoothstep(.53,.62,n)*smoothstep(-.01,.145,d.y);
-        vec3 c=mix(sky, mix(mix(sky,horizon,.64),cloud,smoothstep(.55,.7,n)),alpha);
+        // Broad cloud banks with a cool scalloped underside and a soft sunlit cap.
+        vec2 p=d.xz/max(.05,d.y+.12)*2.24+vec2(1.1,1.54);
+        float n=noise(p)*.7+noise(p*2.4)*.22+noise(p*5.)*.08;
+        float alpha=smoothstep(.57,.61,n)*smoothstep(.0,.158,d.y);
+        float rim=smoothstep(.592,.74,n+.055*noise(p+vec2(.31,.23)));
+        vec3 c=mix(sky,mix(mix(sky,horizon,.69),cloud,rim),alpha);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`,
@@ -96,7 +98,7 @@ export function terrain(scene: T.Scene, hero = false) {
     ctx.fillStyle = '#f8f4eb';
     ctx.fillRect(0, 0, 512, 512);
     if (quartz.naturalWidth) {
-      ctx.globalAlpha = hero ? 0.33 : 0.56;
+      ctx.globalAlpha = hero ? 0.20 : 0.38;
       ctx.drawImage(quartz, 0, 0, 512, 512);
     }
     for (let i = 0; i < 8200; i++) {
@@ -127,7 +129,7 @@ export function terrain(scene: T.Scene, hero = false) {
       z = pos.getZ(i);
     pos.setY(i, hero ? 0 : elevation(x, z));
     const zone = hero ? 'sand' : zoneAt(Math.floor(x), Math.floor(z));
-    const c = new T.Color({ sand: 0xffebb9, base: 0xffe9bb, rosemary: 0xffffef, oak: 0xd2b371 }[zone]);
+    const c = new T.Color({ sand: 0xffefca, base: 0xffecc7, rosemary: 0xffffef, oak: 0xd6bb82 }[zone]);
     const patch = (Math.sin(x * 1.98 + z) + Math.sin(z * 1.66 - x * 0.48) + Math.sin(z * 0.72 + x)) * 0.32;
     const edge = hero
       ? clamp((Math.abs(x - z * 0.26) - 1.45) * 0.69, 0, 1)
@@ -186,15 +188,15 @@ export function storyHorizon(scene: T.Scene, lite = false) {
       border.ball(
         pick(rng, [0x245734, 0x375f34, 0x47733a, 0x59923a]),
         end,
-        [0.878, 0.467, 0.746],
-        [rng() * 0.5, a, 0],
+        [0.772, 0.869, 0.709],
+        [rng() * 0.84, a, j * 0.38],
         5,
         0.58,
       );
     }
   }
   const backdrop = border.mesh(0, false);
-  backdrop.scale.y = 0.43;
+  backdrop.scale.y = 0.51;
   scene.add(backdrop);
 }
 
@@ -260,8 +262,10 @@ export function groundCover(scene: T.Scene, lite = false) {
     for (let i = 0; i < 14; i++) {
       const a = side * (0.52 + i * 0.123);
       const p: Point = [28.5 + Math.sin(a) * 1.76, 0, 33 + Math.cos(a) * 1.44];
-      tuft(edge, rng, p, 0.4 + rng() * 0.39, false, 24);
-      flower(edge, rng, p, 0.37 + rng() * 0.28, pick(rng, [0xffb412, 0xff6c46, 0xfff8d8]));
+      // Taper the side beds so flowers stay below the bot's face when the pod cuts away.
+      const height = 1 - 0.45 * T.MathUtils.smoothstep(Math.abs(a), 0.92, 1.37);
+      tuft(edge, rng, p, (0.4 + rng() * 0.39) * height, false, 24);
+      flower(edge, rng, p, (0.37 + rng() * 0.28) * height, pick(rng, [0xffb412, 0xff6c46, 0xfff8d8]));
       if (i % 2 === 1) pebbles(edge, rng, p, 2.3);
     }
     for (let k = 0; k < 7; k++) {

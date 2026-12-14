@@ -9,6 +9,14 @@ import { animal } from './wildlife';
 
 export function butterfly(parent: T.Object3D) {
   const root = group(parent);
+  const body = new Shapes();
+  body.ball(0x492824, [0, 0, 0], [0.014, 0.017, 0.09]);
+  for (const side of [-1, 1]) {
+    const tip: Point = [side * 0.034, 0.048, 0.13];
+    body.rod(0x422f27, [0, 0, 0.059], tip, 0.004, 0.002, 4);
+    body.ball(0x422f27, tip, [0.006, 0.006, 0.006], undefined, 6);
+  }
+  root.add(body.mesh());
   const wings = [-1, 1].map((side) => {
     const shape = new Shapes();
     for (const sign of [-1, 1]) {
@@ -18,8 +26,11 @@ export function butterfly(parent: T.Object3D) {
       const rot: Point = [0, side * sign * -0.53, 0];
       shape.ball(0x422f27, [x, 0, z], [r, 0.009, r * 0.72], rot);
       shape.ball(0xff9223, [x * 0.92, 0.004, z], [r * 0.82, 0.012, r * 0.59], rot);
-      for (let i = 0; i < 3; i++)
-        shape.ball(0xffeda3, [x + r * side * 0.67, 0.009, z + (i - 1) * 0.017], [0.007, 0.005, 0.007], undefined, 6);
+      for (let i = -1; i <= 1; i++) {
+        const outer: Point = [x + r * side * (0.79 - Math.abs(i) * 0.23), 0.008, z + sign * r * (0.27 + i * 0.41)];
+        shape.rod(0x643320, [x * 0.28, 0.011, z * 0.68], outer, 0.002, 0.004, 4);
+        shape.ball(0xfff0b3, outer, [0.007, 0.005, 0.007], undefined, 6);
+      }
     }
     const mesh = shape.mesh();
     root.add(mesh);
@@ -52,7 +63,7 @@ export function cover() {
   home.rotation.y = -0.46;
   scene.add(home);
   const shadows = contact(scene, shade, 4, 3);
-  const brush = new Shapes();
+  const brush = new Shapes().paint('canopy');
   for (let i = 0; i < 45; i++) {
     const x = rng() * 22 - 11,
       z = -3.1 - rng() * 7;
@@ -60,9 +71,10 @@ export function cover() {
     for (let j = 0; j < 4; j++) {
       const color = pick(rng, [0x558532, 0xb3b934, 0x88b535, 0x699c40]);
       const size = 0.28 + rng() * 0.48;
-      brush.ball(color, polar(o, j * 1.59, 0.291), [size, size * 0.89, size], [0, rng() * tau, 0], 5, 0.56);
+      brush.ball(color, polar(o, j * 1.59, 0.291), [size, size * 0.89, size], [0, rng() * tau, 0], 7, 0.56);
     }
   }
+  brush.paint();
   for (let i = 0; i < 135; i++) {
     const x = rng() * 10 - 5,
       z = rng() * 4 - 4.4;
@@ -107,9 +119,10 @@ export function cover() {
     return patch;
   });
   const perch = group(scene),
-    stump = new Shapes();
+    stump = new Shapes().paint('bark');
   stump.rod(0x865030, [0, 0, 0], [0, 0.56, 0], 0.254, 0.204, 12);
-  stump.rod(0xce8a46, [0, 0.56, 0], [0, 0.571, 0], 0.203, 0.2, 12);
+  stump.paint('rings').rod(0xe5a05c, [0, 0.56, 0], [0, 0.571, 0], 0.203, 0.2, 12);
+  stump.paint('bark');
   for (let i = 0; i < 11; i++)
     stump.rod(
       i % 2 ? 0x6b3c26 : 0x9f6238,
@@ -119,6 +132,7 @@ export function cover() {
       0.013,
       6,
     );
+  stump.paint();
   for (let i = 0; i < 22; i++) {
     const q = polar([0, 0, 0], i * 2.39, 0.224 + rng() * 0.171);
     tuft(stump, rng, q, 0.18 + rng() * 0.117, false);

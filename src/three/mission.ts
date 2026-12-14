@@ -29,13 +29,15 @@ function clearing(scene: T.Scene) {
       palmetto(brush, rng, [x, 0, -1.7 - rng() * 4], 0.65 + rng() * 0.75);
     }
   }
+  brush.paint('canopy');
   for (let j = 0; j < 60; j++) {
     const at: Point = [rng() * 26 - 13, 0, -6 - rng() * 5];
     const tint = pick(rng, [0x658e3c, 0xb4bd47, 0x54813c, 0x849d32]);
     const r = rng() * 0.81 + 0.39;
     for (let i = 0; i < 4; i++)
-      brush.ball(tint, polar(at, i * 2.4, r * 0.63), [r, r * 1.14, r], undefined, 5, 0.48);
+      brush.ball(tint, polar(at, i * 2.4, r * 0.63), [r, r * 1.14, r], undefined, 7, 0.48);
   }
+  brush.paint();
   for (let i = 0; i < 180; i++) {
     const x = rng() * 14 - 7, z = rng() * 6 - 5.4;
     if (Math.abs(x) < 1.9 && z > -3.4) continue;
@@ -63,10 +65,10 @@ function clearing(scene: T.Scene) {
 
 /** A capped acorn and a young oak with a few pairs of leathery leaves. */
 function oakSeed(scene: T.Scene) {
-  const nut = new Shapes();
+  const nut = new Shapes().paint('wood');
   nut.ball(0xad5422, [0, -0.012, 0], [0.058, 0.078, 0.058], undefined, 18);
-  nut.ball(0x633a24, [0, 0.034, 0], [0.068, 0.046, 0.068], undefined, 16);
-  nut.rod(0x77402a, [0, 0.066, 0], [0.015, 0.104, 0], 0.011, 0.009);
+  nut.paint('scales').ball(0x7a4326, [0, 0.034, 0], [0.068, 0.046, 0.068], undefined, 16);
+  nut.paint().rod(0x77402a, [0, 0.066, 0], [0.015, 0.104, 0], 0.011, 0.009);
   for (let i = 0; i < 14; i++) {
     nut.ball(0xa26939, polar([0, 0.032, 0], i * tau / 14, 0.061), [0.012, 0.015, 0.012]);
   }
@@ -76,8 +78,8 @@ function oakSeed(scene: T.Scene) {
   for (let i = 0; i < 6; i++) {
     const a = i * 2.4, y = 0.074 + i * 0.036;
     const pos = polar([0.02, y, 0], a, 0.102, 0.049);
-    sprout.ball(i < 3 ? 0x679535 : 0x94bd42, pos, [0.048, 0.015, 0.115], [0, a, 0], 12);
-    sprout.rod(0x81982d, [0.02, y, 0], pos, 0.006, 0.003);
+    sprout.paint('blade').ball(i < 3 ? 0x679535 : 0x94bd42, pos, [0.048, 0.015, 0.115], [0, a, 0], 12);
+    sprout.paint().rod(0x81982d, [0.02, y, 0], pos, 0.006, 0.003);
   }
   const young = sprout.mesh();
   scene.add(young, acorn);
@@ -156,7 +158,7 @@ export function missionFilm(frame: () => Frame, voiceLevel: () => number) {
     const speech = actor === 'robot' ? syllable : 0;
     bot.mouth.scale.set(1 - 0.28 * speech, 1 + 0.66 * speech, 1);
     bot.mouth.position.y = -0.045 + 0.024 * speech;
-    light.fog.density = landing ? 0.041 : 0.062;
+    light.fog.density = landing ? 0.041 : 0.05;
     const f = ease(t, 0, 5);
     // Height and width are both minimum spans at the actors, leaving space for the caption.
     function lens(at: Point, height: number, width: number, yaw: number, lift: number, reach: number) {

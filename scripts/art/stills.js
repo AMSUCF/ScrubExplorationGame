@@ -65,12 +65,12 @@ export async function render() {
   const bot = makeBot(hero, true);
   bot.root.rotation.y = -0.16;
   bot.animate(0.35);
-  still('art/robot-portrait.webp', hero, 320, 320, 1.76, 0.8);
+  still('art/robot-portrait.webp', hero, 320, 320, 1.84, 0.8);
   const badge = portraitScene();
   const head = bot.head.clone();
   head.position.set(0, -0.165, 0);
   badge.add(head);
-  still('scrub-bot.png', badge, 128, 128, 1.39, 0);
+  still('scrub-bot.png', badge, 128, 128, 1.44, 0);
   clearing(hero);
   still('art/scrub-bot-loading.webp', hero, 860, 516, 3.75, 0.665, 0.24);
 
@@ -79,6 +79,15 @@ export async function render() {
   house.rotation.y = -0.42;
   home.add(house);
   still('art/pod-portrait.webp', home, 224, 224, 3.84, 1.37, 0.22);
+  // The illustrated field and landing share a fixed scale and doorstep baseline.
+  for (const [key, level] of [['pod_shut', 0], ['pod0', 0], ['pod1', 1], ['pod2', 2]]) {
+    const room = portraitScene();
+    const shell = pod(level, key !== 'pod_shut');
+    shell.rotation.y = -0.16;
+    room.add(shell);
+    contact(room, shadeMap(), 4.54, 3.34, 0.83);
+    still('art/' + key + '.png', room, 416, 296, 5.34, 1.365, 0.25);
+  }
   const bird = portraitScene();
   const jay = animal(bird, 'jay');
   jay.root.rotation.y = 0.8;
@@ -98,13 +107,15 @@ export async function render() {
     if (!happy) player.arms[0].rotation.z = -0.44;
     still('art/' + key + '.png', field, 144, 144, 1.6, 0.64, 0.22);
   }
-  const ear = player.ears[1];
-  ear.visible = true;
-  ear.position.set(0, 0, 0);
-  ear.rotation.set(0, 0, 0);
-  const antenna = portraitScene();
-  antenna.add(ear);
-  still('art/antenna.png', antenna, 32, 64, 0.32, 0.285, 0);
+  // Extra width on the left keeps the sprout clear while preserving both pivots.
+  for (const [key, ear, width] of [['antenna_leaf', player.ears[0], 48], ['antenna', player.ears[1], 32]]) {
+    ear.visible = true;
+    ear.position.set(0, 0, 0);
+    ear.rotation.set(0, 0, 0);
+    const antenna = portraitScene();
+    antenna.add(ear);
+    still('art/' + key + '.png', antenna, width, 64, width / 100, 0.285, 0);
+  }
 
   // Use the live cover's portrait and landscape camera compositions for the flat title.
   const sand = new Image();

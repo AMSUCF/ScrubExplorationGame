@@ -123,11 +123,19 @@ try {
       }));
       assert.ok(visible, 'Readable controls and caption for ' + id);
     }
+    // Check the final control while the frame is still. Waiting for layout
+    // stability during playback can outlast the last line under software GL.
+    const end = button('Return to title');
+    await end.tap({ trial: true });
+    const exit = await end.boundingBox();
+    assert.ok(exit);
+    if (!flat) await end.evaluate(el => el.addEventListener('click', () => { window.exitTapped = true; }, { once: true }));
     await button('Resume intro').tap();
     await page.waitForFunction(() => window.__audio.dialogue.level > 0.05);
     if (flat) await page.keyboard.press('Escape');
-    else await button('Return to title').tap();
+    else await page.touchscreen.tap(exit.x + exit.width / 2, exit.y + exit.height / 2);
     await button('Watch opening story').waitFor();
+    if (!flat) assert.ok(await page.evaluate(() => window.exitTapped), 'The tap ended the replay');
     assert.ok(await page.evaluate(() => !window.__audio.dialogue.source && !window.__audio.dialogue.clip));
     assert.equal(await save(), before, 'Replay never writes to the save');
     assert.equal(await page.locator('.mission').count(), 0);

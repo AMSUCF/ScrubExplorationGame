@@ -75,7 +75,8 @@ function rails(s: Shapes, rng: Rng, start: number, span: number, y: number, next
   const pitch = Math.atan2(next - y, span);
   for (const height of railHeights) {
     const center = y + height + (next - y) / 2;
-    s.box(pick(rng, pine), [start + span / 2, center, 0], [run - 0.12, 0.156, 0.103], 0.014, [0, 0, pitch], 1);
+    s.paint('wood').box(pick(rng, pine), [start + span / 2, center, 0], [run - 0.12, 0.156, 0.103], 0.014, [0, 0, pitch], 1);
+    s.paint();
     // Tapered streaks of darker grain on the inward face.
     for (let i = 0; i < 6; i++) {
       const x = 0.17 + rng() * (span - 1.23);
@@ -88,8 +89,9 @@ function rails(s: Shapes, rng: Rng, start: number, span: number, y: number, next
 
 function post(s: Shapes, rng: Rng, x: number, y: number, blaze: boolean) {
   const h = markerHeight + 0.08 + rng() * 0.08;
-  s.box(0x997656, [x, y + h / 2 - 0.12, 0], [0.236, h + 0.24, 0.236], 0.021, [0, 0, 0], 1);
-  s.box(0xdbc099, [x, y + h, 0], [0.218, 0.024, 0.218]);
+  s.paint('bark').box(0xaf8965, [x, y + h / 2 - 0.12, 0], [0.236, h + 0.24, 0.236], 0.021, [0, 0, 0], 1);
+  s.paint('rings').box(0xdbc099, [x, y + h, 0], [0.218, 0.024, 0.218]);
+  s.paint();
   for (const height of railHeights) {
     s.rod(0x534e41, [x, y + height, 0.114], [x, y + height, 0.131], 0.032, 0.026, 8);
   }

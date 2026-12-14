@@ -12,7 +12,7 @@ assert.equal(new Set(manifest).size, manifest.length, 'Duplicate manifest keys')
 assert.deepEqual([...manifest].sort(), Object.keys(catalog).sort(), 'Catalog and manifest differ');
 assert.deepEqual((await readdir(dir)).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4)).sort(), [...manifest].sort(), 'PNG files and manifest differ');
 
-const required = ['robot', 'robot_blink', 'robot_happy', 'antenna', 'crate', 'pod0', 'pod1', 'pod2', 'pod_shut', 'flame', 'dust',
+const required = ['robot', 'robot_blink', 'robot_happy', 'antenna', 'antenna_leaf', 'crate', 'pod0', 'pod1', 'pod2', 'pod_shut', 'flame', 'dust',
   'palmetto', 'rosemary', 'oak', 'hickory', 'cogon', 'pepper', 'airpotato', 'natal', 'tire', 'bottle', 'fence', 'thicket', 'burrow',
   'tortoise', 'mouse', 'jay', 'indigo', 'cat', 'tegu', 'iguana', 'anole', 'room0', 'room1', 'room2', 'cradle', 'monitor', 'board', 'bench',
   'vase', 'window', 'doormat', 'polaroid', 'postcard', 'pin', 'recycler', 'pad', 'sparkle', 'ring', 'bubble',
@@ -44,6 +44,12 @@ for (const key of manifest) {
   else {
     assert(meta.hasAlpha, `${key}: missing transparency`);
     assert(!isOpaque, `${key}: background must be transparent`);
+  }
+  if (['robot', 'robot_blink', 'robot_happy', 'antenna', 'antenna_leaf', 'pod0', 'pod1', 'pod2', 'pod_shut'].includes(key)) {
+    const alpha = await pic.extractChannel('alpha').raw().toBuffer();
+    const { width, height } = meta;
+    assert(alpha.every((a, i) => a < 32 || (i >= width && i < width * (height - 1) && i % width > 0 && i % width < width - 1)),
+      `${key}: the sprite touches the edge of its frame`);
   }
   if (key.startsWith('ground_')) {
     const { data, info } = await pic.ensureAlpha().raw().toBuffer({ resolveWithObject: true });

@@ -27,7 +27,7 @@ try {
 
   const scene = (key, src, arg) =>
     page.evaluate(([k, s, a]) => new Function('w', 'a', s)(window.__game.scene.getScene(k), a), [key, src, arg]);
-  const active = (key) => page.waitForFunction((k) => window.__game?.scene.isActive(k), key, { timeout: 15000 });
+  const active = (key, timeout = 15000) => page.waitForFunction((k) => window.__game?.scene.isActive(k), key, { timeout });
   /** Project tap points through the active 3D camera, or use the fallback Phaser camera. */
   const screenOf = (key, x, y) =>
     scene(key, `if(w.view) {
@@ -65,7 +65,9 @@ try {
 
   // Tap the tutorial cogon: a radial menu opens; choosing Scan walks over and scans it.
   const cogon = await scene('World', `
-    const c = w.state.entities.filter(e => e.species === 'cogon').sort((a, b) => Math.hypot(a.tx - 28, a.ty - 35) - Math.hypot(b.tx - 28, b.ty - 35))[0];
+    // Random growth can be closer to the player but outside the initial camera view.
+    const c = w.state.entities.find(e => e.species === 'cogon' && e.tx === 26 && e.ty === 29);
+    if (!c) throw Error('Missing marked cogon grass');
     return { id: c.id, x: c.tx * 32 + 16, y: c.ty * 32 + 16 };`);
   await tapWorld('World', cogon.x, cogon.y);
   await menuButton('Scan').waitFor();
@@ -100,7 +102,8 @@ try {
   await tapWorld('World', 28 * 32 + 16, 33 * 32 + 18);
   await menuButton('Go inside').waitFor();
   await menuButton('Go inside').dispatchEvent('pointerdown');
-  await active('Home');
+  // Entering the pod includes the last walk up to the doorstep.
+  await active('Home', software ? 60000 : 15000);
   await page.waitForTimeout(700);
   await page.screenshot({ path: 'screenshots/6-home.png' });
 

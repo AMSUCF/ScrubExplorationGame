@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { type Paint, paintMap, paintUV, sharedPaint } from './paint';
 
 export type Point = [number, number, number];
 export const tau = Math.PI * 2;
@@ -13,6 +14,8 @@ export const polar = ([x, y, z]: Point, a: number, r: number, h = 0): Point => [
 ];
 const unit: Point = [1, 1, 1];
 const zero: Point = [0, 0, 0];
+type UVs = [number, number, number, number, number, number];
+const triangle: UVs = [0.5, 0, 0, 1, 1, 1];
 const primitives = new Map<string, T.BufferGeometry>();
 function primitive(key: string, make: () => T.BufferGeometry) {
   if (!primitives.has(key)) primitives.set(key, make());
@@ -25,12 +28,24 @@ export class Shapes {
   private normals: number[] = [];
   private colors: number[] = [];
   private indices: number[] = [];
+  private swatch: Paint = 'plain';
+  private uvs?: number[];
+
+  /** Select a swatch for the following parts. The material stays batched. */
+  paint(swatch: Paint = 'plain') {
+    this.swatch = swatch;
+    if (!this.uvs && swatch !== 'plain') {
+      this.uvs = [];
+      for (let i = 0; i < this.positions.length; i += 3) paintUV(this.uvs, 'plain', 0.5, 0.5);
+    }
+    return this;
+  }
 
   add(geometry: T.BufferGeometry, tint: number, at = zero, scale = unit, rotation: Point | T.Quaternion = zero, shade = 0) {
     const q = Array.isArray(rotation) ? new T.Quaternion().setFromEuler(new T.Euler(...rotation)) : rotation;
     const m = new T.Matrix4().compose(V(at), q, V(scale));
     const n = new T.Matrix3().getNormalMatrix(m);
-    const { position, normal, color } = geometry.attributes;
+    const { position, normal, color, uv } = geometry.attributes;
     const v = new T.Vector3(),
       c = new T.Color(tint);
     const offset = this.positions.length / 3;
@@ -45,6 +60,7 @@ export class Shapes {
       );
       v.fromBufferAttribute(normal, i).applyMatrix3(n).normalize();
       this.normals.push(v.x, v.y, v.z);
+      if (this.uvs) paintUV(this.uvs, this.swatch, uv?.getX(i) ?? 0.5, uv?.getY(i) ?? 0.5);
     }
     const index = geometry.index;
     for (let i = 0; i < (index?.count ?? position.count); i++) this.indices.push(offset + (index?.getX(i) ?? i));
@@ -88,7 +104,7 @@ export class Shapes {
     );
   }
   /** Flat folded leaves and ribbon surfaces with a lighter tip. */
-  face(a: Point, b: Point, c: Point, tint: number, light: Point = unit) {
+  face(a: Point, b: Point, c: Point, tint: number, light: Point = unit, uv: UVs = triangle) {
     const i = this.positions.length / 3;
     const normal = V(b)
       .sub(V(a))
@@ -96,6 +112,7 @@ export class Shapes {
       .normalize();
     const color = new T.Color(tint);
     this.positions.push(...a, ...b, ...c);
+    if (this.uvs) for (let k = 0; k < 6; k += 2) paintUV(this.uvs, this.swatch, uv[k], uv[k + 1]);
     for (const f of light) {
       this.normals.push(normal.x, normal.y, normal.z);
       this.colors.push(color.r * f, color.g * f, color.b * f);
@@ -107,11 +124,13 @@ export class Shapes {
     geo.setAttribute('position', new T.Float32BufferAttribute(this.positions, 3));
     geo.setAttribute('normal', new T.Float32BufferAttribute(this.normals, 3));
     geo.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3));
+    if (this.uvs) geo.setAttribute('uv', new T.Uint16BufferAttribute(this.uvs, 2, true));
     geo.setIndex(this.indices);
     return geo;
   }
   mesh(shine = 0, cast = true) {
     const mat = new T.MeshPhongMaterial({
+      map: this.uvs ? paintMap() : null,
       vertexColors: true,
       side: T.DoubleSide,
       shadowSide: T.DoubleSide,
@@ -186,7 +205,7 @@ export function disposeTree(root: T.Object3D) {
     const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
     for (const m of materials) {
       disposed.add(m);
-      if (m.map) disposed.add(m.map);
+      if (m.map && !sharedPaint(m.map)) disposed.add(m.map);
     }
   });
   disposed.forEach((r) => r.dispose());
