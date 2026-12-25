@@ -57,14 +57,17 @@ export function showFireLine(state: GameState, at: { tx: number; ty: number }): 
 
     // Cells are built once and patched in place, so keyboard focus survives each fire step.
     const cellState = (c: FireCellView) => {
-      const bg = c.burning ? '#5a3a28' : c.age < 2 ? '#7a6a5a' : GROUND[c.zone];
+      const water = c.surface === 'pond', crossing = c.surface === 'boardwalk';
+      const bg = water ? '#387d84' : crossing ? 'repeating-linear-gradient(90deg,#af794f 0 2px,#e2b57c 2px 8px)' :
+        c.burning ? '#5a3a28' : c.age < 2 ? '#7a6a5a' : GROUND[c.zone];
       const thing = !camera && c.thing ? `<img class="fl-thing" src="${services.icon(c.thing)}" alt=""/>` : '';
       const flame = !camera && c.burning ? `<img class="fl-flame" style="--heat:${Math.min(1, 0.5 + c.heat * 0.1)}" src="${services.icon('wildfire')}" alt=""/>` : '';
       const fragile = c.fragile ? `<span class="fl-fragile" aria-hidden="true">${ICON.plant}</span>` : '';
       return {
         cls: `fl-cell${c.burning ? ' burning' : ''}${c.firebreak ? ' break' : ''}${c.age < 2 && !c.burning ? ' burnt' : ''}`,
         style: `--bg:${bg};--fuel:${Math.min(1, c.fuel).toFixed(2)}`,
-        label: c.burning ? 'Flame: spray water' : c.firebreak ? 'Firebreak' : c.fuel < 0.06 ? 'Bare ground' : `Dry ground${c.native ? ' with a native plant' : ''}: rake a firebreak`,
+        label: water ? 'Cypress Pond' : crossing ? 'Boardwalk over Cypress Pond' :
+          c.burning ? 'Flame: spray water' : c.firebreak ? 'Firebreak' : c.fuel < 0.06 ? 'Bare ground' : `Dry ground${c.native ? ' with a native plant' : ''}: rake a firebreak`,
         html: renderIcons(`${thing}${fragile}${flame}`),
       };
     };

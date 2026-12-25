@@ -54,7 +54,7 @@ export function firePatch(view: Closeup, surface: HTMLElement, state: GameState)
     }
   });
   return (cells: FireCellView[], doused?: FireCellView) => cells.forEach((c, i) => {
-    const key = [c.thing, c.burning, c.firebreak, c.age < 2, c.fuel, c.fragile].join('/');
+    const key = [c.thing, c.burning, c.firebreak, c.age < 2, c.fuel, c.fragile, c.surface].join('/');
     const last = plots.get(i);
     const width = Math.min(1.14, .83 + .075 * c.heat);
     if (last?.key === key) {
@@ -70,6 +70,22 @@ export function firePatch(view: Closeup, surface: HTMLElement, state: GameState)
     const y = (Math.floor(i / FIRE_LINE_SIZE) + .5) * PITCH;
     const patch = group(view.ground, ...view.at(x, y, 3));
     const rng = mulberry32(c.tx * 953 + c.ty);
+    if (c.surface) {
+      const water = new Shapes();
+      water.box(0x347678, [0, -6, 0], [59, 12, 59 / Math.sin(TILT)], 4);
+      if (c.surface === 'boardwalk') {
+        water.paint('wood');
+        for (let j = -2; j <= 2; j++) water.box(0xd5a577, [j * 12, 1, 0], [11, 3, 47]);
+      } else {
+        const off = rng() * 12 - 6;
+        water.ball(0xa3dbda, [off, 1, -12], [13, .6, 1.7], undefined, 7);
+        water.ball(0x76b8c4, [8 - off, 1, -6], [8, .6, 1.3], undefined, 7);
+        if (rng() < .48) water.ball(0x95b74b, [off, 1, 10], [10, 1, 9], undefined, 8);
+      }
+      patch.add(water.mesh(.12, false));
+      plots.set(i, { key, patch });
+      return;
+    }
     const land = new Shapes().paint('cork');
     const bare = c.firebreak || c.fuel < .06;
     const color = c.firebreak ? 0xffdfa3 : c.burning ? 0x58352b : c.age < 2 ? 0x87745f :

@@ -3,6 +3,7 @@
 // Tap a flame to spray it; tap dry ground ahead of the fire to rake a firebreak.
 import { MAP_H, MAP_W } from '../../config';
 import { ZoneId } from '../../data/map';
+import { pondSurface } from '../../data/pond';
 import { canAfford, spend } from '../battery';
 import { douse, fireIndex, fuelAt, isBurning, isFirebreak, rake, tileAge, tileIndex, zoneOf } from '../fire';
 import { GameState, NativePlantEntity } from '../state';
@@ -21,6 +22,7 @@ export interface FireCellView {
   tx: number;
   ty: number;
   zone: ZoneId;
+  surface?: ReturnType<typeof pondSurface>;
   fuel: number;
   age: number;
   burning: boolean;
@@ -50,6 +52,7 @@ export function windowCells(s: GameState, v: FireView): FireCellView[] {
     for (let x = 0; x < v.w; x++) {
       const tx = v.ox + x, ty = v.oy + y, i = tileIndex(tx, ty);
       const cell: FireCellView = { tx, ty, zone: zoneOf(tx, ty), fuel: fuelAt(s, tx, ty, idx), age: tileAge(s, tx, ty), burning: heat.has(i), heat: heat.get(i) ?? 0, firebreak: idx.breaks.has(i) };
+      cell.surface = pondSurface(tx, ty);
       let best = 0;
       for (const e of idx.things.get(i) ?? []) {
         if (PRIORITY[e.kind] <= best) continue;

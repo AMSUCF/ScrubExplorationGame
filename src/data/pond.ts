@@ -7,7 +7,11 @@ export const pondTile = (tx: number, ty: number) =>
   Math.abs(tx - 39) <= 5 &&
   Math.abs(ty - 34) <= 4 &&
   (onDeck(tx + 0.5, ty + 0.5) || pondRadius(tx + 0.5, ty + 0.5) < 1.055);
-export const flooded = (tx: number, ty: number) => ty !== 35 && pondTile(tx, ty);
+export function pondSurface(tx: number, ty: number) {
+  if (!pondTile(tx, ty)) return;
+  return ty === Math.floor(POND.crossing) ? 'boardwalk' : 'pond';
+}
+export const flooded = (tx: number, ty: number) => pondSurface(tx, ty) === 'pond';
 
 // Since the crossing is a single row, keep its approaches free of new obstacles.
 export const trailTile = (tx: number, ty: number) =>

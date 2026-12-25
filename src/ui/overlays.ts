@@ -6,6 +6,7 @@ import { LINES, morningLines, type Line, type Clip } from '../data/lines';
 import { taskLine } from '../systems/tasks';
 import { bindVoice, listen, stopReading } from './reading';
 import { ICON } from '../data/icons';
+import { pondSurface } from '../data/pond';
 import { CATEGORY_LABEL, Category, GUIDE, GUIDE_BY_ID, GuideEntry, NativeAnimalId, SpeciesId, speciesName } from '../data/species';
 import { NightSummary } from '../systems/dayCycle';
 import { zoneHealth } from '../systems/habitat';
@@ -438,12 +439,14 @@ function fireMap(state: GameState): string {
       const tx = 1 + c * step, ty = 1 + r * step;
       if (zoneOf(tx, ty) === 'base') { cells.push('<i class="base"></i>'); continue; }
       const burning = state.fires.some((f) => Math.abs(f.tx - tx - 0.5) <= 1 && Math.abs(f.ty - ty - 0.5) <= 1);
+      // Each square represents four tiles. A fire at the bank takes priority.
+      const ground = pondSurface(tx, ty);
       const age = state.day - state.burned[tileIndex(tx, ty)];
-      cells.push(`<i class="${burning ? 'burning' : fireState(age)}"></i>`);
+      cells.push(`<i class="${burning ? 'burning' : ground ?? fireState(age)}"></i>`);
     }
   }
   const legend = (['recovering', 'young', 'ready', 'overdue'] as FireState[]).map((k) => `<span style="--c:${FIRE_COLORS[k]}">${FIRE_STATE_INFO[k].name}</span>`).join('');
-  return `<div class="fire-map" style="--cols:${cols};--ratio:${cols}/${rows}" role="img" aria-label="Map of the scrub coloured by time since fire">${cells.join('')}</div><div class="fire-legend">${legend}</div>`;
+  return `<div class="fire-map" style="--cols:${cols};--ratio:${cols}/${rows}" role="img" aria-label="Scrub fire history with Cypress Pond and its boardwalk east of home">${cells.join('')}</div><div class="fire-legend">${legend}<span class="pond-key">Cypress Pond</span></div>`;
 }
 
 export function showMonitor(state: GameState): Promise<void> {

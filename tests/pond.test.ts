@@ -4,6 +4,7 @@ import { MAP_H, MAP_W, TILE } from '../src/config';
 import { isStationTile, tileCenter, zoneAt } from '../src/data/map';
 import { flooded, onDeck, POND, pondRows, pondTile, trailTile } from '../src/data/pond';
 import { fuelAt, ignite, rake, tileIndex, zoneTileIndices } from '../src/systems/fire';
+import { fireWindow, windowCells } from '../src/systems/minigames/fireLine';
 import { findPath } from '../src/systems/pathfind';
 import { mulberry32 } from '../src/systems/rng';
 import { migrate } from '../src/systems/save';
@@ -69,6 +70,13 @@ describe('Cypress Pond', () => {
         expect(rake(state, x, y)).toBe(false);
         expect(zoneTileIndices(zoneAt(x, y))).not.toContain(tileIndex(x, y));
       }
+  });
+
+  it('shows water and the crossing in the fire response view at the bank', () => {
+    const cells = windowCells(newGame(184), fireWindow(45, 34));
+    expect(cells.find(c => c.tx === 42 && c.ty === 34)).toMatchObject({ surface: 'pond', fuel: 0 });
+    expect(cells.find(c => c.tx === 42 && c.ty === 35)).toMatchObject({ surface: 'boardwalk', fuel: 0 });
+    expect(cells.find(c => c.tx === 46 && c.ty === 35)?.surface).toBeUndefined();
   });
 
   it('recovers older saves with a stranded bot, animal and restored plant', () => {
