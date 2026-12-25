@@ -44,6 +44,28 @@ function swatch(c: Brush, kind: Paint) {
       c.translate(size, 0);
       c.rotate(Math.PI / 2);
     }
+    if (kind === 'bark') {
+      // Deep longitudinal furrows, short plates and patches of gray-green crust.
+      c.fillStyle = '#e0d2bf';
+      c.fillRect(0, 0, size, size);
+      for (let j = 0; j < 105; j++) {
+        const y = rng() * size, x = rng() * size, len = 15 + rng() * 102, w = 1 + rng() * 6;
+        const begin = x - len * .5;
+        const a = y + 3 * Math.sin(j * 3), b = y + 6 * Math.cos(j * 4);
+        const fissure = `M${begin} ${a} Q${x} ${b} ${x + len * .5} ${y}`;
+        stroke(fissure, '#4f342555', w);
+        stroke(fissure, '#4126207a', w * .32);
+        stroke(`M${begin} ${a + w} Q${x} ${b + w} ${x + len * .5} ${y + w}`, '#fffbda72', w * .49);
+      }
+      for (let k = 0; k < 9; k++) {
+        const x = rng() * size, y = rng() * size;
+        for (let j = 0; j < 64; j++) {
+          dab(x + Math.sin(j) * rng() * 27, y + Math.cos(j) * rng() * 15, 1 + rng() * 4, 1 + rng() * 2, j,
+            j % 4 === 0 ? '#d9e7c274' : '#82987762');
+        }
+      }
+      return;
+    }
     // Lines fork and flow around the knots, like gouges on a woodcut.
     for (let j = -3; j < 31; j++) {
       const y = j * 9 + rng() * 4;
@@ -74,7 +96,7 @@ function swatch(c: Brush, kind: Paint) {
     }
   } else if (kind === 'canopy' || kind === 'feathers' || kind === 'scales') {
     const leafy = kind === 'canopy', scales = kind === 'scales';
-    const cols = scales ? 12 : leafy ? 10 : 9, rows = scales ? 9 : 6;
+    const cols = scales ? 12 : leafy ? 17 : 9, rows = scales ? 9 : leafy ? 10 : 6;
     const w = (size - 2 * margin) / cols, h = (size - 2 * margin) / rows;
     for (let j = rows + 1; j >= -1; j--) {
       for (let i = 0; i < cols; i++) {

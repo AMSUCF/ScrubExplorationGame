@@ -1,6 +1,7 @@
 // Simple wander AI for scrub animals: amble to a nearby spot in their home zone, pause, repeat.
 import Phaser from 'phaser';
 import { TILE, WORLD_H, WORLD_W } from '../config';
+import { flooded } from '../data/pond';
 import { zoneAtPx } from '../data/map';
 import { INVASIVE_ANIMALS, InvasiveAnimalId, NativeAnimalId } from '../data/species';
 import { AnimalEntity } from '../systems/state';
@@ -82,6 +83,16 @@ export class Critter {
     const dy = this.target.y - this.sprite.y;
     const dist = Math.hypot(dx, dy);
     const step = (this.speed * this.hurry * dtMs) / 1000;
+    // A flee target can be on the other bank. Stop at the bank, even on a slow frame.
+    const stride = Math.min(dist, step);
+    for (let d = 0; d < stride; d += TILE / 2) {
+      const f = Math.min(d + TILE / 2, stride) / dist;
+      if (flooded(Math.floor((this.sprite.x + dx * f) / TILE), Math.floor((this.sprite.y + dy * f) / TILE))) {
+        this.target = null;
+        this.wait = 350;
+        return;
+      }
+    }
     if (dist <= step) {
       this.sprite.setPosition(this.target.x, this.target.y);
       this.target = null;

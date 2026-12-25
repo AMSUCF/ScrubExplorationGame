@@ -25,6 +25,24 @@ describe('Florida scrub shadows', () => {
     }
   });
 
+  it('casts the lightweight shadow away from the sun and shortens it at noon', () => {
+    const sand = new T.PlaneGeometry(20, 20, 20, 20).rotateX(-Math.PI / 2);
+    const parent = new T.Group();
+    const shade = groundShade(sand, parent, new T.Texture(), 2, 2, .5);
+    const mesh = parent.children[0] as T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>;
+    const { position, uv } = mesh.geometry.attributes;
+    const center = () => position.getX(0) - 2 * uv.getX(0) + 1;
+    shade.cast(new T.Vector3(1, 1, 0), 3.5, 3);
+    const sunrise = center();
+    expect(sunrise).toBeLessThan(0);
+    shade.cast(new T.Vector3(1, 4, 0), 3.5, 3);
+    expect(center()).toBeCloseTo(sunrise / 4);
+    shade.cast(new T.Vector3(-1, 1, 0), 3.5, 3);
+    expect(center()).toBeCloseTo(-sunrise);
+    shade.cast(new T.Vector3(-1, 1, 0), .1, 3);
+    expect(mesh.material.opacity).toBe(0);
+  });
+
   it('projects moving contact shade onto the same mesh faces across ridges and tile edges', () => {
     const sand = new T.PlaneGeometry(12, 12, 12, 12).rotateX(-Math.PI / 2);
     const vertices = sand.attributes.position;

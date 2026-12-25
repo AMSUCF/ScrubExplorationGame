@@ -1,4 +1,7 @@
 import * as T from 'three';
+import { onDeck, POND, pondTile } from '../data/pond';
+import { cypressPond } from './pond';
+import { reflectInPond } from './water';
 import { MAP_W, TILE } from '../config';
 import { STATIONS, zoneAt } from '../data/map';
 import { plantState } from '../data/plantCycles';
@@ -12,6 +15,7 @@ import { hash2, mulberry32 } from '../systems/rng';
 import { isOverlayOpen } from '../ui/overlays';
 import { butterfly } from './cover';
 import { wildflower } from './wildflowers';
+import { daylight } from './daylight';
 import { fieldFire, lightning } from './fire';
 import { plant } from './flora';
 import { groundShade } from './groundShade';
@@ -33,6 +37,7 @@ type Resident = {
   moveShade?: ReturnType<typeof groundShade>;
   base?: number;
   wing?: ReturnType<typeof butterfly>;
+  flowers?: T.Mesh;
 };
 
 export class Scrub extends PlayView {
@@ -40,13 +45,18 @@ export class Scrub extends PlayView {
   private boundary: ReturnType<typeof preserveBoundary>;
   private patches: T.Mesh[];
   private lighting = landscapeLighting(this.scene);
+  // A little light bounced from the sand keeps the bot legible against a bright sky.
+  private bounce = new T.PointLight(0xfff3df, 5.2, 3.65);
   private sand = terrain(this.scene);
   private moveBotShade = groundShade(this.sand.geometry, this.scene, this.shade, 1.44, 1.16, 0.84);
+  private shadows = new Map<T.Object3D, ReturnType<typeof groundShade>>();
   private residents = new Map<number, Resident>();
   private waiting = carrier();
+  private pond: ReturnType<typeof cypressPond>;
   private rainTime = 0;
   private weather: T.LineSegments | undefined;
   private sparks: T.Points<T.BufferGeometry, T.PointsMaterial>;
+  private sparkleTime = { value: 0 };
   private fires = new Map<string, ReturnType<typeof fieldFire>>();
   private scars = new T.Group();
   private frost = 0;
@@ -60,14 +70,12 @@ export class Scrub extends PlayView {
   private next?: (key: string) => void;
   private rain = 0;
   private charred = '';
-  private skyColor = new T.Color(0x12a7e6);
-  private duskColor = new T.Color(0x80568c);
 
   constructor(readonly state: GameState) {
     super();
     this.season = seasonOf(state.day);
     this.boundary = preserveBoundary(this.scene, this.lite, undefined, state.day);
-    this.patches = groundCover(this.scene, this.lite, state.day, state.burned);
+    this.patches = groundCover(this.scene, this.lite, state.day, state.burned, this.sand);
     this.controls(innerWidth / innerHeight < 0.8 ? -0.096 : -0.51);
 
     for (const st of STATIONS) {
@@ -79,16 +87,23 @@ export class Scrub extends PlayView {
       o.add(model);
       groundShade(this.sand.geometry, o, this.shade, isPod ? 4.89 : 2.25, isPod ? 3.93 : 2.07, 0.79);
       if (this.lite) {
-        groundShade(this.sand.geometry, o, this.shade, isPod ? 5.7 : 2.43, isPod ? 4.25 : 2.22,
-          0.37, isPod ? 0.83 : 0.37, isPod ? -0.54 : -0.22);
+        this.shadows.set(o, groundShade(this.sand.geometry, o, this.shade, isPod ? 5.7 : 2.43, isPod ? 4.25 : 2.22, .53));
       }
       this.register(st.kind, o, isPod ? 1.62 : 0.73, isPod ? 2.64 : 1.23);
     }
-    this.scene.add(this.scars, this.strike);
+    this.pond = cypressPond(this.scene, this.lighting, state.day, this.lite, this.shade);
+    this.register('cypress', this.pond.sign, 1.02, 1.67);
+    reflectInPond(this.bot.root);
+    reflectInPond(this.sand);
+    reflectInPond(this.bounce);
+    this.scene.add(this.scars, this.strike, this.bounce);
     this.scene.background = this.lighting.fog.color;
     this.rain = WEATHER[state.weather.kind].rain;
     const rng = mulberry32(state.seed);
     if (this.rain) {
+      this.sand.material.color.set(0xd0c9b7);
+      this.sand.material.specular.set(0x6b7b85);
+      this.sand.material.shininess = 53;
       const lines = new T.BufferGeometry();
       const points = [];
       const drops = 1550 * this.rain * (1 + .6 * state.weather.windSpeed ** 2);
@@ -108,12 +123,16 @@ export class Scrub extends PlayView {
       for (let j = 0; j < 53; j++) {
         const x = rng() * 54 + 1,
           z = rng() * 42 + 1;
-        spills.ball(0x90cccf, [x, elevation(x, z) + 0.008, z], [0.58 + rng() * 0.41, 0.043, 0.41], undefined, 10);
+        if (pondTile(Math.floor(x), Math.floor(z)) || onDeck(x,z)) continue;
+        spills.ball(0x73979f, [x, elevation(x, z) + 0.008, z], [0.58 + rng() * 0.41, 0.043, 0.41], undefined, 10);
       }
       this.water = spills.mesh(0.21, false);
       const puddles = this.water.material as T.MeshPhongMaterial;
       puddles.transparent = true;
-      puddles.opacity = 0.57;
+      puddles.opacity = .44;
+      puddles.depthWrite = false;
+      puddles.specular.set(0xffffff);
+      puddles.shininess = 96;
       this.scene.add(this.water);
     }
     const motes = new T.BufferGeometry();
@@ -126,10 +145,29 @@ export class Scrub extends PlayView {
     );
     this.sparks = new T.Points(
       motes,
-      new T.PointsMaterial({ color: 0xffed92, size: 0.042, transparent: true, depthWrite: false }),
+      new T.PointsMaterial({
+        color: 0xffed92, size: .083, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
+      }),
     );
+    this.sparks.material.onBeforeCompile = shader => {
+      shader.uniforms.clock = this.sparkleTime;
+      shader.vertexShader = 'uniform float clock; varying float glimmer;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', `#include <begin_vertex>
+         float phase = 17.3 * position.x + position.z * 9.1;
+         glimmer = .18 + .82 * pow(.5 + .5 * sin(clock * (1.5 + sin(phase)) + phase), 2.);
+         transformed.xz += vec2(sin(clock*.86+phase), cos(clock*.56+phase)) * .13;`);
+      shader.fragmentShader = 'varying float glimmer;\n' + shader.fragmentShader.replace(
+        '#include <color_fragment>', `#include <color_fragment>
+          float r = length(gl_PointCoord-.5);
+          diffuseColor.a *= glimmer * (.74 * (1.-smoothstep(.05,.21,r)) + .45 * (1.-smoothstep(0.,.5,r)));`);
+    };
     this.scene.add(this.sparks);
     this.sync();
+  }
+
+  destroy() {
+    this.pond.dispose();
+    super.destroy();
   }
 
   height(x: number, z: number) {
@@ -191,6 +229,7 @@ export class Scrub extends PlayView {
 
   private removeResident(id: number, old: Resident) {
     old.root.removeFromParent();
+    this.shadows.delete(old.root);
     // The contact texture is shared with the player and disposed with the whole view.
     old.root.traverse((obj) => {
       if (obj instanceof T.Mesh && obj.material.map === this.shade) obj.material.map = null;
@@ -253,7 +292,8 @@ export class Scrub extends PlayView {
             const stage = flowerStage(kind, this.state.day, e.tx, e.ty, i);
             wildflower(fringe, kind, foot, wildflowers[kind].height * (0.69 + rng() * 0.28), rng() * Math.PI * 2, false, stage);
           }
-          root.add(fringe.mesh(0, false));
+          instance.flowers = fringe.mesh(0, false);
+          root.add(instance.flowers);
         }
       }
       if (native && !choked && !charred) instance.wing = butterfly(root);
@@ -267,9 +307,10 @@ export class Scrub extends PlayView {
     const place = groundShade(this.sand.geometry, root, this.shade, radius * 2.84, radius * 2.47, isAnimal(e) ? 0.8 : 0.57);
     if (instance.actor) instance.moveShade = place;
     if (height > 1.22 && this.lite) {
-      groundShade(this.sand.geometry, root, this.shade, radius * 2.9, radius * 2.19, 0.37, height * 0.33, -height * 0.22);
+      this.shadows.set(root, groundShade(this.sand.geometry, root, this.shade, radius * 2.9, radius * 2.34, .51));
     }
     this.register(String(e.id), root, radius, height);
+    if (Math.hypot(u - POND.x, z - POND.z) < 6.8 && instance.body) reflectInPond(instance.body);
     this.residents.set(e.id, instance);
   }
 
@@ -302,7 +343,7 @@ export class Scrub extends PlayView {
       const x = i % MAP_W,
         z = Math.floor(i / MAP_W),
         age = s.day - s.burned[i];
-      if (age >= 10 || zoneAt(x, z) === 'base') continue;
+      if (age >= 10 || pondTile(x, z) || zoneAt(x, z) === 'base') continue;
       patches.ball(
         age < 3 ? 0x513f36 : age < 6 ? 0x987049 : 0xc79867,
         [x + 0.5, elevation(x + 0.5, z + 0.5), z + 0.5],
@@ -347,25 +388,17 @@ export class Scrub extends PlayView {
       wind = s.weather.wind;
     const charge = batteryFraction(s);
     this.bot.setCharge(charge);
-    const dusk = clamp(1 - charge * 2, 0, 1);
-    const { sun, sky, hemi, back, fog, follow } = this.lighting;
-    const storm = w === 'storm' || w === 'hurricane';
     const light = stage?.reduced.matches ? 0 : clamp(1 - (t - this.flash) / .42, 0, 1);
     this.strike.visible = light > 0;
     this.strike.material.opacity = Math.min(1, light * 1.8);
     const mist = w === 'fog';
-    sun.intensity = (mist ? .86 : 2.1) * (1 - this.rain) * (1 - dusk * 0.81);
-    sun.color.set(w === 'heat' ? 0xffd491 : this.season === 'fall' ? 0xffd99e : 0xffeed0).lerp(new T.Color(0xff8731), dusk);
-    hemi.color.set(this.rain || mist || this.season === 'winter' ? 0xd8ebff : 0xfff9f0).lerp(new T.Color(0xbfa2df), dusk);
-    hemi.intensity = (storm ? 1.09 : 1.57) * (1 - dusk * 0.49) + light * 1.75;
-    back.intensity = 0.82 * (1 - this.rain * 0.8);
-    fog.color.set(mist ? 0xe1eef1 : storm ? 0x9cb6c9 : this.rain ? 0xb7ccdc : 0xfff1cd).lerp(this.duskColor, dusk);
-    fog.density = mist ? .075 + .009 * Math.sin(t * .87) : storm ? .037 : .024;
-    sky.position.copy(this.camera.position);
-    sky.material.uniforms.zenith.value.copy(this.skyColor).lerp(fog.color, mist ? .96 : this.rain).lerp(this.duskColor, dusk);
-    sky.material.uniforms.cloud.value.set(0xfffef3).lerp(fog.color, storm ? .78 : dusk * .62);
-    sky.material.uniforms.horizon.value.copy(fog.color);
-    follow(x, z);
+    const dusk = daylight(this.lighting, s.weather, this.season, charge, s.seed, s.day, t, light);
+    this.lighting.sky.position.copy(this.camera.position);
+    this.lighting.follow(x, z);
+    this.bounce.position.set(x + 1.75 * Math.sin(this.yaw + .35), this.bot.root.position.y + 1.76,
+      z + 1.75 * Math.cos(this.yaw + .35));
+    this.bounce.color.copy(this.lighting.hemi.color).lerp(this.lighting.sun.color, .36);
+    this.bounce.intensity = 5.2 - dusk * 1.4;
     if (this.weather) {
       this.weather.position.set(x, 0, z);
       const fall = Math.min(0.12, Math.max(0, t - this.rainTime)) * 21;
@@ -384,6 +417,8 @@ export class Scrub extends PlayView {
       pos.needsUpdate = true;
     }
     this.sparks.visible = !this.rain && !mist;
+    this.sparkleTime.value = t;
+    this.sparks.material.size = this.frost ? .097 : .083 + dusk * .093;
     if (this.frost > 0) {
       // Ground glints, not falling snow.
       const p = this.sparks.geometry.attributes.position;
@@ -403,10 +438,10 @@ export class Scrub extends PlayView {
     const t = this.clock;
     const bot = this.bot.root;
     this.moveBotShade(bot.position);
-    const angle = clamp(0.614 + (this.zoom - 1) * 0.81, 0.224, 1.195);
+    const angle = clamp(0.586 + (this.zoom - 1) * 0.935, 0.17, 1.195);
     const d = this.zoom * (11.7 + clamp(0.96 - w / h, 0, 0.63) * 7.9);
     const aim = bot.position.clone();
-    aim.y += 0.38;
+    aim.y += 0.38 + .39 * (1 - T.MathUtils.smoothstep(this.zoom, .58, .95));
     const forward = 0.089 * d;
     aim.x -= Math.sin(this.yaw) * forward;
     aim.z -= Math.cos(this.yaw) * forward;
@@ -417,11 +452,14 @@ export class Scrub extends PlayView {
     const { x, z } = bot.position;
     this.atmosphere(t, x, z);
     const low = this.zoom < 0.87;
-    this.lighting.sky.visible = low;
+    // Even when the sky is above the main viewport, it is visible in the water.
+    if (low) this.lighting.sky.layers.enable(0);
+    else this.lighting.sky.layers.disable(0);
+    this.pond.draw(t, bot.position, this.camera.position, this.state.weather, this.rain);
     for (const patch of this.patches) {
       if (!patch.geometry.boundingSphere) patch.geometry.computeBoundingSphere();
       const c = patch.geometry.boundingSphere!.center;
-      patch.visible = Math.hypot(c.x - x, c.z - z) < (this.lite ? 13 : 25);
+      patch.visible = Math.hypot(c.x - x, c.z - z) < (this.lite ? 13 : 19);
     }
     for (const e of this.state.entities) {
       const instance = this.residents.get(e.id);
@@ -437,11 +475,16 @@ export class Scrub extends PlayView {
         if (!(e.species === 'iguana' && this.state.weather.kind === 'cold')) actor.animate(e.id + t, moving);
       }
       if (body) {
+        const close = root.position.distanceToSquared(bot.position) < (this.lite ? 64 : 121);
+        const coarse = body.geometry.userData.silhouette;
+        if (coarse) body.geometry.setDrawRange(0, close ? Infinity : coarse);
+        if (instance.flowers) instance.flowers.visible = close;
         const { wind, windSpeed } = this.state.weather;
         const sway = windSpeed * .096 + Math.sin(t * (1.73 + windSpeed) + e.id) * (.012 + windSpeed * .061);
         body.rotation.set(wind.y * sway, body.rotation.y, -wind.x * sway, 'ZXY');
         if (wing) {
-          wing.root.visible = !this.rain && this.state.weather.kind !== 'cold' && !this.fires.size;
+          wing.root.visible = close && !this.rain && this.state.weather.kind !== 'cold' && !this.fires.size;
+          if (!wing.root.visible) continue;
           wing.root.position.set(Math.sin(t * 0.73) * 1.17, 1.13 + 0.38 * Math.sin(t * 1.54), Math.cos(t * 0.75) * 1.24);
           wing.flap(t);
         }
@@ -452,9 +495,10 @@ export class Scrub extends PlayView {
     for (const [key, hit] of this.targets) {
       const dist = Math.hypot(hit.root.position.x - x, hit.root.position.z - z);
       if (key !== 'robot') {
-        hit.root.visible = dist < (this.lite && !low ? 16 : 33);
+        hit.root.visible = dist < (low ? (this.lite ? 22 : 29) : (this.lite ? 16 : 22));
         if (!hit.root.visible) continue;
       }
+      this.shadows.get(hit.root)?.cast(this.lighting.direction, this.lighting.sun.intensity, hit.height);
       if (hit.height < 1.22) continue;
       const dx = hit.root.position.x - x,
         dz = hit.root.position.z - z;
@@ -477,7 +521,7 @@ export class Scrub extends PlayView {
         const mat = foliage.material;
         // Dozens of overlapping leaves can become opaque when the camera is in the crown.
         const gap = resident.canopy.distanceToPoint(this.camera.position);
-        const opacity = blocking ? (hit.radius > 1.5 ? 0.07 : 0.12) : 1;
+        const opacity = blocking ? (hit.radius > 1.5 ? 0.04 : 0.052) : 1;
         mat.opacity = opacity * T.MathUtils.smoothstep(gap, 0.16, 1.25);
         const fading = mat.opacity < 1;
         if (mat.transparent !== fading) {

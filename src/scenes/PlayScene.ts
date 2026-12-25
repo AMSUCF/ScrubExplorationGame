@@ -167,12 +167,12 @@ export abstract class PlayScene extends Phaser.Scene {
   }
 
   private pointerHit(p: Phaser.Input.Pointer) {
-    if (!this.view) return { point: { x: p.worldX, y: p.worldY }, hit: this.hitTest(p.worldX, p.worldY) };
+    if (!this.view) return { landmark: undefined, point: { x: p.worldX, y: p.worldY }, hit: this.hitTest(p.worldX, p.worldY) };
     const dpr = this.registry.get('dpr') as number;
     const x = p.x / dpr, y = p.y / dpr;
     const id = this.view.pick(x, y);
     const hit = id === 'robot' ? 'robot' as const : id && this.interactables().find((it) => targetKey(it.target) === id);
-    return { point: this.view.ground(x, y), hit };
+    return { point: this.view.ground(x, y), hit, landmark: id && this.view.landmarks.get(id) };
   }
 
   protected visit(it: Interactable): void {
@@ -184,7 +184,12 @@ export abstract class PlayScene extends Phaser.Scene {
   private onPointerDown(p: Phaser.Input.Pointer): void {
     if (this.busy || isOverlayOpen()) return;
     if (p.rightButtonDown()) return;
-    const { hit, point } = this.pointerHit(p);
+    const { hit, point, landmark } = this.pointerHit(p);
+    if (landmark) {
+      this.closeMenu();
+      landmark();
+      return;
+    }
     if (hit === 'robot') {
       this.openMenu(this.selfInteractable());
       return;
@@ -214,9 +219,9 @@ export abstract class PlayScene extends Phaser.Scene {
     }
     // Mouse hover highlight (desktop).
     if (p.wasTouch || isOverlayOpen()) return;
-    const { hit } = this.pointerHit(p);
+    const { hit, landmark } = this.pointerHit(p);
     this.hovered = hit && hit !== 'robot' ? hit : null;
-    this.game.canvas.style.cursor = hit ? 'pointer' : 'default';
+    this.game.canvas.style.cursor = hit || landmark ? 'pointer' : 'default';
   }
 
   private onPointerUp(): void {

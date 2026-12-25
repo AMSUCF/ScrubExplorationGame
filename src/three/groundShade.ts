@@ -38,6 +38,17 @@ export function groundShade(
     position.needsUpdate = uv.needsUpdate = true;
     shade.geometry.computeBoundingSphere();
   }
+  // Lightweight devices use a second soft footprint for the moving cast
+  // shadow. Shift it away from the sun, shortening it under high noon light.
+  const projected = new T.Vector3();
+  function cast(direction: T.Vector3, strength: number, height: number) {
+    shade.material.opacity = opacity * T.MathUtils.smoothstep(strength, 0.25, 3);
+    const length = -height * 0.42 / Math.max(0.01, direction.y);
+    projected.copy(parent.position);
+    projected.x += direction.x * length;
+    projected.z += direction.z * length;
+    if (last.distanceToSquared(projected) > 0.0001) place(projected);
+  }
   place();
-  return place;
+  return Object.assign(place, { cast });
 }

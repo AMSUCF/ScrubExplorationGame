@@ -1,8 +1,9 @@
-import { SAVE_KEY, WATER_TANK } from '../config';
-import { ROBOT_SPAWN } from '../data/map';
+import { MAP_H, MAP_W, SAVE_KEY, TILE, WATER_TANK } from '../config';
+import { flooded, POND, trailTile } from '../data/pond';
+import { ROBOT_SPAWN, tileCenter, zoneAt } from '../data/map';
 import { emptyFireReport, initialBurnDays } from './fire';
 import { addXp } from './progress';
-import { GameState, STATE_VERSION, emptyPlantRecord } from './state';
+import { GameState, STATE_VERSION, emptyPlantRecord, isAnimal, tileOccupied } from './state';
 import { planTasks } from './tasks';
 import { rollWeather } from './weather';
 
@@ -22,7 +23,36 @@ export function migrate(raw: Record<string, unknown>): GameState | null {
   if (version < 1 || version > STATE_VERSION) return null;
   if (version < 2) migrateV1(raw);
   if (version < 3) migrateV2(raw);
-  return raw as unknown as GameState;
+  const state = raw as unknown as GameState;
+  if (state.entities && state.robot) clearPond(state);
+  return state;
+}
+
+/** Older saves predate the pond. Move any displaced residents to nearby
+ * ground in their own habitat, keeping their ids and restoration progress. */
+function clearPond(state: GameState) {
+  const bot = state.robot;
+  if (flooded(Math.floor(bot.x / TILE), Math.floor((bot.y + 8) / TILE))) {
+    bot.y = POND.crossing * TILE - 8;
+  }
+  for (const e of state.entities) {
+    const tx = isAnimal(e) ? Math.floor(e.x / TILE) : e.tx;
+    const ty = isAnimal(e) ? Math.floor(e.y / TILE) : e.ty;
+    if (isAnimal(e) ? !flooded(tx, ty) : !trailTile(tx, ty)) continue;
+    const zone = zoneAt(tx, ty);
+    search: for (let r = 1; r < Math.max(MAP_W, MAP_H); r++) {
+      for (let y = Math.max(1, ty - r); y <= Math.min(MAP_H - 2, ty + r); y++) {
+        for (let x = Math.max(1, tx - r); x <= Math.min(MAP_W - 2, tx + r); x++) {
+          if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) !== r || zoneAt(x, y) !== zone || tileOccupied(state, x, y)) continue;
+          if (isAnimal(e)) Object.assign(e, tileCenter(x, y));
+          else { e.tx = x; e.ty = y; }
+          break search;
+        }
+      }
+    }
+  }
+  state.fires = state.fires.filter(f => !trailTile(f.tx, f.ty));
+  state.firebreaks = state.firebreaks.filter(f => !trailTile(f.tx, f.ty));
 }
 
 /** v1 → v2: the pod home, populations, collections and wordless postcards. */

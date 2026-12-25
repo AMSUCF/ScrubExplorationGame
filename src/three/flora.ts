@@ -4,9 +4,9 @@ import { sapling, tree } from './branches';
 import { mulberry32, pick, Rng } from '../systems/rng';
 import { Point, polar, Shapes, tau } from './shapes';
 
-const sap = [0x51803b, 0x81ae42, 0xb0c541, 0x85aa29, 0x588a30];
+const sap = [0x506f38, 0x7e9a45, 0xaebb58, 0x859839, 0x608245];
 const straw = [0xb68742, 0xe2b950, 0xe0c072, 0xc69047];
-const fans = [0x247760, 0x498d56, 0x85b954, 0xacca45, 0x4d975c, 0x80b896];
+const fans = [0x315d47, 0x55815f, 0x669968, 0x91b6a0, 0x4c7f5e, 0x93b875];
 const p: Point = [0, 0, 0];
 
 export function tuft(s: Shapes, rng: Rng, o: Point, size: number, dry = false, count = 12) {
@@ -14,13 +14,13 @@ export function tuft(s: Shapes, rng: Rng, o: Point, size: number, dry = false, c
     const angle = rng() * tau,
       length = size * (0.32 + rng() * 0.86);
     const base = polar(o, angle, size * 0.17 * rng(), -0.02);
-    const mid = polar(base, angle, length * 0.21, length * 0.56);
-    const end = polar(base, angle, length * (0.17 + rng() * 0.58), length * (0.48 + rng() * 0.56));
-    const width = size * (0.028 + 0.055 * rng()),
+    const mid = polar(base, angle, length * 0.15, length * 0.51);
+    const end = polar(base, angle, length * (0.18 + rng() * 0.63), length * (0.42 + rng() * 0.7));
+    const width = size * (0.015 + 0.039 * rng()),
       c = pick(rng, dry ? straw : sap);
     const l = polar(mid, angle - 1.57, width),
       r = polar(mid, angle + 1.57, width);
-    s.face(base, l, r, c, [0.28, 0.91, 0.72]);
+    s.face(base, l, r, c, [0.14, 0.85, 0.58]);
     s.face(l, end, r, c, [0.91, 1.44, 0.72]);
   }
 }
@@ -151,6 +151,24 @@ export function palmetto(s: Shapes, rng: Rng, o: Point, scale = 1, distant = fal
       s.face(crease, tip, r, c, [1.26, 1.64, 0.86], [0.5, 0.47, 0.5, 1, 1, 0.56]);
     }
     s.paint();
+  }
+  if (!juvenile && !distant && !postFire) {
+    // Old fans hang in split, papery strips below the green crown.
+    const dry = mulberry32(Math.floor(scale * 713) + fansPerPlant);
+    for (let i = 0; i < 6; i++) {
+      const a = 2.4 * i + 0.53;
+      const stem = polar(base, a, 0.69 * scale, (0.12 + dry() * 0.2) * scale);
+      s.rod(0xb18a4b, base, stem, 0.034 * scale, 0.019 * scale, 4);
+      for (let k = -6; k <= 6; k++) {
+        const dir = a + k * 0.19;
+        const bend = polar(stem, dir, scale * (0.32 + dry() * 0.21), 0.023 * scale);
+        const right = polar(bend, dir + 1.57, 0.059 * scale);
+        const tip = polar(bend, dir, scale * (0.11 + dry() * 0.19), -scale * (0.23 + 0.33 * dry()));
+        const c = pick(dry, [0x957747, 0xb29462, 0xceb686, 0x997348]);
+        s.face(stem, bend, right, c, [0.42, 1.06, 0.79]);
+        s.face(bend, tip, right, c, [1.06, 0.53, 0.79]);
+      }
+    }
   }
   if (phase === undefined || juvenile) return;
   const flowering = phase === 1, fruit = phase > 1;

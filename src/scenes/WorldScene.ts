@@ -1,3 +1,4 @@
+import { flooded, POND, pondRows } from '../data/pond';
 import { stage } from '../three/stage';
 import { Scrub } from '../three/scrub';
 import { targetKey } from '../three/play';
@@ -86,6 +87,12 @@ export class WorldScene extends PlayScene {
   create(): void {
     if (stage) {
       this.view = new Scrub(this.state);
+      this.view.landmarks.set('cypress', () => {
+        this.walkNear(POND.x * TILE, POND.crossing * TILE, 6, () => {
+          this.robot.facing = { x: 0, y: 1 };
+          this.view?.face(-.22, .73);
+        });
+      });
       this.view.play((key) => {
         const it = this.interactables().find((obj) => targetKey(obj.target) === key);
         if (it) this.visit(it);
@@ -103,6 +110,10 @@ export class WorldScene extends PlayScene {
     }
     this.physics.world.setBounds(TILE * 0.6, TILE * 0.6, WORLD_W - TILE * 1.2, WORLD_H - TILE * 1.2);
     this.blockers = this.physics.add.staticGroup();
+    for (const row of pondRows()) {
+      this.addBlocker((row.x + row.width / 2) * TILE, (row.y + .5) * TILE, row.width * TILE, TILE);
+    }
+    if (!stage) this.paintPond();
 
     for (const st of STATIONS) {
       const p = tileCenter(st.tx, st.ty);
@@ -169,6 +180,25 @@ export class WorldScene extends PlayScene {
     this.dusk.setPosition(this.scale.width / 2, this.scale.height / 2);
   };
 
+  /** Keep the same banks and walkable crossing on devices without WebGL. */
+  private paintPond() {
+    const g = this.add.graphics().setDepth(-4);
+    for (const { x, y, width } of pondRows()) {
+      g.fillStyle(0x386b63).fillRoundedRect(x * TILE, y * TILE, width * TILE, TILE + 1, 6);
+      for (let j = 0; j < width; j++) {
+        const u = (x + j + .5) * TILE;
+        g.lineStyle(1, 0xb6ede4, .53).lineBetween(u, y * TILE + 12, u + 9, y * TILE + 12);
+        if ((j + y) % 3 === 0) {
+          g.fillStyle(0x88ae51).fillEllipse(u - 7, y * TILE + 16, 17, 10);
+          g.fillStyle(0xfff4cd).fillCircle(u - 6, y * TILE + 13, 3);
+        }
+      }
+    }
+    for (let i = 0; i < 44; i++) {
+      g.fillStyle(i % 2 ? 0xc69565 : 0xdab582).fillRect((34 + i / 4) * TILE, 35 * TILE - 3, TILE / 4 - 1, TILE + 6);
+    }
+  }
+
   private addBlocker(x: number, y: number, w: number, h: number): Phaser.GameObjects.Zone {
     const zone = this.add.zone(x, y, w, h);
     this.physics.add.existing(zone, true);
@@ -195,7 +225,7 @@ export class WorldScene extends PlayScene {
       w: MAP_W,
       h: MAP_H,
       blocked: (tx, ty) =>
-        tx < 1 || ty < 1 || tx >= MAP_W - 1 || ty >= MAP_H - 1 || isStationTile(tx, ty) || blocked.has(ty * MAP_W + tx),
+        tx < 1 || ty < 1 || tx >= MAP_W - 1 || ty >= MAP_H - 1 || isStationTile(tx, ty) || flooded(tx, ty) || blocked.has(ty * MAP_W + tx),
     };
   }
 

@@ -27,7 +27,16 @@ export class Shapes {
   private positions: number[] = [];
   private normals: number[] = [];
   private colors: number[] = [];
-  private indices: number[] = [];
+  private silhouette: number[] = [];
+  private fine: number[] = [];
+  private indices = this.silhouette;
+
+  /** Keep fine parts at the end of the same draw. Distant plants can omit
+   * them while keeping the very same trunks, branches and leaf clusters. */
+  detail(fine: boolean) {
+    this.indices = fine ? this.fine : this.silhouette;
+    return this;
+  }
   private swatch: Paint = 'plain';
   private uvs?: number[];
 
@@ -125,7 +134,8 @@ export class Shapes {
     geo.setAttribute('normal', new T.Float32BufferAttribute(this.normals, 3));
     geo.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3));
     if (this.uvs) geo.setAttribute('uv', new T.Uint16BufferAttribute(this.uvs, 2, true));
-    geo.setIndex(this.indices);
+    if (this.fine.length) geo.userData.silhouette = this.silhouette.length;
+    geo.setIndex(this.fine.length ? this.silhouette.concat(this.fine) : this.silhouette);
     return geo;
   }
   mesh(shine = 0, cast = true) {
@@ -206,6 +216,7 @@ export function disposeTree(root: T.Object3D) {
     for (const m of materials) {
       disposed.add(m);
       if (m.map && !sharedPaint(m.map)) disposed.add(m.map);
+      if (m.aoMap) disposed.add(m.aoMap);
     }
   });
   disposed.forEach((r) => r.dispose());

@@ -166,8 +166,12 @@ export function preserveBoundary(scene: T.Scene, lite: boolean, signMap: T.Textu
       }
     }
     for (let i = 0; i < (lite ? 9 : 13); i++) {
-      const p = at(rng() * (length + 36) - 18, -15 - rng() * 11);
-      sandPine(plants, rng, p, 3.2 + rng() * 4.8, phaseAt('pine', day, i), true);
+      const p = at(rng() * (length + 36) - 18, -13 - rng() * 11);
+      const phase = phaseAt('pine', day, i);
+      sandPine(plants, rng, p, 4.3 + rng() * 5.4, phase, true);
+      if (i % 3 === 1) {
+        sandPine(plants, rng, at(p[0] + 2.61, p[2] - 2.44), 4.8 + rng() * 2.8, phase, true);
+      }
     }
 
     const fence = wood.mesh();

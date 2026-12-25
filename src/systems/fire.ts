@@ -14,6 +14,7 @@ import {
   OVERGROWTH_GRACE_DAYS,
 } from '../config';
 import { ZoneId, inBounds, isStationTile, zoneAt } from '../data/map';
+import { trailTile } from '../data/pond';
 import { HAZARDS, InvasivePlantId } from '../data/species';
 import { Rng, hash2, pick } from './rng';
 import {
@@ -111,7 +112,9 @@ export function zoneTileIndices(zone: ZoneId): number[] {
   let list = zoneTileCache.get(zone);
   if (!list) {
     list = [];
-    for (let ty = 1; ty < MAP_H - 1; ty++) for (let tx = 1; tx < MAP_W - 1; tx++) if (zoneOf(tx, ty) === zone) list.push(tileIndex(tx, ty));
+    for (let ty = 1; ty < MAP_H - 1; ty++) for (let tx = 1; tx < MAP_W - 1; tx++) {
+      if (zoneOf(tx, ty) === zone && !trailTile(tx, ty)) list.push(tileIndex(tx, ty));
+    }
     zoneTileCache.set(zone, list);
   }
   return list;
@@ -216,7 +219,7 @@ export function fuelAt(s: GameState, tx: number, ty: number, idx: FireIndex = fi
   if (tx < 1 || ty < 1 || tx >= MAP_W - 1 || ty >= MAP_H - 1) return 0;
   const zone = zoneOf(tx, ty);
   const i = tileIndex(tx, ty);
-  if (zone === 'base' || isStationTile(tx, ty) || idx.breaks.has(i)) return 0;
+  if (zone === 'base' || isStationTile(tx, ty) || trailTile(tx, ty) || idx.breaks.has(i)) return 0;
   const age = tileAge(s, tx, ty);
   let fuel = ZONE_FUEL[zone] * Math.max(0.04, Math.min(1.25, age / FUEL_FULL_DAYS)) * (isBareSand(tx, ty) ? 0.15 : 1);
   for (const e of idx.things.get(i) ?? []) fuel += entityFuel(s, e) * (age < FIRE_RECOVER_DAYS ? 0.3 : 1);
@@ -342,7 +345,7 @@ export function douse(s: GameState, tx: number, ty: number): boolean {
 
 /** Rake fuel away from a tile so flames can't cross it for a few days. */
 export function rake(s: GameState, tx: number, ty: number): boolean {
-  if (!inBounds(tx, ty) || isBurning(s, tx, ty) || zoneOf(tx, ty) === 'base' || isFirebreak(s, tx, ty)) return false;
+  if (!inBounds(tx, ty) || trailTile(tx, ty) || isBurning(s, tx, ty) || zoneOf(tx, ty) === 'base' || isFirebreak(s, tx, ty)) return false;
   s.firebreaks.push({ tx, ty, until: s.day + FIREBREAK_DAYS });
   return true;
 }

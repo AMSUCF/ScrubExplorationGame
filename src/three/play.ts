@@ -35,6 +35,7 @@ export abstract class PlayView implements View {
   readonly markers = document.createElement('div');
   readonly signal = new AbortController();
   readonly labels = new Map<string, Label>();
+  readonly landmarks = new Map<string, () => void>();
   readonly targets = new Map<string, Hit>();
   readonly cursor = new T.Mesh(
     new T.RingGeometry(0.89, 1, 48),
@@ -85,6 +86,12 @@ export abstract class PlayView implements View {
     this.cursor.renderOrder = this.pulse.renderOrder = 10;
     this.pulse.material = this.cursor.material.clone();
     this.scene.add(this.cursor, this.pulse);
+  }
+
+  face(yaw: number, zoom: number) {
+    // Use the nearest equivalent heading after a player has orbited the scene.
+    this.targetYaw = this.yaw + Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw));
+    this.targetZoom = zoom;
   }
 
   controls(yaw: number) {

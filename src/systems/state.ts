@@ -1,4 +1,5 @@
 // The whole game is one plain, JSON-serialisable state object. Systems mutate it; scenes render it.
+import { trailTile } from '../data/pond';
 import { BATTERY_START, CHOKE_RADIUS, MAP_H, MAP_W, TILE, TRAY_COUNT, WATER_TANK } from '../config';
 import { FIRST_BOTTLE, FIRST_RESCUE, ROBOT_SPAWN, VINE_OAK, VINE_ROOT, ZoneId, inBounds, isStationTile, tileCenter, zoneAt } from '../data/map';
 import {
@@ -234,7 +235,7 @@ export function entityZone(e: Entity): ZoneId {
 }
 
 export function tileOccupied(state: GameState, tx: number, ty: number, radius = 0): boolean {
-  if (isStationTile(tx, ty)) return true;
+  if (isStationTile(tx, ty) || trailTile(tx, ty)) return true;
   return state.entities.some(
     (e) => isTileEntity(e) && Math.abs(e.tx - tx) <= radius && Math.abs(e.ty - ty) <= radius,
   );

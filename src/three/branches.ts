@@ -156,7 +156,7 @@ export function tree(s: Shapes, rng: Rng, kind: Woody, stems: number, lite: bool
     const r = (0.36 + (i / n) * 1.45) * (hickory ? 0.79 : 1);
     const fork = polar(trunk, a - (oak ? 0.55 : 0.32), r * 0.52, (h - trunk[1]) * 0.36);
     const crown = polar([0, h, 0], a, r);
-    s.paint('bark').rod(bark, trunk, fork, 0.11, 0.065, 6);
+    s.detail(false).paint('bark').rod(bark, trunk, fork, 0.11, 0.065, 6);
     s.rod(bark, fork, crown, 0.073, 0.024, 6);
     for (let j = 0; j < 4; j++) {
       const t = polar(crown, j * 2.4 + a, 0.22 + rng() * 0.29, rng() * 0.46 - 0.22);
@@ -164,7 +164,7 @@ export function tree(s: Shapes, rng: Rng, kind: Woody, stems: number, lite: bool
       const size = 0.45 + rng() * 0.19;
       const turn = rng() * 0.34;
       if (lite && j === 3) continue;
-      s.paint('bark').rod(bark, fork, t, 0.038, 0.018, 4);
+      s.detail(false).paint('bark').rod(bark, fork, t, 0.038, 0.018, 4);
       s.paint();
       if (bare) {
         for (const dir of [a + j * 1.84, a + j * 1.84 + 1.6]) {
@@ -176,6 +176,7 @@ export function tree(s: Shapes, rng: Rng, kind: Woody, stems: number, lite: bool
       }
       const mass = (hickory ? (phase === 0 ? 0.53 : 0.71) : pepper ? 0.76 : 0.93) * size;
       s.paint('canopy').ball(c, t, [mass, mass * 0.72, mass * 0.92], [turn, a, j * 0.21], lite ? 7 : 9, 0.56);
+      s.detail(true);
       const count = oak ? (lite ? 4 : 9) : (lite ? 2 : 4);
       for (let k = 0; k < count; k++) {
         const angle = k * 2.4 + a + j, u = Math.sin(angle * 2.17) * 0.66;
@@ -223,6 +224,7 @@ export function tree(s: Shapes, rng: Rng, kind: Woody, stems: number, lite: bool
       }
     }
   }
+  s.detail(false);
 }
 
 /** A sapling has one flexible shoot and a few leaves, with no nuts or catkins. */
