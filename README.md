@@ -14,6 +14,8 @@ Follow a favorite stem [from bud to seed](https://anastasiasalter.net/ScrubExplo
 
 Use the [Florida scrub plant calendar](https://anastasiasalter.net/ScrubExplorationGame/Scrub-Bot-Plant-Calendar.pdf) to compare four stages of each plant. In the **Field guide**, open a plant you’ve scanned and choose **Look in 3D**. Turn it, then tap a stage to see what changes. The jay reads one clue while you compare. Try **See myrtle oak** on the scrub oak page. The habitat edge page features sand pine, and the fire page features wiregrass. On devices using the illustrated view, choose **Watch it change**.
 
+Take the [Cypress Pond discovery guide (PDF)](https://anastasiasalter.net/ScrubExplorationGame/Scrub-Bot-Cypress-Pond.pdf) onto the boardwalk, or use the [accessible HTML edition](https://anastasiasalter.net/ScrubExplorationGame/Scrub-Bot-Cypress-Pond.html) to enlarge the pictures and save your notes. Pick a post and return after a shower or a change of season. Look for cypress knees, pickerelweed and floating lily pads, then check the pod’s fire map. Which parts of the crossing can burn in the game?
+
 Open a hosted build in a current browser, or open the self-contained **Scrub-Bot-3D.html** created with `npm run standalone`. The 3D view requires WebGL 2. Devices without it automatically get the illustrated overhead game. Add `?flat` to the URL to choose that version explicitly.
 
 Before you press **Play**, try tapping Scrub Bot, the jay, the gopher tortoise and the butterfly. They each have a surprise. You can play with them without starting a game or changing your save.
