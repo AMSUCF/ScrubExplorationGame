@@ -187,6 +187,15 @@ export class HomeScene extends PlayScene {
     this.furniture.removeAll(true);
     this.boardLabel = undefined;
     this.blockers.clear(true, true);
+    for (const it of currentLayout(this.state)) {
+      for (const t of this.footprint(it)) {
+        const zone = this.add.zone(t.tx * T + T / 2, t.ty * T + T / 2, T - 4, T - 6);
+        this.physics.add.existing(zone, true);
+        this.blockers.add(zone);
+      }
+    }
+    // The Room has its own animated furniture and pinned photos.
+    if (stage) return;
     const add = <T extends Phaser.GameObjects.GameObject>(o: T) => {
       this.furniture.add(o);
       return o;
@@ -224,18 +233,13 @@ export class HomeScene extends PlayScene {
         this.tweens.add({ targets: led, alpha: 0.2, duration: 700, yoyo: true, repeat: -1 });
       }
       // The other stations already have labeled shortcuts along the bottom.
-      if (!stage && it.kind === 'board') {
+      if (it.kind === 'board') {
         const tex = ITEM_TEX[it.kind]!;
         const height = this.textures.get(tex).getSourceImage().height / ART_SCALE;
         this.boardLabel = add(this.add.text(x, y - height - 5, 'Memories', {
           fontFamily: 'Nunito', fontSize: `${LABEL_FONT}px`, color: '#5e6a4f',
           backgroundColor: '#f9efd9', padding: { x: 4, y: 2 },
         }).setOrigin(.5, 1).setResolution(3 * this.labelScale).setScale(this.labelScale));
-      }
-      for (const t of this.footprint(it)) {
-        const zone = this.add.zone(t.tx * T + T / 2, t.ty * T + T / 2, T - 4, T - 6);
-        this.physics.add.existing(zone, true);
-        this.blockers.add(zone);
       }
     }
   }

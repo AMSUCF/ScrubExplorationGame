@@ -26,7 +26,7 @@ export function showVineCare(vine: InvasivePlantEntity, host: NativePlantEntity 
   return new Promise(resolve => {
     const { root, close } = overlay('vine-care', `
       <header class="care-header"><div><div class="eyebrow">Vine rescue</div><h2>Room to breathe</h2><p>Free the air potato vine${host ? ` from this ${hostName}` : ''}.</p></div>
-      ${listen}<button class="care-pause" data-pause aria-label="Pause vine care">${ICON.close}<span>Save & leave</span></button></header>
+      ${listen}<button class="care-pause" data-pause aria-label="Save &amp; leave vine care">${ICON.close}<span>Save & leave</span></button></header>
       <div class="care-layout"><div class="care-stage"><svg class="care-canvas" viewBox="0 0 540 540" aria-label="Vine restoration work area"><defs><radialGradient id="care-sun"><stop stop-color="#fff9da"/><stop offset="1" stop-color="#e6dfbf"/></radialGradient></defs><g class="care-art"></g><path class="care-stroke" fill="none" stroke="#fff3bf" stroke-width="5" stroke-linecap="round"/></svg></div>
       <aside class="care-notebook"><div class="care-steps"></div><div class="care-instruction" aria-live="polite"></div><div class="care-tip">${ICON.plant}<span>Take your time. Your work is saved.</span></div><p class="care-feedback" role="status"></p><div class="care-cost">${ICON.battery} 4 energy when finished<br>${ICON.bag} Room for 3 bulbils needed</div><button class="primary care-finish" disabled>${ICON.done}<span>Back to the scrub</span></button><p class="care-keyboard">Touch or mouse: swipe and drag.<br>Keyboard: Tab to a gold mark, then Enter.</p></aside></div>`);
     const canvas = root.querySelector<SVGSVGElement>('.care-canvas')!;

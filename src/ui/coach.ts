@@ -182,7 +182,7 @@ export class Coach {
 
   private cardHtml(g: Guidance): string {
     const pct = Math.round((g.index / g.total) * 100);
-    const eyebrow = g.detour ? 'A little detour' : safe(g.chapterName);
+    const eyebrow = g.detour ? 'Detour' : safe(g.chapterName);
     return `<div class="coach-card">
       <div class="coach-reader"><img class="coach-bot" src="${services.icon('robot')}" alt="" />${listen}</div>
       <div class="coach-body">
@@ -192,7 +192,7 @@ export class Coach {
         ${g.ack ? `<div class="coach-actions"><button class="coach-ack" data-coach="ack">${ICON.done}<span>${safe(g.ack)}</span></button></div>` : ''}
       </div>
       <div class="coach-tools">
-        <button class="coach-skip" data-coach="skip" aria-label="Skip tutorial">Skip</button>
+        <button class="coach-skip" data-coach="skip" aria-live="polite" title="Skip tutorial">Skip</button>
         <button class="coach-min" data-coach="min" aria-label="Tuck the tutorial tip away" aria-expanded="true">${CHEVRON}</button>
       </div>
       <div class="coach-progress" aria-hidden="true"><i style="width:${pct}%"></i></div>
@@ -273,7 +273,7 @@ export class Coach {
       }
       setTutorialTips(s, false);
       audio.sfx('click');
-      services.hud?.toast('Tutorial tips are off. You can turn them back on from Pause.');
+      services.hud?.toast('Tutorial tips are off. Turn them back on in Menu.');
       this.dirty = true;
     }
   }

@@ -45,12 +45,11 @@ button[data-listen] svg { width: 21px; height: 21px; }
   padding: 5px;
 }
 .hud button[data-listen] span { display: none; }
-.hud .coach-reader button[data-listen] { min-width: 36px; min-height: 36px; }
+.hud .coach-reader button[data-listen] { min-width: 44px; min-height: 44px; border-radius: 14px; }
 .hud .today-list .read-heading { margin-bottom: 8px; }
 .hud .today-list h3 { margin: 0; }
 .hud .today-list li small { color: #586549; }
 .hud .action-panel header > div:first-child { flex: 1; }
-.hud .action-panel header p { color: #515a42; line-height: 1.4; }
 .action-panel .action-close { flex: none; }
 
 :is(.mg-header, .care-header, .nursery-head, .monitor-heading) > div:first-child {
@@ -64,19 +63,14 @@ button[data-listen] svg { width: 21px; height: 21px; }
 }
 .overlay .mg-subtitle { display: block; }
 .mg-fireline.contained :is(.fl-how, .fl-advice, .fl-wind) { display: none; }
-.board-note { background: #fffae9; border-radius: 12px; margin: 8px 44px 14px; padding: 8px 14px 12px; color: #32492d; }
 .mon-listen { display: grid; justify-items: center; gap: 5px; }
-.overlay .mon-listen button[data-listen] { min-width: 40px; padding: 5px; }
+.overlay .mon-listen button[data-listen] { min-width: 44px; padding: 5px; }
 .mon-listen [data-listen] span { display: none; }
-.monitor .mon-row.away { opacity: 1; }
 .monitor .mon-identity > span, .monitor .mon-details .need { color: #d0e8cd; }
-.morning .read-heading { margin-bottom: 12px; }
-.morning .morning-heading { font-size: 19px; line-height: 1.25; color: #34523d; }
 .morning-line { display: flex; align-items: center; gap: 9px; }
 .morning-line + .morning-line { margin-top: 12px; }
 .morning-line img { flex: none; width: clamp(36px, 10vw, 56px); aspect-ratio: 1; object-fit: contain; }
 
-.overlay.discovery .card { width: min(100%, 460px); padding: 18px 22px 22px; }
 :is(.discovery, .detail) .hero { width: clamp(96px, 18dvh, 150px); height: clamp(96px, 18dvh, 150px); }
 :is(.discovery, .detail) .hero[hidden] { display: none; }
 :is(.discovery, .detail) h2 { color: #244a34; line-height: 1.15; margin-top: 10px; }
@@ -109,28 +103,10 @@ button[data-listen] svg { width: 21px; height: 21px; }
   }
   .overlay :is(.mg-header, .care-header, .nursery-head, .monitor-heading, .morning .read-heading) [data-listen] span { display: none; }
   .overlay :is(.mg-subtitle, .care-header p, .nursery-intro) { font-size: 14px; }
-  .overlay.discovery .card { padding: 14px 16px 18px; }
   .overlay .field-fact, .overlay .helped, .field-extra p { font-size: 16px; }
-  .hud .action-panel header { gap: 6px; }
-  .board-note { margin: 8px 34px 14px 0; }
 }
 @media (max-height: 620px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape) {
   .hud:has(.action-dock:not([hidden])) .coach-reader .coach-bot { display: none; }
-  .hud .action-panel {
-    max-height: calc(100dvh - var(--below-inventory, 118px) - var(--coach-h, 0px) - 18px - var(--safe-b));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 10px;
-  }
-  .hud .action-dock .rbtn { min-height: 78px; gap: 3px; padding: 5px; }
-  .hud .action-art { height: 26px; }
-  .hud .action-art .emoji .pictogram, .hud .action-art .tex { width: 26px; height: 26px; }
-}
-@media (max-height: 540px) and (orientation: landscape) {
-  .hud .action-panel {
-    max-height: calc(100dvh - var(--below-topbar, 78px) - var(--coach-h, 0px) - 18px);
-  }
-  .hud .action-panel header p { max-height: 4.2em; }
 }
 @media (max-height: 490px) {
   .coach-reader .coach-bot { display: none; }

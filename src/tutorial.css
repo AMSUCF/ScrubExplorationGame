@@ -1,77 +1,102 @@
 /* ---------- Tutorial: the start choice, the coach card, and button highlights ---------- */
 
-/* At the trailhead, swap the Play sign for two paths. */
-.title[inert] :is(.title-copy,.title-controls,.friend) { visibility: hidden; }
-.title[inert] ~ .overlay.begin { background: #11352545; }
+/* The two routes sit beside the cast, or below them within reach of a thumb. */
+.title[inert]:has(~ .begin) :is(.title-copy,.friend) { visibility: hidden; }
+.overlay.begin {
+  zoom: 1;
+  background: linear-gradient(to right, #02343245, transparent 65%);
+  padding: max(8px, var(--safe-t)) max(12px, var(--safe-r)) max(15px, var(--safe-b)) max(3vw, var(--safe-l));
+  justify-items: start;
+}
+.overlay.begin:not(.title ~ .begin) {
+  place-items: center;
+  background: #122f31bd;
+  padding-inline: max(12px,var(--safe-l)) max(12px,var(--safe-r));
+}
 .overlay.begin .card {
-  width: min(100%, 424px, 101dvh);
-  padding: 8px;
-  border: none;
-  background: none;
-  box-shadow: none;
+  width: min(46vw, 58dvh, 672px);
+  padding: clamp(10px,1.25vw,22px);
+  background: linear-gradient(#1d6459, var(--pine));
+  border: 3px solid var(--rubber);
+  border-radius: clamp(22px,2.4vw,42px);
+  box-shadow: inset 0 3px #488c72, inset 0 -4px #0c3633, 0 4px var(--rubber), 0 12px 28px #2d21165e;
   container-type: inline-size;
 }
-.overlay.begin .read-heading { justify-content: center; gap: 15px; margin-bottom: 4cqw; }
+.overlay.begin .read-heading { gap: 4px; margin-bottom: 3cqw; }
 .overlay.begin h2 {
   margin: 0;
-  font: 400 10cqw/1 'Lilita One', sans-serif;
-  color: #fff8d5;
-  -webkit-text-stroke: .2em #16392b;
-  paint-order: stroke;
-  text-shadow: 0 .08em #16392b;
-  rotate: -4deg;
+  font: 400 clamp(20px, 8.9cqw, 54px)/1 var(--display);
+  color: var(--casing);
+  text-shadow: 0 .07em var(--rubber);
+  text-align: center;
 }
-@container (max-width: 316px) {
-  .overlay.begin .read-heading { gap: 7px; }
-  .overlay.begin h2 { font-size: 9cqw; white-space: nowrap; }
+.overlay.begin .card button:is(.begin-back, [data-listen]) {
+  display: grid;
+  place-items: center;
+  gap: 0;
+  min-width: 44px;
+  min-height: 44px;
+  width: 12cqw;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 36%;
+  border: 1px solid #408373;
+  background: #103f39;
+  box-shadow: inset 0 2px #112e2c;
+  color: var(--casing);
 }
-.begin-options { display: grid; gap: 2cqw; }
+.overlay.begin button[data-listen] span { display: none; }
+.overlay.begin .card button[data-listen].is-reading { color: var(--citrus); }
+.overlay.begin .read-heading svg { width: max(22px, 6cqw); }
+.begin-options { display: grid; gap: max(7px, 2.4cqw); padding: 0 0 5px; }
 .overlay.begin .card button.begin-option {
   display: grid;
-  grid-template-columns: 22% 1fr;
+  grid-template-columns: 20% 1fr 8%;
   align-items: center;
-  position: relative;
   width: 100%;
-  isolation: isolate;
-  padding: 0 15% 3% 2%;
-  aspect-ratio: 3.6;
-  text-align: center;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  color: #402311;
-  rotate: -2deg;
+  gap: 2%;
+  padding: 1.5% 2% 2.5%;
+  border: 2px solid var(--rubber);
+  border-radius: max(14px, 5.4cqw);
+  text-align: left;
+  color: var(--pine);
+  background: var(--key-face);
+  box-shadow: var(--key-lip);
 }
-.begin-option .waymark { position: absolute; width: 100%; height: 100%; inset: 0; z-index: -1; }
-.begin-option :is(.grain, .bolt) { display: none; }
-.begin-option img { width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 1px #502b0f84); rotate: -5deg; }
-.begin-option + .begin-option { rotate: 1deg; }
+.overlay.begin .card button[data-begin=tutorial] {
+  background: var(--action-face);
+  box-shadow: var(--action-lip);
+}
+.begin-option::after {
+  content: '';
+  border: solid currentColor;
+  border-width: 0 max(3px, 1cqw) max(3px, 1cqw) 0;
+  width: 3cqw;
+  aspect-ratio: 1;
+  rotate: -45deg;
+  border-radius: 2px;
+}
+.begin-option img { width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 2px 1px #502b0f66); }
 .begin-copy { display: grid; gap: 1cqw; }
-.begin-copy b { font: 400 7.3cqw/1 'Lilita One', sans-serif; }
-.begin-copy small { font-size: max(13px, 4.25cqw); line-height: 1.1; font-weight: 900; }
-.overlay.begin .card button.begin-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 4cqw;
-  min-height: 42px;
-  padding: 4px 18px;
-  border: 2px solid #17352c;
-  background: #28654b;
-  color: #fff7cf;
-  font: 400 19px 'Lilita One', sans-serif;
-  border-radius: 6px 3px 8px 4px;
-  box-shadow: inset 0 3px #588e61, 0 3px #3f281a;
+.begin-copy b { font: 400 min(7.45cqw, 43px)/1 var(--display); }
+.begin-copy small { font-size: clamp(13px, 4.6cqw, 26px); line-height: 1.1; font-weight: 850; }
+.begin .card button:focus-visible { outline: 3px solid #edffff; outline-offset: 1px; }
+.begin .card button:is(:hover,:focus-visible) img { rotate: -5deg; scale: 1.06; }
+@media (min-aspect-ratio: 6/5) and (max-height: 630px) {
+  .overlay.begin .card { width: clamp(264px, 45vw, 86dvh); }
 }
-.begin-back .pictogram { width: 22px; height: 22px; }
-.begin .card button:is(:hover,:focus-visible) { filter: brightness(1.12); }
-@media (min-aspect-ratio: 6/5) and (min-width: 720px) {
-  .title[inert] ~ .overlay.begin { justify-items: start; padding-left: 3%; background: none; }
-  .title[inert] ~ .overlay.begin .card { width: min(46%, 424px, 101dvh); }
+@media (max-aspect-ratio: 94/100) {
+  .overlay.begin {
+    justify-items: center;
+    align-items: end;
+    padding: max(6px,var(--safe-t)) max(8px,var(--safe-r)) max(2.3dvh,var(--safe-b)) max(8px,var(--safe-l));
+    background: linear-gradient(transparent 46%, #073b394f);
+  }
+  .overlay.begin .card { width: min(95%, 51dvh, 582px); }
+  .title[inert]:has(~ .begin) .title-copy h1 { visibility: visible; width: min(80vw, 34dvh); }
 }
-@media (max-aspect-ratio: 4/5) and (min-height: 560px) {
-  .title[inert] ~ .overlay.begin { align-items: start; padding-top: max(var(--safe-t), 3dvh); background: none; }
-  .title[inert] ~ .overlay.begin .card { width: min(100%, 424px, 56dvh); }
+@media (max-width: 320px), (max-height: 365px) {
+  .overlay.begin .card { padding: 8px; }
 }
 
 /* Keep room for the guide below the tools. */
@@ -91,41 +116,58 @@
   position: relative;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
   gap: 10px;
-  padding: 10px 12px 13px 10px;
-  border: 1px solid #fff8df;
-  border-radius: 18px;
-  background: #fbf5e6f7;
-  box-shadow: 0 3px 0 #8874542e, 0 10px 26px #3d332824;
+  padding: 7px 11px 11px 8px;
+  border: 2px solid var(--pine);
+  border-radius: 19px;
+  background: var(--casing);
+  box-shadow: inset 0 2px #fff, 0 3px var(--pine), 0 5px 14px #132f273d;
   overflow: hidden;
-  color: var(--ink);
+  color: var(--pine);
 }
 .coach-bot { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px #3d33281f); animation: coach-bob 2.8s ease-in-out infinite; }
 /* The chapter may shorten on narrow screens; the step count always shows. */
-.coach-eyebrow { display: flex; gap: 5px; min-height: 22px; padding-right: 92px; white-space: nowrap; font-size: 12px; font-weight: 900; line-height: 22px; letter-spacing: .05em; text-transform: uppercase; color: #7e8868; }
+.coach-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding-right: 100px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #316551;
+}
 .coach-chapter { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.coach-count { flex: none; color: var(--leaf-dark); letter-spacing: .02em; }
-.coach-title { margin: 0 0 2px; padding-right: 8px; font-family: Fraunces, Georgia, serif; font-size: 19px; font-weight: 650; line-height: 1.15; letter-spacing: -.01em; color: #466749; }
-.coach-text { margin: 0; font-size: 13px; line-height: 1.42; font-weight: 600; color: #5e5545; }
+.coach-count { flex: none; color: var(--evergreen); letter-spacing: 0; }
+.coach-title { margin: 4px 0; font: 400 20px/1 var(--display); }
+.coach-text { margin: 0; font-size: 15px; line-height: 1.28; font-weight: 730; }
 .coach-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
-.coach-tools { position: absolute; top: 7px; right: 7px; display: flex; align-items: center; gap: 4px; }
-.coach-skip { min-height: 30px; padding: 4px 8px; border: 0; border-radius: 999px; background: none; color: #8b846b; font-size: 12px; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
-.coach-skip:hover { background: #efe6cc; }
-.coach-skip.armed { background: #f7c9b8; color: #8a3a26; text-decoration: none; animation: shake .3s; }
-.coach-ack { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 8px 18px 8px 10px; border: 0; border-radius: 999px; background: #5e8059; color: #fff6de; font-size: 14px; font-weight: 800; box-shadow: 0 3px 0 #42633e; }
-.coach-ack:active { translate: 0 2px; box-shadow: 0 1px 0 #42633e; }
+.coach-tools { position: absolute; top: 0; right: 2px; display: flex; align-items: center; gap: 3px; }
+.coach-tools button { min-height: 44px; min-width: 44px; padding: 3px; border: 0; border-radius: 14px; background: transparent; color: var(--evergreen); }
+.coach-skip { font-size: 14px; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; }
+.coach-tools button:is(:hover,:focus-visible) { background: #d9ebce; }
+.coach-tools .coach-skip.armed { background: #ffd9b0; color: #863316; text-decoration: none; animation: shake .3s; }
+.coach-card:has(.armed) .coach-chapter { display: none; }
+.coach-ack { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 5px 14px; border: 2px solid var(--pine); border-radius: 14px; background: var(--action-face); color: var(--pine); font: 400 17px/1 var(--display); box-shadow: var(--action-lip); }
+.coach-ack:active { translate: 0 2px; }
 .coach-ack .pictogram { width: 22px; height: 22px; }
-.coach-min { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #efe6cc; color: #6d7a5c; }
+.coach-min { display: grid; place-items: center; }
+.coach-min::before { content: ''; width: 32px; height: 32px; background: #d9ebce; border-radius: 12px; grid-area: 1/1; }
+.coach-min svg { grid-area: 1/1; }
 .coach-min svg, .coach-pill svg { width: 18px; height: 18px; }
 .coach-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #e8dfc4; }
-.coach-progress i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, #a3c48b, #5d8a52); transition: width .6s ease; }
+.coach-progress i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, #f29e21, #ffd13b); transition: width .6s ease; }
 
 /* Detours (a fire, or the wrong place for this step) get a warmer note. */
 .coach.detour .coach-card { background: #fff1d9f7; }
 .coach.detour .coach-chapter { color: #b46a3c; }
 
 /* Tucked away: a slim pill that still names the step. */
-.coach-pill { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-height: 40px; padding: 5px 10px 5px 6px; border: 1px solid #fff8df; border-radius: 999px; background: #fbf5e6f2; box-shadow: 0 2px 0 #8874542e, 0 6px 16px #3d33281f; color: #5e5545; font-size: 12px; }
+.coach-pill { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-height: 44px; padding: 5px 10px 5px 6px; border: 2px solid var(--pine); border-radius: 18px; background: var(--key-face); box-shadow: var(--key-lip); color: var(--pine); font-size: 14px; }
 .coach-pill img { width: 28px; height: 28px; object-fit: contain; }
 .coach-pill .pictogram { width: 24px; height: 24px; }
 .coach-pill .coach-count { font-size: 12px; font-weight: 900; }
@@ -136,7 +178,7 @@
 .coach-card.coach-cheer { grid-template-columns: auto auto; justify-content: start; align-items: center; padding: 12px 20px 12px 12px; }
 .coach-check { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #e4f2d6; animation: coach-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
 .coach-check .pictogram { width: 24px; height: 24px; }
-.coach-cheer b { font-family: Fraunces, Georgia, serif; font-size: 19px; font-weight: 650; color: #466749; }
+.coach-cheer b { font: 400 20px/1.14 var(--display); color: var(--evergreen); }
 
 .coach.arrive > * { animation: coach-in .32s ease-out; }
 @keyframes coach-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
@@ -163,8 +205,8 @@
 }
 
 @media (max-width: 350px) {
-  .coach-card { grid-template-columns: 36px minmax(0, 1fr); gap: 8px; }
-  .coach-eyebrow { padding-right: 84px; letter-spacing: .02em; }
+  .coach-card { gap: 7px; padding-inline: 6px; }
+  .coach-eyebrow { padding-right: 90px; letter-spacing: .01em; }
   .coach-bot { width: 36px; height: 36px; }
   .coach-title { font-size: 17px; }
 }
@@ -172,10 +214,13 @@
 /* Landscape phones: the coach floats at the right, clear of the room and the left-hand HUD. */
 @media (max-height: 540px) and (orientation: landscape) {
   .coach { left: auto; right: calc(10px + var(--safe-r)); top: var(--below-topbar, calc(76px + var(--safe-t))); width: min(290px, 36vw); }
-  .coach-card { grid-template-columns: 32px minmax(0, 1fr); gap: 8px; padding: 7px 10px 10px 8px; }
+  .coach-card { gap: 6px; padding: 6px 7px 8px 6px; }
+  .coach-eyebrow { padding-right: 88px; }
+  .coach-reader { align-self: start; }
+  .coach-card:has(.armed) .coach-count { visibility: hidden; }
   .coach-bot { width: 32px; height: 32px; }
-  .coach-title { font-size: 16px; }
-  .coach-text { font-size: 13px; line-height: 1.38; }
+  .coach-title { font-size: 17px; margin-top: 6px; }
+  .coach-text { font-size: 13px; line-height: 1.28; }
   .hud:has(.action-dock:not([hidden])) .coach .coach-text,
   .hud:has(.action-dock:not([hidden])) .coach .coach-actions { display: none; }
 }

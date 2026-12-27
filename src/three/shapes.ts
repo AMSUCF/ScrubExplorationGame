@@ -37,6 +37,11 @@ export class Shapes {
     this.indices = fine ? this.fine : this.silhouette;
     return this;
   }
+  /** Offsets into both index ranges before they are packed into one mesh. */
+  mark() {
+    return { coarse: this.silhouette.length, fine: this.fine.length };
+  }
+
   private swatch: Paint = 'plain';
   private uvs?: number[];
 

@@ -6,6 +6,9 @@ const path = (name) => resolve('dist', name);
 const read = (name) => readFileSync(path(name), 'utf8');
 const encode = (name) => readFileSync(path(name)).toString('base64');
 let html = read('index.html');
+if (html.includes('rel="modulepreload"')) {
+  throw new Error('Run npm run standalone to build one offline script before inlining.');
+}
 const mime = { json: 'application/json', webp: 'image/webp', png: 'image/png', mp3: 'audio/mpeg' };
 const files = {};
 for (const folder of ['art', 'voices']) {
@@ -17,8 +20,18 @@ for (const folder of ['art', 'voices']) {
 }
 const embed = `globalThis.scrubAssets = {};
 for (const [file,[type,text]] of Object.entries(${JSON.stringify(files)})) {
-  const bytes = Uint8Array.from(atob(text), c=>c.charCodeAt(0));
-  globalThis.scrubAssets[file] = URL.createObjectURL(new Blob([bytes],{type}));
+  // Keep the hundreds of illustrations and recordings compressed until
+  // their first use. Replace each getter so every consumer shares one URL.
+  Object.defineProperty(globalThis.scrubAssets, file, {
+    configurable: true, enumerable: true,
+    get() {
+      const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(text)
+        : Uint8Array.from(atob(text), c => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], {type}));
+      Object.defineProperty(this, file, { value: url, enumerable: true });
+      return url;
+    }
+  });
 }`;
 const licenses = [
   'node_modules/three/LICENSE',

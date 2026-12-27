@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { visibleCells } from './visibility';
 import { onDeck, POND, pondRadius } from '../data/pond';
 import { seasonOf } from '../systems/calendar';
 import { mulberry32, pick } from '../systems/rng';
@@ -262,7 +263,17 @@ export function cypressPond(
   const litter = debris.mesh(0, false);
   const deck = crossing(),
     growth = reeds.mesh(0.036, false);
-  shore.add(wood.mesh(0.03), growth, leaves.mesh(0.094, false), deck);
+  const lilyMesh = leaves.mesh(0.094, false);
+  shore.add(wood.mesh(0.03), growth, lilyMesh, deck);
+  // The pond can just graze the corner of the home view. Keep the few
+  // clumps at that edge and include both cameras when water is reflecting.
+  const reedsInView = visibleCells(growth, 1.6);
+  const padsInView = visibleCells(lilyMesh, 1.6);
+  const trim = (camera: T.Frustum, mirror?: T.Frustum) => {
+    if (!shore.visible) return;
+    reedsInView(camera, mirror);
+    padsInView(camera, mirror);
+  };
   const boardShade = contact(shore, shade, 1.44, 1.13, 0.7);
   const { insect, wings } = skimmer();
   shore.add(insect);
@@ -273,6 +284,13 @@ export function cypressPond(
   reflectInPond(light.sky);
   for (const lamp of [light.hemi, light.back, light.sun]) reflectInPond(lamp);
   scene.add(shore, pool);
+  const surface = new T.Box3().setFromObject(pool);
+  function waterVisible(view: T.Frustum) {
+    // The flat sheet fits a box much more closely than a sphere. Avoid
+    // rendering a mirror of the forest if no water can be on screen.
+    pool.visible = view.intersectsBox(surface);
+    return pool.visible;
+  }
   const dir = new T.Vector3(),
     delta = new T.Vector3();
 
@@ -306,5 +324,5 @@ export function cypressPond(
       tree.visible = !(along > 0 && along < length + 1.8 && side < (high > 1.6 ? 2.16 : 1.02) && high < 7.6);
     }
   }
-  return { draw, sign, dispose: () => pool.getRenderTarget().dispose() };
+  return { draw, sign, trim, waterVisible, dispose: () => pool.getRenderTarget().dispose() };
 }

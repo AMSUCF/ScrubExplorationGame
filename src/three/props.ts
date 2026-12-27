@@ -31,7 +31,7 @@ export function podObstructs(level: number, dx: number, dz: number, yaw: number,
 
 /** Three staggered rows of curved shingles echo the cup of a scrub oak acorn.
  * Each shingle has a bowed center, a rounded tip and a rolled, gold-edged lip. */
-function acornRoof(s: Shapes, awake: boolean) {
+export function acornRoof(s: Shapes, awake: boolean) {
   const rows = [
     { count: 16, y: 1.72, radius: 1.68, top: 2.17, inner: 0.81, lean: 0.07 },
     { count: 13, y: 2.048, radius: 1.31, top: 2.396, inner: 0.475, lean: -0.042 },

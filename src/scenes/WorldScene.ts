@@ -53,18 +53,18 @@ export class WorldScene extends PlayScene {
   private views = new Map<number, EntityView>();
   private stationSprites = new Map<Station, Phaser.GameObjects.Image>();
   private blockers!: Phaser.Physics.Arcade.StaticGroup;
-  private dusk!: Phaser.GameObjects.Rectangle;
+  private dusk?: Phaser.GameObjects.Rectangle;
   private pointer: Phaser.GameObjects.Image | null = null;
   private warnedEmpty = false;
   private duskHeard = -1;
   private habitatArt: Phaser.GameObjects.GameObject[] = [];
-  private weatherFx!: WeatherFx;
+  private weatherFx?: WeatherFx;
   private frostFx: FrostFx | null = null;
-  private fireFx!: FireFx;
+  private fireFx?: FireFx;
   private fireClock = 0;
   private nextStrike = 0;
   private fireRng = mulberry32(1);
-  private fireArrow!: Phaser.GameObjects.Image;
+  private fireArrow?: Phaser.GameObjects.Image;
 
   constructor() {
     super('World');
@@ -119,7 +119,7 @@ export class WorldScene extends PlayScene {
       const p = tileCenter(st.tx, st.ty);
       const bottom = p.y + TILE / 2 + 2;
       const key = this.stationTexture(st);
-      const img = this.add.image(p.x, bottom, `art:${key}`).setOrigin(0.5, 1).setDisplaySize(...WORLD_SIZE[key]).setDepth(bottom);
+      const img = this.add.image(p.x, bottom, tex(this, key)).setOrigin(0.5, 1).setDisplaySize(...WORLD_SIZE[key]).setDepth(bottom);
       this.stationSprites.set(st, img);
       const tiles = stationTiles(st);
       const w = st.w * TILE - 6;
@@ -132,20 +132,25 @@ export class WorldScene extends PlayScene {
     this.robot = new Robot(this, r.x, r.y);
     this.physics.add.collider(this.robot.body, this.blockers);
 
-    this.dusk = this.add.rectangle(0, 0, 8000, 8000, 0xff9a3c, 0).setScrollFactor(0).setDepth(200000);
-    this.fireFx = new FireFx(this, this.state);
+    // The overhead renderer has its own full-map scorch texture, frost
+    // sheets and particle emitters. Only create them for that renderer.
+    if (!this.view) {
+      this.dusk = this.add.rectangle(0, 0, 8000, 8000, 0xff9a3c, 0).setScrollFactor(0).setDepth(200000);
+      this.fireFx = new FireFx(this, this.state);
+      this.weatherFx = new WeatherFx(this, this.state.weather, seasonOf(this.state.day));
+      this.fireArrow = this.add.image(0, 0, tex(this, 'ui_fire')).setDisplaySize(16, 16).setDepth(250001).setVisible(false);
+    }
     this.syncEntities(true);
-    this.weatherFx = new WeatherFx(this, this.state.weather, seasonOf(this.state.day));
     const frost = frostToday(this, this.state, batteryFraction(this.state));
-    this.frostFx = frost > 0 ? new FrostFx(this, this.state, frost) : null;
-    this.fireArrow = this.add.image(0, 0, tex(this, 'ui_fire')).setDisplaySize(16, 16).setDepth(250001).setVisible(false);
+    if (!this.view && frost > 0) this.frostFx = new FrostFx(this, this.state, frost);
+    this.view?.setFrost(frost);
     // Storm days bring a few lightning strikes, spread through the time spent outdoors.
     if (this.state.weather.strikes > 0) this.nextStrike = this.time.now + 9000 + Math.random() * 12000;
     this.events.once('shutdown', () => {
-      this.weatherFx.destroy();
+      this.weatherFx?.destroy();
       this.frostFx?.destroy();
       this.frostFx = null;
-      this.fireFx.destroy();
+      this.fireFx?.destroy();
       audio.fire(0);
     });
 
@@ -177,7 +182,7 @@ export class WorldScene extends PlayScene {
     const h = this.scale.height / dpr;
     const zoom = Phaser.Math.Clamp(Math.min(w, h) / (TILE * 10), 1, 2.4);
     this.cameras.main.setZoom(zoom * dpr);
-    this.dusk.setPosition(this.scale.width / 2, this.scale.height / 2);
+    this.dusk?.setPosition(this.scale.width / 2, this.scale.height / 2);
   };
 
   /** Keep the same banks and walkable crossing on devices without WebGL. */
@@ -282,7 +287,7 @@ export class WorldScene extends PlayScene {
 
   protected refreshViews(): void {
     this.syncEntities();
-    this.fireFx.sync();
+    this.fireFx?.sync();
     if (this.pointer && !this.state.entities.some((e) => e.id === this.pointer?.getData('id'))) {
       this.pointer.destroy();
       this.pointer = null;
@@ -340,7 +345,7 @@ export class WorldScene extends PlayScene {
       view.bubble?.destroy();
       this.tweens.add({ targets: view.sprite, scale: 0, alpha: 0, duration: 220, onComplete: () => view.sprite.destroy() });
     }
-    for (const [st, img] of this.stationSprites) img.setTexture(`art:${this.stationTexture(st)}`).setDisplaySize(...WORLD_SIZE[this.stationTexture(st)]);
+    for (const [st, img] of this.stationSprites) img.setTexture(tex(this, this.stationTexture(st))).setDisplaySize(...WORLD_SIZE[this.stationTexture(st)]);
     if (this.view) {
       if (!initial) this.view.sync();
     } else this.drawHabitat();
@@ -352,7 +357,7 @@ export class WorldScene extends PlayScene {
       return { sprite, critter: new Critter(e, sprite), nextBubble: this.time.now + 1500 + Math.random() * 4000, bubbleTurn: 0 };
     }
     const p = tileCenter(e.tx, e.ty);
-    if (e.kind === 'burrow') return { sprite: this.add.image(p.x, p.y, 'art:burrow').setDisplaySize(...WORLD_SIZE.burrow).setDepth(1) };
+    if (e.kind === 'burrow') return { sprite: this.add.image(p.x, p.y, tex(this, 'burrow')).setDisplaySize(...WORLD_SIZE.burrow).setDepth(1) };
     const sprite = this.add.image(p.x, p.y + 10, tex(this, e.species)).setOrigin(0.5, 1).setDisplaySize(...worldSize(e, this.state.day)).setDepth(p.y + 10);
     const view: EntityView = { sprite };
     if (this.blocks(e)) view.blocker = this.addBlocker(p.x, p.y + 4, e.kind === 'nativePlant' ? 14 : e.kind === 'hazard' ? 26 : 24, e.kind === 'nativePlant' ? 11 : 16);
@@ -428,10 +433,11 @@ export class WorldScene extends PlayScene {
     super.feedback(res);
     if (res.fireAt) {
       audio.sfx('ignite');
-      this.fireFx.sync();
+      this.fireFx?.sync();
       this.learnFire();
     }
     if (res.friend) this.views.get(res.friend)?.critter?.greet(this.robot.x);
+    if (this.view) return; // Butterflies are already part of the restored 3D plant.
     for (const plant of res.rescued) {
       const p = tileCenter(plant.tx, plant.ty);
       for (let i = 0; i < 3; i++) {
@@ -578,7 +584,7 @@ export class WorldScene extends PlayScene {
     this.fireClock = 0;
     const before = this.state.entities.length;
     const step = fireTick(this.state, this.fireRng);
-    this.fireFx.sync(step.ignited);
+    this.fireFx?.sync(step.ignited);
     this.view?.syncFire();
     // Rebuilding plant views is costly, so only do it when flames reached a plant or removed something.
     const touched = step.ignited.some((t) => this.state.entities.some((e) => e.kind === 'nativePlant' && e.tx === t.tx && e.ty === t.ty));
@@ -602,13 +608,15 @@ export class WorldScene extends PlayScene {
     if (!strike) return;
     const p = tileCenter(strike.tx, strike.ty);
     const d = Math.hypot(p.x - this.robot.x, p.y - this.robot.y);
-    const bolt = this.add.image(p.x, p.y + 12, tex(this, 'lightning')).setOrigin(0.5, 1).setDisplaySize(40, 150).setDepth(199995);
-    this.tweens.add({ targets: bolt, alpha: 0, duration: 380, delay: 90, onComplete: () => bolt.destroy() });
-    this.weatherFx.flash();
+    if (this.weatherFx) {
+      const bolt = this.add.image(p.x, p.y + 12, tex(this, 'lightning')).setOrigin(0.5, 1).setDisplaySize(40, 150).setDepth(199995);
+      this.tweens.add({ targets: bolt, alpha: 0, duration: 380, delay: 90, onComplete: () => bolt.destroy() });
+      this.weatherFx.flash();
+    }
     this.view?.bolt(strike.tx, strike.ty);
     audio.sfx('thunder', { delay: Math.min(2.5, d / 700), vol: Phaser.Math.Clamp(1.1 - d / 1600, 0.35, 1), pan: Phaser.Math.Clamp((p.x - this.robot.x) / 600, -0.8, 0.8) });
     if (!strike.ignited) return;
-    this.fireFx.sync([{ tx: strike.tx, ty: strike.ty }]);
+    this.fireFx?.sync([{ tx: strike.tx, ty: strike.ty }]);
     this.syncEntities();
     this.robot.emote('❗');
     this.learnFire();
@@ -626,7 +634,12 @@ export class WorldScene extends PlayScene {
 
   /** A little flame at the screen edge points toward an off-screen fire. */
   private pointToFire(): void {
-    const near = this.fireFx.nearest(this.robot.x, this.robot.y);
+    let near: { x: number; y: number; d: number } | undefined;
+    for (const fire of this.state.fires) {
+      const { x, y } = tileCenter(fire.tx, fire.ty);
+      const d = Math.hypot(x - this.robot.x, y - this.robot.y);
+      if (!near || d < near.d) near = { x, y, d };
+    }
     if (this.view) {
       const key = 'fire-pointer';
       const hud = this.view;
@@ -634,25 +647,25 @@ export class WorldScene extends PlayScene {
       const off = p && (p.depth > 1 || p.x < 0 || p.x > innerWidth || p.y < 0 || p.y > innerHeight);
       if (!off) hud.unlabel(key);
       else if (near) {
-        const distance = (item: Interactable) => Math.hypot(item.x - near.x, item.y - near.y);
-        const target = this.interactables().filter(i => i.target.type === 'fire').sort((a, b) => distance(a) - distance(b))[0];
+        const { x, y } = near;
+        const target = this.interactables().find(i => i.target.type === 'fire' && i.x === x && i.y === y);
         const root = target && hud.targets.get(targetKey(target.target))?.root;
         if (root && hud.labels.get(key)?.anchor !== root) hud.label(key, root, 1, '🔥', true, () => this.visit(target));
       }
-      audio.fire(near ? Phaser.Math.Clamp(1 - near.d / 650, 0.08, 1) * Math.min(1, this.fireFx.count / 6) : 0);
+      audio.fire(near ? Phaser.Math.Clamp(1 - near.d / 650, 0.08, 1) * Math.min(1, this.state.fires.length / 6) : 0);
       return;
     }
     const view = this.cameras.main.worldView;
     if (!near || view.contains(near.x, near.y)) {
-      this.fireArrow.setVisible(false);
-      audio.fire(near ? Phaser.Math.Clamp(1 - near.d / 500, 0.15, 1) * Math.min(1, this.fireFx.count / 6) : 0);
+      this.fireArrow?.setVisible(false);
+      audio.fire(near ? Phaser.Math.Clamp(1 - near.d / 500, 0.15, 1) * Math.min(1, this.state.fires.length / 6) : 0);
       return;
     }
     const cx = view.centerX, cy = view.centerY;
     const dx = near.x - cx, dy = near.y - cy;
     const k = Math.min((view.width / 2 - 14) / Math.abs(dx || 1), (view.height / 2 - 14) / Math.abs(dy || 1));
-    this.fireArrow.setVisible(true).setPosition(cx + dx * k, cy + dy * k).setAlpha(0.7 + Math.sin(this.time.now / 160) * 0.3);
-    audio.fire(Phaser.Math.Clamp(1 - near.d / 700, 0, 0.4) * Math.min(1, this.fireFx.count / 6));
+    this.fireArrow?.setVisible(true).setPosition(cx + dx * k, cy + dy * k).setAlpha(0.7 + Math.sin(this.time.now / 160) * 0.3);
+    audio.fire(Phaser.Math.Clamp(1 - near.d / 700, 0, 0.4) * Math.min(1, this.state.fires.length / 6));
   }
 
   /**
@@ -679,15 +692,15 @@ export class WorldScene extends PlayScene {
       this.view.setFrost(frostToday(this, this.state, batteryFraction(this.state)));
       if (!isOverlayOpen()) stage?.render(delta);
     }
-    this.weatherFx.update(delta, Phaser.Math.Clamp((0.5 - batteryFraction(this.state)) / 0.5, 0, 1));
+    this.weatherFx?.update(delta, Phaser.Math.Clamp((0.5 - batteryFraction(this.state)) / 0.5, 0, 1));
     this.frostFx?.update(batteryFraction(this.state), this.frosted());
     if (isOverlayOpen()) return;
     this.stepFire(delta);
     this.stepStorm();
-    this.fireFx.update(delta);
+    this.fireFx?.update(delta);
     this.pointToFire();
     // The overhead camera is hidden in 3D. Its plant poses have no effect on physics.
-    if (!this.view) {
+    if (this.weatherFx) {
       // Grasses and shrubs rock in the wind (trees carrying vines stay still so the vines line up).
       const t = this.time.now / 1000, sway = this.weatherFx.sway, lean = this.state.weather.wind.x * sway * 0.6;
       for (const e of this.state.entities) {
@@ -716,7 +729,7 @@ export class WorldScene extends PlayScene {
     }
     const frac = batteryFraction(this.state);
     const dusk = Phaser.Math.Clamp((0.5 - frac) / 0.5, 0, 1);
-    this.dusk.setFillStyle(dusk > 0.6 ? 0x6a4a8a : 0xff9a3c, dusk * 0.26);
+    this.dusk?.setFillStyle(dusk > 0.6 ? 0x6a4a8a : 0xff9a3c, dusk * 0.26);
     if (Math.abs(dusk - this.duskHeard) > 0.03) {
       this.duskHeard = dusk;
       audio.dusk(dusk);

@@ -1,7 +1,6 @@
 import { bindVoice, listen } from './reading';
 import { LINES, type Line } from '../data/lines';
 import { speciesName } from '../data/species';
-import { ICON } from '../data/icons';
 import { services } from '../services';
 import { Action, getActions } from '../systems/actions';
 import { GameState } from '../systems/state';
@@ -12,7 +11,8 @@ import { renderIcons } from './icons';
 
 export function showNursery(state: GameState, apply: (action: Action) => Promise<void>): Promise<void> {
   return new Promise(resolve => {
-    const { root, close } = overlay('nursery', `<header class="nursery-head"><div><div class="eyebrow">Grow a plant</div><h2>Your little nursery</h2><p class="nursery-intro" role="status"></p></div>${listen}<button class="icon-btn" data-close aria-label="Close">${ICON.close}</button></header><div class="jar-grid"></div>`);
+    const { root, close } = overlay('nursery', `<header class="nursery-head"><div><h2>Nursery</h2></div>${listen}<button class="icon-btn" data-close aria-label="Close">×</button></header>
+      <div class="nursery-bed"><p class="nursery-intro" role="status"></p><div class="jar-grid"></div></div>`);
     let actions: Action[] = [], working = false;
     const thirsty = () => state.trays.some(t => t.seed && !t.watered && trayStage(t) !== 'ready');
     const ready = () => state.trays.some(t => trayStage(t) === 'ready');

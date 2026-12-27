@@ -150,12 +150,14 @@ export function tree(s: Shapes, rng: Rng, kind: Woody, stems: number, lite: bool
   s.rod(bark, knee, trunk, 0.198, 0.154, 9);
   s.ball(bark, knee, [0.195, 0.169, 0.195], undefined, 7);
   for (let i = 0; i < 6; i++) s.rod(bark, polar(p, i * 1.047, 0.49 + 0.055 * Math.cos(i * 3), -0.02), knee, 0.041, 0.136, 6);
+  const branches = [];
   const n = pepper ? stems * 4 : kind === 'thicket' ? stems * 6 : 12;
   for (let i = 0; i < n; i++) {
     const a = i * 2.4, h = height * (1 - (i / n) * (hickory ? 0.36 : 0.53));
     const r = (0.36 + (i / n) * 1.45) * (hickory ? 0.79 : 1);
     const fork = polar(trunk, a - (oak ? 0.55 : 0.32), r * 0.52, (h - trunk[1]) * 0.36);
     const crown = polar([0, h, 0], a, r);
+    branches.push({ crown, ...s.mark() });
     s.detail(false).paint('bark').rod(bark, trunk, fork, 0.11, 0.065, 6);
     s.rod(bark, fork, crown, 0.073, 0.024, 6);
     for (let j = 0; j < 4; j++) {
@@ -225,6 +227,7 @@ export function tree(s: Shapes, rng: Rng, kind: Woody, stems: number, lite: bool
     }
   }
   s.detail(false);
+  return branches;
 }
 
 /** A sapling has one flexible shoot and a few leaves, with no nuts or catkins. */

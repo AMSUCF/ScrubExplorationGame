@@ -44,7 +44,7 @@ try {
     assert.ok(bounds.y > 0 && bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize().width);
     await page.screenshot({ path: 'screenshots/loading-' + (flat ? 'small' : 'phone') + '.png' });
     release();
-    await button('Start').waitFor();
+    await button('Play').waitFor();
     assert.equal(await page.locator('.app-loading').count(), 0);
     assert.equal(await page.locator('.title-landscape').count(), flat ? 1 : 0);
     // Hit the projected cast using screen coordinates. Their buttons follow the
@@ -57,11 +57,11 @@ try {
     }
     assert.equal(await save(), null, 'Meeting the cast must not start a game');
     if (!flat) {
-      await button('Start').tap();
+      await button('Play').tap();
       await portrait('[data-begin="tutorial"] > img');
       await portrait('[data-begin="free"] > img', 'pod');
       await page.screenshot({ path: 'screenshots/mission-choice.png', animations: 'disabled' });
-      await button('Start with the tutorial').tap();
+      await button('Show me around').tap();
       await scene('acorn').waitFor();
       await button('Skip intro').tap();
       await coach.waitFor();

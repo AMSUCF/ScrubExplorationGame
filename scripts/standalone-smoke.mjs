@@ -1,8 +1,9 @@
 // Offline production test. Only the single HTML document is supplied to the browser.
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = 'http://localhost:4173/standalone.html?debug';
@@ -42,12 +43,19 @@ try {
   await page.route(url, (route) => route.fulfill({ path: file, contentType: 'text/html' }));
   await page.goto(url);
   await page.locator('.title-start').waitFor();
+  const boot = await page.evaluate(() => {
+    const assets = Object.values(Object.getOwnPropertyDescriptors(window.scrubAssets));
+    return { total: assets.length, opened: assets.filter(a => a.value?.startsWith('blob:')).length };
+  });
+  console.log('Offline title assets', boot);
+  assert(boot.opened > 0 && boot.opened < 30 && boot.total > boot.opened,
+    'Only the opening lines, icons and manifest should be decoded before play');
   await page.evaluate(() => {
     // Also exercise the more detailed landscape on software-rendering CI hosts.
     window.__stage().lite = false;
   });
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+  await page.getByRole('button', { name: 'I know the way', exact: true }).click();
   await page.locator('.mission[data-shot="acorn"]').waitFor();
   await page.waitForFunction(() => window.__audio.dialogue?.level > 0);
   await page.getByRole('button', { name: 'Skip intro' }).click();
@@ -68,6 +76,7 @@ try {
     void world.openGuide();
   }, species);
   await page.locator('.guide.in').waitFor();
+  assert.equal(await page.locator('.field-sheets a').count(), 0, 'Offline guide should not link to missing downloads');
   for (const id of species) {
     await page.locator('.guide .entry[data-id="' + id + '"]').click();
     await page.getByRole('button', { name: 'Look in 3D' }).click();
@@ -111,6 +120,38 @@ try {
   const saved = await page.evaluate(() => window.__game.scene.getScene('World').state.scanned);
   for (const id of species) assert.ok(saved.includes(id), 'Missing saved observation for ' + id);
   assert.deepEqual(problems, []);
+  await page.close();
+
+  // Also open the actual file from disk with no HTTP server, no network,
+  // and the base64 decoder available on older mobile browsers.
+  const local = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  local.on('pageerror', e => problems.push(e.message));
+  local.on('requestfailed', r => problems.push(r.url().slice(0, 100)));
+  await local.context().setOffline(true);
+  const legacy = () => { Uint8Array.fromBase64 = undefined; };
+  const fromMemory = !!process.env.NO_FILE_URLS;
+  if (fromMemory) {
+    // Managed Chromium can block file navigation. Use the same unmodified
+    // bytes in a blank tab with no server, origin or local storage.
+    await local.evaluate(legacy);
+    await local.setContent(readFileSync(file, 'utf8'));
+  } else {
+    await local.addInitScript(legacy);
+    await local.goto(pathToFileURL(file).href + '?debug');
+  }
+  assert.equal(await local.evaluate(() => typeof Uint8Array.fromBase64), 'undefined');
+  const tap = name => local.getByRole('button', { name, exact: true }).tap();
+  await tap('Play');
+  await tap('I know the way');
+  await local.locator('.mission[data-shot="acorn"]').waitFor();
+  if (!fromMemory) await local.waitForFunction(() => window.__audio.dialogue?.level > 0);
+  await tap('Skip intro');
+  await local.locator('.camera-controls').waitFor();
+  await tap('Field guide');
+  await local.locator('.guide-body img').first().waitFor();
+  await local.waitForFunction(() => [...document.querySelectorAll('.guide-body img')].every(i => i.complete && i.naturalWidth));
+  assert.deepEqual(problems, []);
+  console.log('Mobile HTML source', fromMemory ? 'in memory' : 'file URL');
   console.log('STANDALONE OK — offline launch, camera, all field specimens, 48 plant stages and saved observations.');
 } finally {
   await browser.close();

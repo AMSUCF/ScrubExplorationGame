@@ -29,15 +29,15 @@ const MOVE_KEYS: Record<string, [number, number]> = {
 
 export function initKeyboard(): void {
   window.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement) return;
+    if (!enabled || e.target instanceof HTMLInputElement) return;
     if (MOVE_KEYS[e.code]) {
       keys.add(e.code);
       e.preventDefault();
       return;
     }
-    if (e.repeat || !enabled || !handlers) return;
+    if (e.repeat || !handlers) return;
     if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') {
-      if (document.activeElement instanceof HTMLButtonElement) return;
+      if (e.code !== 'KeyE' && document.activeElement instanceof HTMLButtonElement) return;
       e.preventDefault();
       handlers.interact();
     } else if (/^Digit[1-9]$/.test(e.code)) {

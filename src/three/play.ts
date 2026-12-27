@@ -38,11 +38,11 @@ export abstract class PlayView implements View {
   readonly landmarks = new Map<string, () => void>();
   readonly targets = new Map<string, Hit>();
   readonly cursor = new T.Mesh(
-    new T.RingGeometry(0.89, 1, 48),
+    new T.RingGeometry(0.935, 1, 48),
     new T.MeshBasicMaterial({
       color: 0xffed71,
       side: T.DoubleSide,
-      depthTest: false,
+      depthTest: true,
       transparent: true,
       depthWrite: false,
     }),
@@ -58,11 +58,20 @@ export abstract class PlayView implements View {
   private w = 1;
   private h = 1;
   private markerTime = 0;
-  private selected?: string;
+  protected selected?: string;
+  protected ease = 1;
+  protected tray?: { bottom: number; right: number };
+  private sideShift = 0;
+  protected manual = false;
+  protected opening = true;
+  protected orbitOffset = 0;
+  protected greetingYaw?: number;
+  canOrbit = false;
   private readonly hand = document.createElement('button');
   private guideTarget: GuideTarget | null = null;
   private coachTop = 0;
   private shift = 0;
+  protected headroom = 0;
   protected coachHeight = 0;
   protected coachAtSide = false;
   robot?: Robot;
@@ -85,21 +94,36 @@ export abstract class PlayView implements View {
     this.cursor.visible = this.pulse.visible = false;
     this.cursor.renderOrder = this.pulse.renderOrder = 10;
     this.pulse.material = this.cursor.material.clone();
+    this.pulse.geometry = new T.RingGeometry(.87, 1, 32);
     this.scene.add(this.cursor, this.pulse);
   }
 
   face(yaw: number, zoom: number) {
+    this.opening = false;
     // Use the nearest equivalent heading after a player has orbited the scene.
     this.targetYaw = this.yaw + Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw));
     this.targetZoom = zoom;
   }
 
+  /** Preserve a chosen camera angle while the player is inspecting a target. */
+  protected get inspecting() {
+    return this.tray && this.selected && this.selected !== 'robot' ? this.targets.get(this.selected) : undefined;
+  }
+
+  orbit(dx: number, ratio: number) {
+    this.opening = false;
+    this.manual = !!this.tray;
+    this.targetYaw -= dx * Math.min(.011, 6 / this.w);
+    this.targetZoom = clamp(this.targetZoom * ratio, .53, 1.57);
+  }
+
   controls(yaw: number) {
+    this.canOrbit = true;
     this.targetYaw = this.yaw = yaw;
     const nav = document.createElement('nav');
     nav.className = 'camera-controls';
     nav.setAttribute('aria-label', 'Camera');
-    const rotate = 'M9 5 4 10l5 5 M4 10h10a6 6 0 0 1 0 12h-3';
+    const rotate = 'M7 6 2 11l5 5M2 11c.8-4 10-5 16-2s3 9-7 9';
     const options = [
       ['left', 'Turn left (Q)', rotate],
       ['view', 'Change view (V)', 'M20 21l-5-5 M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0 M7 10h7 M10.5 6.5v7'],
@@ -107,6 +131,8 @@ export abstract class PlayView implements View {
     ];
     const act = (key?: string) => {
       if (!key || isOverlayOpen()) return;
+      this.opening = false;
+      this.manual = !!this.tray;
       if (key === 'view') this.targetZoom = this.targetZoom < 0.93 ? 1.42 : this.targetZoom > 1.07 ? 1 : 0.58;
       else this.targetYaw += ((key === 'left' ? -1 : 1) * Math.PI) / 4;
     };
@@ -115,12 +141,12 @@ export abstract class PlayView implements View {
       el.setAttribute('aria-label', label);
       el.title = label;
       el.innerHTML =
-        '<svg viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="' +
         path +
         '"/></svg>';
-      el.addEventListener('click', () => {
+      el.addEventListener('click', e => {
         act(key);
-        el.blur();
+        if (e.detail) el.blur();
       });
       nav.append(el);
     }
@@ -142,7 +168,7 @@ export abstract class PlayView implements View {
       (e) => {
         if (isOverlayOpen() || !this.robot) return;
         e.preventDefault();
-        this.targetZoom = clamp(this.targetZoom * Math.exp(e.deltaY * 0.00135), 0.53, 1.57);
+        this.orbit(0, Math.exp(e.deltaY * 0.00135));
       },
       { ...opts, passive: false },
     );
@@ -158,13 +184,15 @@ export abstract class PlayView implements View {
       'pointermove',
       (e) => {
         if (this.drag === undefined || isOverlayOpen()) return;
-        this.targetYaw -= (e.clientX - this.drag) * 0.008;
+        this.orbit(e.clientX - this.drag, 1);
         this.drag = e.clientX;
       },
       opts,
     );
-    window.addEventListener('pointerup', () => (this.drag = undefined), opts);
-    window.addEventListener('blur', () => (this.drag = undefined), opts);
+    const release = () => { this.drag = undefined; };
+    window.addEventListener('pointerup', release, opts);
+    window.addEventListener('pointercancel', release, opts);
+    window.addEventListener('blur', release, opts);
   }
 
   register(key: string, root: T.Object3D, radius: number, height: number) {
@@ -210,7 +238,7 @@ export abstract class PlayView implements View {
     const pos = hit.root.position;
     return this.project(pos.x, pos.y + hit.height * 0.48, pos.z);
   }
-  pick(sx: number, sy: number) {
+  pick(sx: number, sy: number, touch = false) {
     let best = Infinity,
       selected: string | undefined;
     for (const [key, hit] of this.targets) {
@@ -219,8 +247,8 @@ export abstract class PlayView implements View {
       if (p.depth >= 1 || p.depth <= 0) continue;
       const d = this.camera.position.distanceTo(hit.root.position);
       const unit = this.h / (2 * d * Math.tan((this.camera.fov * Math.PI) / 360));
-      const radius = Math.max(17, unit * hit.radius);
-      const h = Math.max(18, unit * (hit.height * 0.44 + hit.radius * 0.61));
+      const radius = Math.max(touch ? 22 : 17, unit * hit.radius);
+      const h = Math.max(touch ? 22 : 18, unit * (hit.height * 0.44 + hit.radius * 0.61));
       const score = Math.hypot((sx - p.x) / radius, (sy - p.y) / h);
       if (score > 1) continue;
       const weighted = score + d * 0.012 + (hit.radius > 1 ? 0.12 : 0);
@@ -232,8 +260,10 @@ export abstract class PlayView implements View {
     return selected;
   }
 
-  highlight(target?: Target) {
+  highlight(target?: Target, tray?: { bottom: number; right: number }) {
     const key = target ? targetKey(target) : undefined;
+    if (key !== this.selected || !tray) this.manual = false;
+    this.tray = tray;
     if (key === this.selected) return;
     if (this.selected) this.labels.get(this.selected)?.element.classList.remove('pointed');
     this.selected = key;
@@ -276,8 +306,8 @@ export abstract class PlayView implements View {
     this.hand.style.setProperty('--direction', Math.atan2(dy, dx) + 'rad');
   }
   movement(input: { x: number; y: number }) {
-    const c = Math.cos(this.yaw),
-      s = Math.sin(this.yaw);
+    const c = Math.cos(this.yaw + this.orbitOffset),
+      s = Math.sin(this.yaw + this.orbitOffset);
     return { x: input.x * c + input.y * s, y: input.y * c - input.x * s };
   }
   ping(x: number, y: number) {
@@ -294,7 +324,10 @@ export abstract class PlayView implements View {
       point.removeFromParent();
     }, 1150);
   }
-  protected begin(t: number, w: number, h: number) {
+  protected begin(t: number, w: number, h: number, opening?: { yaw: number; slide: number }) {
+    // Recompose on rotation only before the first move. Once the player
+    // takes the camera, keep their heading through every resize.
+    if (opening) this.targetYaw = this.yaw = opening.yaw;
     this.w = w;
     this.h = h;
     this.camera.aspect = w / h;
@@ -302,9 +335,15 @@ export abstract class PlayView implements View {
     const dt = clamp((now - this.lastYaw) / 1000, 0, 0.15);
     this.lastYaw = now;
     const speed = stage?.reduced.matches ? 1 : 1 - Math.exp(-dt * 10);
-    this.shift += (Math.min(this.coachHeight / 2, h * 0.13) - this.shift) * speed;
-    const side = this.coachAtSide ? Math.min(290, w * 0.36) * 0.4 : 0;
-    this.camera.setViewOffset(w, h, side, -this.shift, w, h);
+    this.ease = speed;
+    const side = this.coachAtSide ? Math.min(290, w * .36) * .4 : 0;
+    const below = Math.min(this.tray?.bottom ?? 0, h * .48);
+    const beside = Math.min(this.tray?.right ?? 0, w * .53);
+    this.headroom = Math.max(this.tray ? clamp(.1 * h, 56, 92) : 0, Math.min(this.coachHeight, h * .26));
+    this.shift += ((this.headroom - below) * .5 - this.shift) * speed;
+    if (opening) this.sideShift = side - w * opening.slide;
+    else this.sideShift += (Math.max(side, beside * .5) - this.sideShift) * speed;
+    this.camera.setViewOffset(w, h, this.sideShift, -this.shift, w, h);
     this.yaw += (this.targetYaw - this.yaw) * speed;
     this.zoom += (this.targetZoom - this.zoom) * speed;
     if (this.robot) {
@@ -312,7 +351,8 @@ export abstract class PlayView implements View {
       const x = feet.x / TILE,
         z = feet.y / TILE;
       this.bot.root.position.set(x, this.height(x, z) + 0.012, z);
-      const angle = Math.atan2(facing.x, facing.y);
+      const angle = this.greetingYaw !== undefined && this.inspecting && !busy && !this.working
+        ? this.greetingYaw : Math.atan2(facing.x, facing.y);
       const turn = angle - this.heading;
       this.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * speed;
       this.bot.root.rotation.y = this.heading;
@@ -327,10 +367,21 @@ export abstract class PlayView implements View {
     const hit = this.selected && this.targets.get(this.selected);
     this.cursor.visible = !!hit;
     if (hit) {
-      this.cursor.position.copy(hit.root.position);
-      this.cursor.position.y += 0.043;
-      this.cursor.scale.setScalar(Math.max(0.56, hit.radius * 1.06) * (0.99 + 0.035 * Math.sin(t * 5)));
-      this.cursor.material.opacity = 0.76;
+      const p = hit.root.position;
+      const r = clamp(hit.radius * .83, .46, 1.02);
+      const cursor = this.cursor;
+      if (!cursor.position.equals(p) || r !== cursor.scale.x) {
+        // Follow the ground instead of drawing through feet and leaves.
+        cursor.position.copy(p);
+        cursor.scale.setScalar(r);
+        const pos = cursor.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const y = this.height(p.x + pos.getX(i) * r, p.z - pos.getY(i) * r);
+          pos.setZ(i, (y - p.y + .04) / r);
+        }
+        pos.needsUpdate = true;
+      }
+      cursor.material.opacity = stage?.reduced.matches ? .9 : .82 + .14 * Math.sin(t * 4);
     }
     const f = (performance.now() - this.pulseAt) / 630;
     this.pulse.visible = f < 1;

@@ -111,10 +111,10 @@ try {
     await page.locator('.title.in').waitFor();
     await page.evaluate(() => document.fonts.ready);
     await audit(page, name, 'title', large);
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.locator('.overlay.begin.in').waitFor();
     await audit(page, name, 'begin', large);
-    await page.getByRole('button', { name: 'Start with the tutorial', exact: true }).click();
+    await page.getByRole('button', { name: 'Show me around', exact: true }).click();
     await page.getByRole('button', { name: 'Skip intro' }).dispatchEvent('click');
     await page.waitForFunction(() => window.__game.scene.isActive('World'));
     await page.locator('.coach .coach-title').waitFor();
@@ -147,11 +147,15 @@ try {
     await audit(page, name, 'guide', large);
     await page.locator('.overlay.guide .entry:not(.unknown)').first().click();
     await audit(page, name, 'guide-entry', large);
+    await page.getByRole('button', { name: 'Look in 3D' }).click();
+    await page.locator('.viewing-specimen canvas').waitFor();
+    await audit(page, name, 'specimen', large);
+    await shot('specimen');
     await close('guide');
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.locator('.overlay.menu.in').waitFor();
     await audit(page, name, 'pause', large);
-    await page.getByRole('button', { name: 'Resume', exact: true }).click();
+    await page.getByRole('button', { name: 'Keep exploring', exact: true }).click();
 
     // Vine care close-up.
     await scene(`const v = w.state.entities.find(e => e.kind === 'invasivePlant' && e.species === 'airpotato' && e.tx === 31 && e.ty === 28);
@@ -161,7 +165,7 @@ try {
     await page.locator('.vine-care.in').waitFor();
     await audit(page, name, 'vine-care', large);
     await shot('vine-care');
-    await page.getByRole('button', { name: 'Pause vine care' }).click();
+    await page.getByRole('button', { name: 'Save & leave vine care' }).click();
     await page.waitForFunction(() => !document.querySelector('.overlay.vine-care'));
 
     // Sorting litter at the recycler (a close-up minigame).
@@ -179,6 +183,7 @@ try {
     await scene(`const s = w.state; s.seeds.rosemary = 2; w.closeMenu(); window.__game.scene.stop('World'); window.__game.scene.start('Home', { state: s });`);
     await page.waitForFunction(() => window.__game.scene.isActive('Home'));
     await page.waitForTimeout(800);
+    assert.equal(await page.locator('.world-message:visible').count(), 0, 'Outdoor feedback followed the player into the pod');
     await audit(page, name, 'home', large);
     await shot('home');
     await page.getByRole('button', { name: 'Nursery', exact: true }).click();

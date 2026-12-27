@@ -61,7 +61,9 @@ export function skyDome() {
       }`,
     }),
   );
-  sky.renderOrder = -1;
+  // Draw the sky last in the opaque pass. Early depth tests can reject
+  // every costly cloud sample hidden by sand, a tree or the pod.
+  sky.renderOrder = 1;
   return sky;
 }
 

@@ -1,9 +1,10 @@
 import * as T from 'three';
 import { onDeck, POND, pondTile } from '../data/pond';
 import { cypressPond } from './pond';
+import { fieldShadows, visibleCells } from './visibility';
 import { reflectInPond } from './water';
 import { MAP_W, TILE } from '../config';
-import { STATIONS, zoneAt } from '../data/map';
+import { ROBOT_SPAWN, STATIONS, zoneAt } from '../data/map';
 import { plantState } from '../data/plantCycles';
 import { flowerStage, wildflowerAt, wildflowers } from '../data/wildflowers';
 import { vineHost, worldSize, WORLD_SIZE } from '../data/visuals';
@@ -18,6 +19,7 @@ import { wildflower } from './wildflowers';
 import { daylight } from './daylight';
 import { fieldFire, lightning } from './fire';
 import { plant } from './flora';
+import { clearingView, coversSpecimen, fieldCamera, framePair, openCanopy, sideAngle, vineTurn } from './framing';
 import { groundShade } from './groundShade';
 import { elevation, groundCover, landscapeLighting, terrain } from './landscape';
 import { PlayView } from './play';
@@ -31,6 +33,7 @@ type Resident = {
   root: T.Group;
   signature: string;
   species: string;
+  hostId?: number;
   body?: ReturnType<typeof plant>;
   canopy?: T.Box3;
   actor?: ReturnType<typeof animal>;
@@ -43,11 +46,17 @@ type Resident = {
 export class Scrub extends PlayView {
   private lite = stage?.lite ?? false;
   private boundary: ReturnType<typeof preserveBoundary>;
-  private patches: T.Mesh[];
+  private understory: ReturnType<typeof groundCover>;
   private lighting = landscapeLighting(this.scene);
   // A little light bounced from the sand keeps the bot legible against a bright sky.
   private bounce = new T.PointLight(0xfff3df, 5.2, 3.65);
   private sand = terrain(this.scene);
+  private trimSand = visibleCells(this.sand, 6);
+  private visible = new T.Frustum();
+  private reflected = new T.Frustum();
+  private trimShadows = this.lite ? undefined : fieldShadows(this.scene, this.camera, this.lighting.direction, this.visible);
+  private projection = new T.Matrix4();
+  private mirror = new T.Matrix4().makeScale(1, -1, 1).setPosition(0, 2 * POND.water, 0);
   private moveBotShade = groundShade(this.sand.geometry, this.scene, this.shade, 1.44, 1.16, 0.84);
   private shadows = new Map<T.Object3D, ReturnType<typeof groundShade>>();
   private residents = new Map<number, Resident>();
@@ -66,6 +75,20 @@ export class Scrub extends PlayView {
   private season: ReturnType<typeof seasonOf>;
   private water?: T.Mesh;
   private clock = 0;
+  private lookAtTarget?: T.Object3D;
+  private featured?: Resident;
+  private cutaway?: ReturnType<typeof openCanopy>;
+  private ice = new T.Color(0xd5f4ff);
+  private subjectCenter = new T.Vector3();
+  private subjectWidth = 0;
+  private subjectHeight = 0;
+  private pitchBias = 0;
+  private outline = new T.Box3();
+  private sideAngle = 0;
+  private zoomBias = 1;
+  private aim = new T.Vector3();
+  private focus = new T.Vector3();
+  private offset = new T.Vector3();
   private tutorial = '';
   private next?: (key: string) => void;
   private rain = 0;
@@ -75,8 +98,9 @@ export class Scrub extends PlayView {
     super();
     this.season = seasonOf(state.day);
     this.boundary = preserveBoundary(this.scene, this.lite, undefined, state.day);
-    this.patches = groundCover(this.scene, this.lite, state.day, state.burned, this.sand);
+    this.understory = groundCover(this.scene, this.lite, state.day, state.burned, this.sand);
     this.controls(innerWidth / innerHeight < 0.8 ? -0.096 : -0.51);
+    this.opening = state.day === 1 && !state.scanned.includes('cogon');
 
     for (const st of STATIONS) {
       const isPod = st.kind === 'pod';
@@ -244,7 +268,7 @@ export class Scrub extends PlayView {
       z = y / TILE;
     const root = group(this.scene, u, elevation(u, z), z);
     const species = e.kind === 'burrow' ? 'burrow' : e.species;
-    const instance: Resident = { root, signature, species };
+    const instance: Resident = { root, signature, species, hostId: host?.id };
     const [w, h] = worldSize(e, this.state.day);
     let radius = w / (2 * TILE),
       height = h / TILE;
@@ -372,14 +396,24 @@ export class Scrub extends PlayView {
       p.needsUpdate = true;
     }
     this.frost = amount;
-    const ice = new T.Color(0xd5f4ff);
-    for (const r of this.residents.values())
-      if (r.body) {
-        const low = ['rosemary', 'palmetto', 'cogon', 'natal'].includes(r.species);
-        r.body.material.color.setHex(r.base!).lerp(ice, amount);
-        r.body.material.emissive.copy(ice).multiplyScalar(amount * (low ? 0.53 : 0.19));
-      }
-    this.sand.material.emissive.copy(ice).multiplyScalar(amount * 0.18);
+    for (const r of this.residents.values()) this.tint(r);
+    this.sand.material.emissive.copy(this.ice).multiplyScalar(amount * .18);
+  }
+
+  private tint(r: Resident) {
+    if (!r.body) return;
+    const mat = r.body.material;
+    const low = r.species === 'rosemary' || r.species === 'palmetto' || r.species === 'cogon' || r.species === 'natal';
+    mat.color.setHex(r.base!).lerp(this.ice, this.frost);
+    mat.emissive.copy(this.ice).multiplyScalar(this.frost * (low ? .53 : .19));
+    if (r === this.featured) {
+      // A little reflected light from the bot's scanner. Keep leaf colour,
+      // burn marks and frost legible even inside a dense oak thicket.
+      mat.color.multiplyScalar(1.35);
+      mat.emissive.r += .022;
+      mat.emissive.g += .018;
+      mat.emissive.b += .006;
+    }
   }
 
   private atmosphere(t: number, x: number, z: number) {
@@ -395,8 +429,8 @@ export class Scrub extends PlayView {
     const dusk = daylight(this.lighting, s.weather, this.season, charge, s.seed, s.day, t, light);
     this.lighting.sky.position.copy(this.camera.position);
     this.lighting.follow(x, z);
-    this.bounce.position.set(x + 1.75 * Math.sin(this.yaw + .35), this.bot.root.position.y + 1.76,
-      z + 1.75 * Math.cos(this.yaw + .35));
+    this.bounce.position.set(x + 1.75 * Math.sin(this.yaw + this.orbitOffset + .35), this.bot.root.position.y + 1.76,
+      z + 1.75 * Math.cos(this.yaw + this.orbitOffset + .35));
     this.bounce.color.copy(this.lighting.hemi.color).lerp(this.lighting.sun.color, .36);
     this.bounce.intensity = 5.2 - dusk * 1.4;
     if (this.weather) {
@@ -433,20 +467,99 @@ export class Scrub extends PlayView {
   }
 
   draw(time: number, w: number, h: number) {
-    this.begin(time, w, h);
+    if (this.opening && this.robot) {
+      const { x, y } = this.robot;
+      if (this.tray || Math.hypot(x - ROBOT_SPAWN.x, y - ROBOT_SPAWN.y) > TILE * .45) this.opening = false;
+    }
+    this.begin(time, w, h, this.opening ? clearingView(w / h) : undefined);
     if (!isOverlayOpen()) this.clock = time;
     const t = this.clock;
     const bot = this.bot.root;
     this.moveBotShade(bot.position);
-    const angle = clamp(0.586 + (this.zoom - 1) * 0.935, 0.17, 1.195);
-    const d = this.zoom * (11.7 + clamp(0.96 - w / h, 0, 0.63) * 7.9);
-    const aim = bot.position.clone();
-    aim.y += 0.38 + .39 * (1 - T.MathUtils.smoothstep(this.zoom, .58, .95));
-    const forward = 0.089 * d;
-    aim.x -= Math.sin(this.yaw) * forward;
-    aim.z -= Math.cos(this.yaw) * forward;
+    const { pitch, distance, close } = fieldCamera(w / h, this.zoom);
+    const hit = this.inspecting;
+    const subject = hit && (!this.manual || hit.root === this.lookAtTarget) &&
+      hit.root.position.distanceToSquared(bot.position) < (1.88 + hit.radius * .62) ** 2
+      ? hit : undefined;
+    if (subject?.root !== this.lookAtTarget) {
+      this.lookAtTarget = subject?.root;
+      // A vine's tap target is at its base. Its leaves can actually be
+      // several metres up a neighbouring tree. Measure the current model,
+      // without the shadows, once on approach.
+      const previous = this.featured;
+      this.featured = subject ? this.residents.get(Number(this.selected)) : undefined;
+      if (previous) this.tint(previous);
+      if (this.featured) this.tint(this.featured);
+      const foliage = this.featured?.body;
+      this.outline.makeEmpty();
+      if (subject && foliage) this.outline.setFromObject(foliage, true);
+      this.cutaway?.restore();
+      this.cutaway = undefined;
+      this.greetingYaw = undefined;
+      this.sideAngle = 0;
+      if (subject) {
+        const p = subject.root.position;
+        const dx = p.x - bot.position.x, dz = p.z - bot.position.z;
+        const host = this.featured?.hostId === undefined ? undefined : this.residents.get(this.featured.hostId);
+        if (!stage?.reduced.matches) this.sideAngle = host
+          ? vineTurn(bot.position, p, host.root.position, this.yaw) : sideAngle(dx, dz, this.yaw);
+        const eye = this.yaw + this.sideAngle;
+        // Turn back towards the player to present a find. Keep this
+        // heading fixed if they decide to orbit it for a closer look.
+        this.greetingYaw = eye + Math.sign(dx * Math.cos(eye) - dz * Math.sin(eye)) * .88;
+        const tree = host?.body ?? foliage;
+        if (tree) this.cutaway = openCanopy(tree, bot.position, eye, host ? p : undefined);
+      }
+    }
+    const follow = this.ease * .82;
+    // A pinch or drag starts from the current close-up. Keep its framing
+    // until the tray closes, so zooming in never moves the model away.
+    const adjust = !subject || !this.manual;
+    if (adjust) this.orbitOffset += (this.sideAngle - this.orbitOffset) * follow;
+    const yaw = this.yaw + this.orbitOffset;
+    const sn = Math.sin(yaw), cs = Math.cos(yaw);
+    // Keep the same heading and zoom settings for when the tray closes. The
+    // temporary framing must fit both the item and the bot above the tray.
+    const forward = .086 * distance;
+    const aim = this.aim.set(-sn * forward, .43 + .31 * close, -cs * forward);
+    let bias = 1;
+    if (subject) {
+      const p = subject.root.position;
+      const bounds = this.outline;
+      if (bounds.isEmpty()) this.subjectCenter.copy(p).y += subject.height * .5;
+      else bounds.getCenter(this.subjectCenter);
+      this.focus.copy(this.subjectCenter).sub(bot.position);
+      const width = Math.max(w * .47, w - (this.tray?.right ?? 0)) / h;
+      const freeHeight = Math.max(.42, 1 - ((this.tray?.bottom ?? 0) + this.headroom) / h);
+      const height = bounds.isEmpty() ? subject.height : bounds.max.y - p.y;
+      const radius = bounds.isEmpty() ? subject.radius :
+        Math.max(.37, (bounds.max.x - bounds.min.x + bounds.max.z - bounds.min.z) * .245);
+      this.subjectWidth = clamp(radius * .64, .36, 1.2);
+      this.subjectHeight = height;
+      const across = this.focus.x * cs - this.focus.z * sn;
+      const pair = framePair(across, radius, height, width, freeHeight);
+      this.focus.x += (pair.center - across) * cs;
+      this.focus.z -= (pair.center - across) * sn;
+      // A climbing vine's centre is well behind the bot's tracks.
+      // Move our focus towards the nearer feet to keep the wheels
+      // and the bottom of the stem clear of the action tray.
+      const front = Math.max(0, (p.x - bot.position.x) * sn + (p.z - bot.position.z) * cs);
+      const depth = Math.max(0, front - this.focus.x * sn - this.focus.z * cs);
+      this.focus.x += sn * depth * .72;
+      this.focus.z += cs * depth * .72;
+      this.focus.y = pair.lift + (p.y - bot.position.y) * .75 - depth * .09;
+      bias = clamp(pair.distance / distance, .42, 1.52);
+      this.focus.sub(aim);
+    } else this.focus.set(0,0,0);
+    this.offset.lerp(this.focus, follow);
+    if (adjust) this.zoomBias += (bias - this.zoomBias) * follow;
+    const lower = subject && this.subjectHeight > 2.1 && !stage?.reduced.matches ? Math.max(0, pitch - .315) : 0;
+    if (adjust) this.pitchBias += (lower - this.pitchBias) * follow;
+    const angle = Math.max(.18, pitch - this.pitchBias);
+    const d = distance * this.zoomBias;
+    aim.add(bot.position).add(this.offset);
     this.camera.position
-      .set(Math.sin(this.yaw) * d * Math.cos(angle), d * Math.sin(angle), Math.cos(this.yaw) * d * Math.cos(angle))
+      .set(sn * d * Math.cos(angle), d * Math.sin(angle), cs * d * Math.cos(angle))
       .add(aim);
     this.camera.lookAt(aim);
     const { x, z } = bot.position;
@@ -456,11 +569,6 @@ export class Scrub extends PlayView {
     if (low) this.lighting.sky.layers.enable(0);
     else this.lighting.sky.layers.disable(0);
     this.pond.draw(t, bot.position, this.camera.position, this.state.weather, this.rain);
-    for (const patch of this.patches) {
-      if (!patch.geometry.boundingSphere) patch.geometry.computeBoundingSphere();
-      const c = patch.geometry.boundingSphere!.center;
-      patch.visible = Math.hypot(c.x - x, c.z - z) < (this.lite ? 13 : 19);
-    }
     for (const e of this.state.entities) {
       const instance = this.residents.get(e.id);
       if (!instance) continue;
@@ -471,13 +579,16 @@ export class Scrub extends PlayView {
         const moving = Math.abs(dx) + Math.abs(dz) > 0.00001;
         if (moving) actor.root.rotation.y = Math.atan2(dx, dz);
         root.position.set(e.x / TILE, elevation(e.x / TILE, e.y / TILE), e.y / TILE);
+        if (root.position.distanceToSquared(bot.position) > (low ? 30 : 23) ** 2) continue;
         instance.moveShade?.();
         if (!(e.species === 'iguana' && this.state.weather.kind === 'cold')) actor.animate(e.id + t, moving);
       }
       if (body) {
-        const close = root.position.distanceToSquared(bot.position) < (this.lite ? 64 : 121);
+        const distance2 = root.position.distanceToSquared(bot.position);
+        if (distance2 > (low ? 30 : 23) ** 2) continue;
+        const close = distance2 < (this.lite ? 64 : 121);
         const coarse = body.geometry.userData.silhouette;
-        if (coarse) body.geometry.setDrawRange(0, close ? Infinity : coarse);
+        if (coarse && this.cutaway?.mesh !== body) body.geometry.setDrawRange(0, close ? Infinity : coarse);
         if (instance.flowers) instance.flowers.visible = close;
         const { wind, windSpeed } = this.state.weather;
         const sway = windSpeed * .096 + Math.sin(t * (1.73 + windSpeed) + e.id) * (.012 + windSpeed * .061);
@@ -493,35 +604,49 @@ export class Scrub extends PlayView {
     const slope = Math.tan(angle);
     // Cut away foliage between the camera and bot, including the pod when driving behind it.
     for (const [key, hit] of this.targets) {
-      const dist = Math.hypot(hit.root.position.x - x, hit.root.position.z - z);
       if (key !== 'robot') {
-        hit.root.visible = dist < (low ? (this.lite ? 22 : 29) : (this.lite ? 16 : 22));
+        const range = low ? (this.lite ? 22 : 29) : (this.lite ? 16 : 22);
+        const dx = hit.root.position.x - x, dz = hit.root.position.z - z;
+        hit.root.visible = dx * dx + dz * dz < range * range;
         if (!hit.root.visible) continue;
       }
       this.shadows.get(hit.root)?.cast(this.lighting.direction, this.lighting.sun.intensity, hit.height);
-      if (hit.height < 1.22) continue;
+      // Small plantings also need to come back after a close-up.
+      if (hit.height < 1.22 && !subject && !this.residents.get(Number(key))?.body) continue;
       const dx = hit.root.position.x - x,
         dz = hit.root.position.z - z;
       if (key === 'pod') {
-        hit.root.visible = !podObstructs(this.state.homeLevel, dx, dz, this.yaw, slope);
+        hit.root.visible = hit === subject || !podObstructs(this.state.homeLevel, dx, dz, yaw, slope);
         continue;
       }
-      const near = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw);
-      const lateral = Math.abs(dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw));
+      const near = dx * sn + dz * cs;
+      const lateral = Math.abs(dx * cs - dz * sn);
       const resident = this.residents.get(Number(key));
       const foliage = resident?.body;
       // Wide crowns can hide the robot even when the trunk is off to one side.
       const clearance = foliage && hit.radius > 1.5 ? hit.radius + 0.28 : hit.radius * 0.72 + 0.15;
-      const blocking =
-        near > 0.12 &&
-        lateral < clearance &&
-        near * slope < hit.height - 0.36;
+      let blocking = near > .12 && lateral < clearance && near * slope < hit.height - .36;
+      if (subject) {
+        const rx = hit.root.position.x - subject.root.position.x, rz = hit.root.position.z - subject.root.position.z;
+        const ahead = rx * sn + rz * cs;
+        blocking = hit !== subject && (blocking ||
+          (ahead > .12 && Math.abs(rx * cs - rz * sn) < clearance && ahead * slope < hit.height - .36));
+      }
+      // Keep an air potato and its host together even in a crowded thicket.
+      const host = this.featured?.hostId === Number(key);
+      const attached = resident?.hostId === Number(this.selected);
+      if (subject && hit !== subject && !host && !attached && resident?.canopy &&
+          coversSpecimen(resident.canopy, this.subjectCenter, this.subjectWidth, this.subjectHeight, sn, cs, slope)) {
+        hit.root.visible = false;
+        continue;
+      }
+      if (hit.height < 1.22 && !foliage) continue;
       // Keep a plant selectable and its field marks visible even if it is in front of the player.
       if (foliage && resident.canopy) {
         const mat = foliage.material;
         // Dozens of overlapping leaves can become opaque when the camera is in the crown.
         const gap = resident.canopy.distanceToPoint(this.camera.position);
-        const opacity = blocking ? (hit.radius > 1.5 ? 0.04 : 0.052) : 1;
+        const opacity = blocking && !attached && !host ? (hit.radius > 1.5 ? .04 : .052) : 1;
         mat.opacity = opacity * T.MathUtils.smoothstep(gap, 0.16, 1.25);
         const fading = mat.opacity < 1;
         if (mat.transparent !== fading) {
@@ -534,5 +659,28 @@ export class Scrub extends PlayView {
     }
     this.finish(time);
     this.boundary(bot.position, this.camera);
+    this.projection.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    this.visible.setFromProjectionMatrix(this.projection);
+    // The reflected eye sees some of the bank above the top edge of the main view.
+    const nearWater = Math.hypot(x - POND.x, z - POND.z) < (this.lite ? 8.6 : 10.5);
+    const mirror = this.pond.waterVisible(this.visible) && nearWater
+      ? this.reflected.setFromProjectionMatrix(this.projection.multiply(this.mirror)) : undefined;
+    this.trimShadows?.(mirror);
+    this.trimSand(this.visible, mirror);
+    this.pond.trim(this.visible, mirror);
+    this.understory.trim?.(this.visible);
+    // Tight boxes are useful here: a flat patch's bounding sphere sticks
+    // out several metres above the grass along the far edge of the screen.
+    const range = this.lite ? 13 : 19;
+    for (const patch of this.understory.patches) {
+      const geometry = patch.geometry;
+      if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+      const c = geometry.boundingSphere!.center;
+      const dx = c.x - x, dz = c.z - z;
+      patch.visible = dx * dx + dz * dz < range * range;
+      if (!patch.visible) continue;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      patch.visible = this.visible.intersectsBox(geometry.boundingBox!);
+    }
   }
 }

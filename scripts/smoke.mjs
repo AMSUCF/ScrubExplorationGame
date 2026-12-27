@@ -48,9 +48,9 @@ try {
   const menuButton = (label) => page.locator(`.rbtn[aria-label="${label}"]`);
 
   await page.goto(URL);
-  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   // The begin card: this run checks the free-play basics, so it skips the tutorial.
-  await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+  await page.getByRole('button', { name: 'I know the way', exact: true }).click();
   await active('Intro');
   await page.waitForTimeout(3600);
   await page.screenshot({ path: 'screenshots/1-intro.png' });

@@ -1,4 +1,5 @@
 import { stage } from '../three/stage';
+import { pair } from '../three/gesture';
 import { PlayView, targetKey } from '../three/play';
 // Shared play loop for the outdoor scrub and the pod interior: tap-to-go, tap-to-act radial menus,
 // keyboard support, wordless feedback, and saving. Subclasses describe their space and objects.
@@ -69,6 +70,8 @@ export abstract class PlayScene extends Phaser.Scene {
   private hovered: Interactable | null = null;
   private saveTimer: number | null = null;
   private nextHudUpdate = 0;
+  private fingers = new Map<number, { x: number; y: number }>();
+  private pinching = false;
   protected down: { x: number; y: number; steering: boolean } | null = null;
   private tutorHand?: TutorialPointer;
   private moveFrom = { x: 0, y: 0 };
@@ -108,6 +111,19 @@ export abstract class PlayScene extends Phaser.Scene {
     this.moveFrom = { x: this.robot.x, y: this.robot.y };
     this.handCache = { key: '', at: 0, it: null };
 
+    const cancelTouch = () => {
+      if (this.down?.steering) this.robot.stop();
+      this.down = null;
+      this.fingers.clear();
+      this.pinching = false;
+    };
+    cancelTouch();
+    window.addEventListener('blur', cancelTouch);
+    document.addEventListener('visibilitychange', cancelTouch);
+    this.events.once('shutdown', () => {
+      window.removeEventListener('blur', cancelTouch);
+      document.removeEventListener('visibilitychange', cancelTouch);
+    });
     this.input.on('pointerdown', this.onPointerDown, this);
     this.input.on('pointermove', this.onPointerMove, this);
     this.input.on('pointerup', this.onPointerUp, this);
@@ -170,7 +186,7 @@ export abstract class PlayScene extends Phaser.Scene {
     if (!this.view) return { landmark: undefined, point: { x: p.worldX, y: p.worldY }, hit: this.hitTest(p.worldX, p.worldY) };
     const dpr = this.registry.get('dpr') as number;
     const x = p.x / dpr, y = p.y / dpr;
-    const id = this.view.pick(x, y);
+    const id = this.view.pick(x, y, p.wasTouch);
     const hit = id === 'robot' ? 'robot' as const : id && this.interactables().find((it) => targetKey(it.target) === id);
     return { point: this.view.ground(x, y), hit, landmark: id && this.view.landmarks.get(id) };
   }
@@ -184,6 +200,25 @@ export abstract class PlayScene extends Phaser.Scene {
   private onPointerDown(p: Phaser.Input.Pointer): void {
     if (this.busy || isOverlayOpen()) return;
     if (p.rightButtonDown()) return;
+    // When a reading panel has been enlarged, let the browser finish a
+    // pan or pinch even if the panel closes over the play surface. A tap
+    // still generates its ordinary compatibility mouse click in that mode.
+    if (p.wasTouch && document.documentElement.classList.contains('page-zoom')) return;
+    if (this.view?.canOrbit && p.wasTouch) {
+      // Commit a touch tap on release. The second finger of a camera gesture
+      // must not leave a walk path or an action menu from the first finger.
+      this.fingers.set(p.id, { x: p.x, y: p.y });
+      if (this.fingers.size > 1) {
+        this.pinching = true;
+        if (this.down?.steering) this.robot.stop();
+        this.down = null;
+      } else this.down = { x: p.x, y: p.y, steering: false };
+      return;
+    }
+    this.tap(p);
+  }
+
+  private tap(p: Phaser.Input.Pointer) {
     const { hit, point, landmark } = this.pointerHit(p);
     if (landmark) {
       this.closeMenu();
@@ -209,10 +244,29 @@ export abstract class PlayScene extends Phaser.Scene {
 
   private onPointerMove(p: Phaser.Input.Pointer): void {
     if (this.busy || isOverlayOpen()) { this.down = null; return; }
+    const prev = this.fingers.get(p.id);
+    if (prev && this.pinching) {
+      const next = { x: p.x, y: p.y };
+      const other = [...this.fingers.values()].find(f => f !== prev);
+      if (other && this.view) {
+        const a = pair(prev, other), b = pair(next, other);
+        this.view.orbit(b.x - a.x, a.span / b.span);
+      }
+      this.fingers.set(p.id, next);
+      return;
+    }
+    // A second finger can join partway through a drive. Its first pinch
+    // must start where the steering finger is now, not at its touch-down.
+    if (prev) { prev.x = p.x; prev.y = p.y; }
     if (this.down && p.isDown) {
-      if (!this.down.steering && Math.hypot(p.x - this.down.x, p.y - this.down.y) > DRAG_START) this.down.steering = true;
+      if (!this.down.steering && Math.hypot(p.x - this.down.x, p.y - this.down.y) > DRAG_START) {
+        this.down.steering = true;
+        this.closeMenu();
+      }
       if (this.down.steering) {
-        const { point } = this.pointerHit(p);
+        // Steering needs a point on the ground. Skip hit testing every
+        // plant, critter and station on every raw pointer move.
+        const point = this.view ? this.view.ground(p.x, p.y) : { x: p.worldX, y: p.worldY };
         if (point) this.robot.steer(point.x, point.y);
       }
       return;
@@ -224,7 +278,14 @@ export abstract class PlayScene extends Phaser.Scene {
     this.game.canvas.style.cursor = hit || landmark ? 'pointer' : 'default';
   }
 
-  private onPointerUp(): void {
+  private onPointerUp(p: Phaser.Input.Pointer): void {
+    if (this.fingers.delete(p.id)) {
+      if (this.pinching) {
+        if (!this.fingers.size) this.pinching = false;
+        return;
+      }
+      if (this.down && !this.down.steering && !p.wasCanceled && !this.busy && !isOverlayOpen()) this.tap(p);
+    }
     if (this.down?.steering) this.robot.stop();
     this.down = null;
   }
@@ -323,6 +384,7 @@ export abstract class PlayScene extends Phaser.Scene {
     this.menuTarget = it;
     this.hovered = null;
     this.menu.show(actions, (a) => this.choose(a), targetInfo(this.state, it.target), () => this.closeMenu());
+    this.view?.highlight(it.target, this.menu.inset);
     audio.sfx('open');
   }
 
@@ -438,8 +500,13 @@ export abstract class PlayScene extends Phaser.Scene {
       await showDiscovery(res.scanned);
     }
     if (res.open === 'guide') await showFieldGuide(this.state, res.guideId);
-    if (res.open === 'monitor') await showMonitor(this.state);
-    if (res.open === 'board') await showBoard(this.state);
+    if (res.open === 'monitor' || res.open === 'board') {
+      // Finished reading the wall display? Return to the whole pod so
+      // the next station and its shortcut are both in reach.
+      this.closeMenu();
+      await (res.open === 'monitor' ? showMonitor(this.state) : showBoard(this.state));
+      return;
+    }
 
     // A planted spot is now occupied. Let the player see what grew and move on.
     if (res.ok && a.verb === 'plant') return this.closeMenu();
@@ -542,8 +609,8 @@ export abstract class PlayScene extends Phaser.Scene {
     const done = res.tasks ?? [];
     if (done.length) {
       audio.sfx('task', { delay: 0.2 });
-      const goals = done.map((t) => `${t.label} (+${t.reward} parts)`).join(' · ');
-      services.hud?.toast(res.allDone ? `All of today’s goals done! ${goals} · +2 bonus parts` : `Goal complete: ${goals}`);
+      const goals = done.map((t) => `${t.label} (+${t.reward} ${t.reward === 1 ? 'part' : 'parts'})`).join(' · ');
+      services.hud?.toast(res.allDone ? `All of today’s goals done! ${goals} · +2 bonus parts` : `Goal complete! ${goals}`);
     }
     if (res.levelUps?.length) await showLevelUp(res.levelUps);
   }
@@ -750,7 +817,7 @@ export abstract class PlayScene extends Phaser.Scene {
     g.clear();
     if (this.view) {
       this.view.working = this.busy && this.menu.open;
-      this.view.highlight(ring?.target);
+      this.view.highlight(ring?.target, this.menu.open ? this.menu.inset : undefined);
     } else if (ring && ring.target.type !== 'self') {
       const pulse = 0.6 + Math.sin(this.time.now / 220) * 0.2;
       g.lineStyle(2, 0xfff2b0, pulse);

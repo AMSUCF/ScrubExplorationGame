@@ -12,7 +12,7 @@ button.chip.today { border: 0; color: inherit; }
 button.chip.today.done { background: #dfe9c7; }
 .today-list { position: absolute; top: var(--below-inventory, calc(126px + var(--safe-t))); left: calc(10px + var(--safe-l)); width: min(330px, calc(100% - 20px)); padding: 12px 14px; border-radius: 16px; background: #fbf5e6f5; box-shadow: var(--shadow); z-index: 6; pointer-events: auto; }
 .today-list[hidden] { display: none; }
-.today-list h3 { margin: 0 0 6px; font-family: Fraunces, Georgia, serif; font-size: 16px; font-weight: 600; color: #586e4b; }
+.today-list h3 { margin: 0 0 6px; font: 400 16px/1.08 var(--display); color: var(--pine); }
 .today-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .today-list li { display: grid; grid-template-columns: 24px 1fr; column-gap: 8px; align-items: center; font-size: 13px; }
 .today-list li .pictogram { width: 22px; height: 22px; grid-row: span 2; }
@@ -21,24 +21,10 @@ button.chip.today.done { background: #dfe9c7; }
 .hud:has(.today-list:not([hidden])) .journey-hint { display: none; }
 
 /* Morning card */
-.morning .forecast { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
-.morning .forecast span { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; background: #eef2e2; font-size: 13px; color: #5f6f4c; }
-.morning .forecast .pictogram { width: 22px; height: 22px; }
 .morning .season-banner { margin: 8px auto; padding: 10px 12px; border-radius: 14px; background: #fff1cf; font-size: 12px; color: #7a6a3c; max-width: 360px; }
-.morning .season-banner b { display: block; font-family: Fraunces, Georgia, serif; font-size: 18px; color: #6d8158; }
-.morning .goals { text-align: left; max-width: 340px; margin: 10px auto 4px; padding: 10px 12px; border-radius: 14px; background: #f2ecd6; }
-.morning .goals h3 { margin: 0 0 4px; font-size: 12px; }
-.morning .goals li { font-size: 13px; margin: 3px 0; }
-.morning .goals li small { font-size: 12px; }
-.morning .goals .pictogram { width: 18px; height: 18px; }
-.morning .tile.fire { background: #fbe0c8; }
-.morning .tile.edge { background: #ece3d0; }
-.morning .level-line { font-size: 13px; color: #7a6a3c; margin: 6px 0; }
+.morning .season-banner b { display: block; font: 400 18px/1.1 var(--display); color: var(--pine); }
 
 /* Monitor: fire map and edge watch */
-.mon-fire { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #4c6a5e; }
-.mon-fire h3, .mon-edge h3 { color: #e4efcd !important; font-size: 14px !important; text-transform: none !important; letter-spacing: 0 !important; margin: 0 0 6px !important; }
-.mon-fire p, .mon-edge p { color: #a9c5a1; font-size: 13px; margin: 4px 0 8px; }
 .fire-map { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 1px; max-width: 420px; aspect-ratio: var(--ratio); border-radius: 10px; overflow: hidden; background: #1a302b; }
 .fire-map i { display: block; }
 .fire-map .recovering { background: #3f5f4a; }

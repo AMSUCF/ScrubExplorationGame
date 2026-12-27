@@ -1,6 +1,6 @@
 import { artUrl, assetUrl, portraitUrl } from '../art/url';
 import plantSheets from '../art/plantSheets.json';
-import { stage, startCover } from '../three/stage';
+import { stage } from '../three/stage';
 import { cover } from '../three/cover';
 import Phaser from 'phaser';
 import { DOM_ONLY, generateEffectTextures } from '../art/effects';
@@ -27,17 +27,22 @@ export class BootScene extends Phaser.Scene {
    * Art only the DOM shows is fetched by URL after the game starts, so it doesn't hold up the title.
    */
   preload(): void {
-    if (!stage) for (const { key, size } of plantSheets) {
-      this.load.spritesheet('art:' + key, artUrl(key + '.webp'), { frameWidth: size, frameHeight: size });
+    if (!stage) {
+      for (const { key, size } of plantSheets) {
+        this.load.spritesheet('art:' + key, artUrl(key + '.webp'), { frameWidth: size, frameHeight: size });
+      }
+      for (const actor of ['robot', 'jay'] as const) this.load.image(actor + '-portrait', portraitUrl(actor));
     }
     this.load.json('art-manifest', artUrl('manifest.json'));
-    for (const actor of ['robot', 'jay'] as const) this.load.image(actor + '-portrait', portraitUrl(actor));
     for (const { id } of STORY) this.load.binary('voice:' + id, assetUrl(`voices/${id}.mp3`));
     this.load.on('filecomplete-json-art-manifest', (_key: string, _type: string, keys: unknown) => {
       if (!Array.isArray(keys)) return;
-      for (const k of keys) {
-        if (typeof k !== 'string' || DOM_ONLY.has(k) || (stage && k === 'flower_stages')) continue;
-        this.load.image(`art:${k}`, artUrl(k + '.png'));
+      // Three supplies the visible world. Logical sprites can use the existing small
+      // procedural textures for dimensions and state. Cards fetch the real art by URL.
+      if (!stage) {
+        for (const k of keys) {
+          if (typeof k === 'string' && !DOM_ONLY.has(k)) this.load.image(`art:${k}`, artUrl(k + '.png'));
+        }
       }
 
       // Until the manifest has queued every file, Phaser's progress can jump from 100% back to 0%.
@@ -73,10 +78,25 @@ export class BootScene extends Phaser.Scene {
       return url;
     };
 
-    startCover(document.getElementById('game')!);
+    const loading = document.querySelector<HTMLElement>('.app-loading');
+    const preparing = (label: string) => {
+      if (!loading) return;
+      loading.querySelector('#loading-label')!.textContent = label;
+      loading.querySelector('.loading-track')!.removeAttribute('aria-valuenow');
+      loading.querySelector<HTMLElement>('.loading-fill')!.style.removeProperty('transform');
+    };
+    if (stage) {
+      const trail = cover();
+      // Let the driver compile the lighting and material programs together.
+      // Keep the battery moving until the first view can actually be drawn.
+      if (stage.renderer.extensions.has('KHR_parallel_shader_compile')) {
+        preparing('Opening the preserve');
+        await stage.renderer.compileAsync(trail.scene, trail.camera);
+      }
+      stage.display(trail);
+    }
     const saved = loadGame();
     const title = showTitle(!!saved);
-    const loading = document.querySelector<HTMLElement>('.app-loading');
     loading?.remove();
     // The large ground is painted while the title is up (after it has had a frame to appear).
     let groundReady = false;
@@ -99,14 +119,13 @@ export class BootScene extends Phaser.Scene {
     }
     // A very quick tap on a slow device: bring the loading screen back for the last moment.
     if (!groundReady && loading) {
-      loading.querySelector('#loading-label')!.textContent = 'Unrolling the scrub';
-      loading.querySelector('.loading-track')!.removeAttribute('aria-valuenow');
-      loading.querySelector<HTMLElement>('.loading-fill')!.style.removeProperty('transform');
+      preparing('Unrolling the scrub');
       document.body.appendChild(loading);
     }
     await ground;
     loading?.remove();
     startGame(this, choice.start === 'continue' && saved ? saved : newGame(undefined, { tutorial: choice.start === 'new' && choice.tutorial }));
+    if (stage) return;
     // Warm the cache for the DOM-only art, so cards and mini-games open with their pictures ready. One
     // file at a time, the big dig sand last, so the first HUD icons aren't kept waiting on a slow link.
     void (async () => {

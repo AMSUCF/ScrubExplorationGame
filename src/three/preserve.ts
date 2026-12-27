@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { visibleCells } from './visibility';
 import { MAP_H, MAP_W } from '../config';
 import { phaseAt } from '../data/plantCycles';
 import { flowerStage } from '../data/wildflowers';
@@ -108,8 +109,6 @@ function post(s: Shapes, rng: Rng, x: number, y: number, blaze: boolean) {
 export function preserveBoundary(scene: T.Scene, lite: boolean, signMap: T.Texture = preserveSign(), day = 1) {
   const rng = mulberry32(2761);
   const timber = mulberry32(461);
-  const footprint = new T.Box3();
-  const corner = new T.Vector3();
   const frustum = new T.Frustum();
   const projection = new T.Matrix4();
   const plaque = new T.PlaneGeometry(1.91, 0.764);
@@ -178,16 +177,18 @@ export function preserveBoundary(scene: T.Scene, lite: boolean, signMap: T.Textu
     fence.material.side = T.FrontSide;
     const verge = plants.mesh(0, false);
     edge.add(fence, verge);
-    // A strip’s bounding sphere extends far across the field. Use its tight box instead.
     edge.updateMatrixWorld();
-    const bounds = new T.Box3().setFromObject(verge);
+    const railBounds = new T.Box3().setFromObject(fence);
+    const trim = visibleCells(verge, 5);
 
     // The camera orbits outside the field. Fade only a run crossing its sightline
     // to the bot, leaving both adjoining runs visible when looking along the rails.
     const distance = (p: T.Vector3) => dx * (p.z - z) - dz * (p.x - x);
     const cross = new T.Vector3();
     return (bot: T.Vector3, camera: T.Vector3) => {
-      verge.visible = footprint.intersectsBox(bounds) && frustum.intersectsBox(bounds);
+      trim(frustum);
+      // Leave room for low, oblique shadows from rails near the bot.
+      fence.visible = frustum.intersectsBox(railBounds) || (!lite && railBounds.distanceToPoint(bot) < 18);
       // Trace from the nearest wheel to the eye. Plaques stand proud of the posts.
       cross.set(bot.x + dz * 0.32, bot.y, bot.z - dx * 0.32);
       const a = distance(cross) - signFace, b = distance(camera) - signFace;
@@ -211,14 +212,6 @@ export function preserveBoundary(scene: T.Scene, lite: boolean, signMap: T.Textu
     };
   });
   return (bot: T.Vector3, camera: T.PerspectiveCamera) => {
-    // Bound the camera's footprint just below the lowest sand. In overhead
-    // views this skips the strips beyond the visible ground.
-    footprint.makeEmpty().expandByPoint(camera.position);
-    for (let x = -1; x <= 1; x += 2) for (let y = -1; y <= 1; y += 2) {
-      corner.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
-      const t = corner.y < 0 ? (camera.position.y + 1) / -corner.y : camera.far;
-      footprint.expandByPoint(corner.multiplyScalar(Math.min(t, camera.far)).add(camera.position));
-    }
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const update of runs) update(bot, camera.position);
   };

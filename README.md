@@ -22,16 +22,17 @@ Before you press **Play**, try tapping Scrub Bot, the jay, the gopher tortoise a
 
 Each new game opens with a Florida scrub-jay, an acorn and a call for help. Watch for the white plumes of cogongrass. You’ll see them again near the pod. Pause the story to read, use the gold arrow to move ahead, or choose **Skip**. Keyboard players can use **Space**, **Right Arrow** and **Esc**. Choose **Story** on the title screen to watch again without changing your save.
 
-New players can choose **Show me around** for a guided first three days. Follow the tapping hand and highlighted buttons to restore the rosemary, care for seedlings and meet the neighbors. You can tuck away the coach, skip it, or resume it from **Pause**. Choose **I know the way** to explore with short hints instead.
+New players can choose **Show me around** for a guided first three days. Follow the tapping hand and highlighted buttons to restore the rosemary, care for seedlings and meet the neighbors. You can tuck away the coach, skip it, or resume it from **Menu**. Choose **I know the way** to explore with short hints instead.
 
 - Tap or click the ground to drive. Hold and drag to steer. Keyboard players can use WASD or the arrow keys.
 - Tap any plant, animal or object to approach and see its actions. In free play, the yellow **!** guides your first few discoveries. **E** or **Space** selects a nearby object, **1–9** picks an action, and **Esc** closes the tray.
-- Use the curved arrows to turn or the magnifier to cycle through three distances. On a keyboard, use **Q** and **R** to turn and **V** to change view. Right-drag and the scroll wheel give finer control.
+- Outside in 3D, pinch to zoom and slide two fingers sideways to turn. The curved arrows turn the camera and the magnifier cycles between the normal, close and overhead views. You can also right-drag and scroll, or use **Q** and **R** to turn and **V** to change view.
 - In 3D, roll right from the pod and tap the **Cypress Pond** sign beside the wildlife pad. Scrub Bot will drive onto the boardwalk. Try the same view during a shower, at dusk, and after the cypress trees turn copper. The [field photos](docs/FIELD_REFERENCES.md) show what inspired the sand, plants, and water.
-- Choose **Scan**. In the discovery card or field guide (**G**), select **Look in 3D** to turn a specimen and look for its identifying features. Drag the model or press the turn buttons. **See illustration** restores the painted view.
-- Choose **Listen** or the small speaker on a card to hear it again. Press **Stop** to keep reading at your own pace. The **Voices** switch under **Pause** works independently of music and sounds.
+- Choose **Scan** to add a page to the field guide (**G**). Choose **Guide page** beside a find to go straight to its entry. Use **My finds** to filter the guide. In the hosted game, scroll to **Field activities** for the Cypress Pond notebook and four printable guides. Open **Look in 3D** on a discovery or guide page, then drag to turn and tilt the model. Pinch or scroll to zoom, and slide two fingers or Shift-drag to pan. The center button resets the view. With the model focused you can use the arrows, **+**, **−** and **Home**. Use **See illustration** to return to the page.
+- Spread two fingers on a guide page to enlarge the text. Pinch back to normal size before using the 3D camera or rotating a specimen.
+- Choose **Listen** or the small speaker on a card to hear it again. Press **Stop** to keep reading at your own pace. The **Voices** switch under **Menu** works independently of music and sounds.
 - The backpack shows what you’re carrying, how much of the habitat you’ve restored, the weather and your level. Its counter shows how full the litter bag is. Tap the leaf with a question mark to reopen a field hint.
-- For a clear view, choose **Pause** and **Hide controls**, or press **H**. Tap the eye or press **H** again to bring the tools back. Choosing an action also brings them back.
+- For a clear view, choose **Menu** and **Hide controls**, or press **H**. Tap the eye or press **H** again to bring the tools back. Choosing an action also brings them back.
 - Tap **Today** to see three daily goals. Tap Scrub Bot to plant a seedling or head home. Use **Rest** in the pod to start a new day.
 
 The game saves automatically in your browser using the original save format. Keep the same site and browser profile to continue an existing game. A downloaded copy has separate local storage. Browser support for saving on local files varies.
@@ -84,7 +85,7 @@ Scrub Bot and the jay use two English voices from [Pocket TTS](https://huggingfa
 - **Animals:** a call for every animal (the scrub-jay's raspy *shreep*, a meow, tegu hiss, mouse squeaks…), played on sightings, scans, thought bubbles and captures.
 - **Actions:** each one has its own sound.
 
-The yellow horn mutes all three channels and restores the individual choices when you unmute. Choosing **Listen** while voices are off turns them back on.
+The **Sound** button mutes all three channels and restores the individual choices when you unmute. Choosing **Listen** while voices are off turns them back on.
 
 ## Develop
 
@@ -96,6 +97,9 @@ npm run build      # typecheck + production build into dist/
 npm run standalone # also creates dist/Scrub-Bot-3D.html with scripts, art and fonts embedded
 npm run standalone:smoke # after standalone: offline launch, camera controls, specimens and saves
 npm run smoke      # after build: Playwright drives the game in a phone viewport, screenshots → screenshots/
+npm run field:smoke # after build: multi-touch driving, camera, guide, specimen controls and pod on a rotating phone
+npm run profile    # after build: title requests, frame times and render work across five repeatable views
+npm run profile -- --phone # repeat at 390 × 844 CSS pixels, DPR 2
 npm run audio      # renders every sound offline, checks none is silent or clipping, writes WAV previews
 npm run art:render # renders the loading scene, portraits, icons, robot frames and covers from Three.js
 npm run art:build  # rebuilds the other PNGs from retained illustration and vector sources
@@ -109,10 +113,18 @@ FLAT=1 npm run restoration:smoke # run the same gestures on the illustrated vers
 FLAT=1 npm run seasons:smoke
 npm run mission:smoke     # after build: loading, character portraits, story controls, replay and saved progress
 npm run tutorial:smoke    # after build: plays the whole tutorial with real taps on a phone, then desktop, landscape and small-phone layouts, tuck/skip/resume, reload and Start fresh
-npm run readability:smoke # after build: measures every visible text on 17 screens at 8 window sizes (320px phone to 1920px desktop); --report prints every size
+npm run readability:smoke # after build: measures every visible text on 18 screens at 8 window sizes (320px phone to 1920px desktop); --report prints every size
 ```
 
-The browser checks require Playwright and Chromium. Add `?debug` to inspect `window.__game`, `window.__stage()` and `window.__systems` in the console. The stage is undefined in the illustrated view.
+The browser checks require Playwright and Chromium. When using a managed browser that blocks local file URLs, run `NO_FILE_URLS=1 npm run standalone:smoke` to test the exported HTML from memory in an offline tab. Run `npm run build` again after the standalone export to restore the split bundles used by the website.
+
+Add `?debug` to inspect `window.__game`, `window.__stage()` and `window.__systems` in the console. The stage is undefined in the illustrated view.
+
+### Performance checks
+
+Compare profiles on the same device with the same driver and viewport. The profiler samples actual submissions to Three.js after moving the camera. Counts include shadow and water passes. A software WebGL driver can help compare geometry and startup costs, but its frame times do not predict speed on a physical phone. On a phone, [open the game with `?fps`](https://anastasiasalter.net/ScrubExplorationGame/?fps) and tap the backpack to see the current 3D submission rate and render resolution. This readout stays local. With `?debug`, the console also exposes `__stage().frames.fps` and `__stage().frames.scale` while driving.
+
+The 3D game skips the illustrated sprite pack at startup and keeps its input canvas at one pixel per CSS pixel. The title targets 30 fps at rest and the field targets 60. Under sustained load the renderer steps down the 3D buffer resolution, then restores it gradually when frame times improve. Touch coordinates and text stay at the same size. Simulation uses bounded steps to keep driving responsive on slow frames.
 
 ### Recording new lines
 

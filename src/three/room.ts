@@ -8,6 +8,7 @@ import { PlayView, targetKey } from './play';
 import { contact, group, Point, polar, Shapes } from './shapes';
 import { landscapeLighting } from './landscape';
 import { plant } from './flora';
+import { podGarden } from './podGarden';
 
 const wood = 0xb9733e,
   cream = 0xffedc6,
@@ -176,6 +177,9 @@ function furnishing(s: Shapes, item: HomeItem, state: GameState) {
 }
 
 export class Room extends PlayView {
+  private center = new T.Vector3();
+  private goal = new T.Vector3();
+  private distance = 0;
   private size: (typeof ROOM_SIZES)[number];
   constructor(
     private state: GameState,
@@ -189,7 +193,11 @@ export class Room extends PlayView {
     light.sky.visible = false;
     light.follow(w / 2, h / 2);
     light.fog.density = 0;
-    this.scene.background = new T.Color(0x244641);
+    this.scene.background = new T.Color(0x103734);
+    light.back.position.set(2, 3, 6);
+    light.back.color.set(0xffedc4);
+    light.back.intensity = 1.4;
+    podGarden(this.scene, w, h, state.day, this.shade);
     this.scene.add(shell(w, h));
     this.camera.fov = 30;
     state.returned.forEach((sp, i) => {
@@ -266,10 +274,25 @@ export class Room extends PlayView {
     // Keep the table and door clear of the toolbar in a short, wide viewport.
     const usable = Math.max(h * 0.42, Math.max(h * 0.59, h - 184) - this.coachHeight);
     const span = this.coachAtSide ? w * 0.65 : w;
-    const distance = Math.max(((width + 0.6) * h) / span, ((depth + 0.5) * h) / usable) * 1.94 + 2.55;
-    const z = (depth + 2) / 2;
-    this.camera.position.set(width / 2, distance * 0.677, z + distance * 0.736);
-    this.camera.lookAt(width / 2, 1.12, z);
+    let distance = Math.max(((width + .24) * h) / span, ((depth + .4) * h) / usable) * 1.84 + 2.46;
+    this.goal.set(width / 2, 1.12, (depth + 2) / 2);
+    // The whole room is a map. Zoom into the selected work area so the
+    // items in a tray, the cradle and even individual seeds are readable.
+    const hit = this.inspecting;
+    if (hit) {
+      this.goal.copy(hit.root.position);
+      this.goal.y += Math.max(.18, hit.height * .53);
+      const visibleWidth = Math.max(w * .47, w - (this.tray?.right ?? 0));
+      const visibleHeight = Math.max(h * .42, h - this.headroom - (this.tray?.bottom ?? 0));
+      distance = Math.min(distance, Math.max(10, 8.3 * h / visibleWidth, 5.9 * h / visibleHeight));
+    }
+    const factor = !this.distance || this.ease === 1 ? 1 : this.ease * .86;
+    this.distance += (distance - this.distance) * factor;
+    this.center.lerp(this.goal, factor);
+    this.camera.position.copy(this.center);
+    this.camera.position.y += this.distance * .677 - 1.12;
+    this.camera.position.z += this.distance * .736;
+    this.camera.lookAt(this.center);
     this.finish(t);
   }
 }

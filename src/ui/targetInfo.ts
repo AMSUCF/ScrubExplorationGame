@@ -1,10 +1,48 @@
 import { LINES, type Clip } from '../data/lines';
+import { ICON } from '../data/icons';
 import { INVASIVE_PLANTS, speciesName } from '../data/species';
 import { ZONE_NAME } from '../data/map';
-import { Target, isRegrowing } from '../systems/actions';
+import { type Action, type Target, isRegrowing } from '../systems/actions';
 import { FIRE_STATE_INFO, areaAge, fireState, fuelAge, zoneOf } from '../systems/fire';
 import { GameState, isChoked } from '../systems/state';
 import { chokingVines } from '../data/visuals';
+
+/** The same icon can mean different things at different stations. Tell
+ * players what they can do next, even on touch screens without tooltips. */
+export function blocked(a: Action): string {
+  if (a.needLevel) return `Unlocks at level ${a.needLevel}.`;
+  if (a.blockTex) {
+    const animal = speciesName(a.blockTex);
+    return `Help the ${a.blockTex === 'jay' ? animal : animal.toLowerCase()} return first.`;
+  }
+  if (a.block === ICON.battery) return 'Recharge at your pod.';
+  switch (a.verb) {
+    case 'ignite':
+      if (a.block === ICON.wait) return 'This patch just burned. Let it grow back.';
+      if (a.block === ICON.bang) return 'There’s no dry fuel here.';
+      return 'Wait for a clear, foggy or frosty day.';
+    case 'contain': return 'The water tank refills overnight.';
+    case 'recycle': return 'Your bag is empty. Pick up some litter first.';
+    case 'sort': return 'Bring at least two pieces of litter to sort.';
+    case 'dropoff': return 'Bring an invasive animal here for pickup.';
+    case 'scope': return 'You peeked in today. Let them rest.';
+    case 'upgrade':
+      if (a.block === ICON.parts) return `You need ${a.parts} recycled parts.`;
+      if (a.param === 'slots' || a.param === 'vase') return 'No more room in this pod.';
+      return 'Already at the biggest size.';
+    case 'sow': return 'Collect seeds from a native plant.';
+    case 'arrange': return 'Snip a sprig from a native plant.';
+    case 'water': return 'Already watered. Check back tomorrow.';
+    case 'collect':
+      if (a.block === ICON.sad) return 'Clear the weeds around this plant.';
+      if (a.block === ICON.wait) return 'Give this plant time to grow.';
+      return 'You collected seeds here today.';
+    case 'snip': return 'One sprig per plant each day.';
+    case 'capture': return a.block === ICON.jar ? 'Take your full jar to the pickup pad.' : 'Take your crate to the pickup pad.';
+    case 'plant': return 'Choose open sand outside the clearing.';
+    default: return a.block === ICON.bag ? 'Make room in your bag at the recycler.' : 'Try again later.';
+  }
+}
 
 /** "Last burned 34 days ago · Ready for fire" for the ground under a tile. */
 export function burnHistory(s: GameState, tx: number, ty: number, age = areaAge(s, tx, ty)): string {

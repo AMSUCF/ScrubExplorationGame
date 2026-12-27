@@ -377,6 +377,11 @@ export function plant(kind: PlantForm, id: number, options: PlantOptions = {}) {
   else if (kind === 'pine') sandPine(s, rng, p, 4.8, phase);
   else if (kind === 'wiregrass') wiregrass(s, rng, p, 1.32, phase);
   else if (juvenile) sapling(s, kind, !!charred, phase);
-  else tree(s, rng, kind, options.stems ?? (kind === 'thicket' ? 2 : 3), lite, phase, options.olderOnLeft);
+  else {
+    const branches = tree(s, rng, kind, options.stems ?? (kind === 'thicket' ? 2 : 3), lite, phase, options.olderOnLeft);
+    const mesh = s.mesh();
+    mesh.geometry.userData.branches = branches;
+    return mesh;
+  }
   return s.mesh();
 }

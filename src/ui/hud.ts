@@ -16,6 +16,7 @@ import { GameState, NATIVE_PLANTS } from '../systems/state';
 import { tutorialActive } from '../systems/tutorial';
 import { services } from '../services';
 import { renderIcons } from './icons';
+import { stage } from '../three/stage';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -49,6 +50,7 @@ export class Hud {
   private packPanel: HTMLElement;
   private contents: HTMLElement;
   private weather: HTMLElement;
+  private frameStats?: HTMLElement;
   private rank: HTMLElement;
   private alert: HTMLElement;
   private greeting: HTMLElement;
@@ -77,6 +79,7 @@ export class Hud {
     battery.setAttribute('role', 'meter');
     battery.setAttribute('aria-label', 'Battery');
     this.batteryFill = el('div', 'battery-fill', battery);
+    battery.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 16 20" aria-hidden="true"><path fill="currentColor" d="M8 1h6L9 8h6L4 20l2-8H1Z"/></svg>');
     this.batteryText = el('span', 'battery-text', battery);
     this.dayText = el('div', 'day', status);
     const level = el('div', 'level', status);
@@ -110,6 +113,9 @@ export class Hud {
     const zb = el('div', 'zone-bar', this.zoneWrap);
     this.zoneFill = el('div', 'zone-fill', zb);
 
+    if (stage && new URLSearchParams(location.search).has('fps')) {
+      this.frameStats = el('div', 'frame-stats', this.packPanel);
+    }
     this.weather = el('div', 'weather', this.packPanel);
     this.rank = el('div', 'rank', this.packPanel);
     const bar = el('div', 'level-bar', this.packPanel);
@@ -126,7 +132,7 @@ export class Hud {
     guide.dataset.hud = 'guide';
     this.guideBadge = el('span', 'badge', guide);
     guide.addEventListener('click', cb.onGuide);
-    const sound = tool(buttons, 'Sound', horn);
+    const sound = tool(buttons, 'Sound', horn + '<small>Sound</small>');
     const paintSound = () => {
       sound.setAttribute('aria-pressed', String(audio.soundOn));
     };
@@ -136,7 +142,7 @@ export class Hud {
       audio.unlock();
       audio.toggleAll();
     });
-    tool(buttons, 'Menu', pause).addEventListener('click', cb.onMenu);
+    tool(buttons, 'Menu', pause + '<small>Menu</small>').addEventListener('click', cb.onMenu);
     this.tasks = el('div', 'today-list', this.root);
     this.togglePanel();
     this.packButton.addEventListener('click', () => {
@@ -320,6 +326,13 @@ export class Hud {
     }
     if (this.packPanel.hidden) return;
 
+    if (this.frameStats && stage) {
+      const { width, height } = stage.renderer.domElement;
+      const fps = stage.frames.fps;
+      const stats = `3D · ${fps ? fps + ' fps' : 'Measuring…'} · ${width} × ${height}`;
+      if (this.frameStats.textContent !== stats) this.frameStats.textContent = stats;
+    }
+
     // Scoring a habitat visits every native plant. Do that work only while the pack is open.
     const health = zone === 'base' ? null : zoneHealth(state, zone);
     this.set('zone', `${zone}:${health}:${state.location}`, () => {
@@ -362,14 +375,17 @@ export class Hud {
     this.toastTimer = window.setTimeout(() => { this.message.hidden = true; this.toastTimer = null; }, 5500);
   }
 
-  /** The HUD outlives the play scenes. Keep the previous run's messages out of a fresh game. */
-  resetForNewGame(): void {
+  private clearMessage(): void {
     if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
-    stopReading(this.root);
     this.toastTimer = null;
-    this.state = undefined;
     this.message.hidden = true;
     this.message.textContent = '';
+  }
+
+  resetForNewGame(): void {
+    this.clearMessage();
+    stopReading(this.root);
+    this.state = undefined;
     this.togglePanel();
     this.expandHint(false);
     this.setWork(null);
@@ -385,6 +401,9 @@ export class Hud {
   }
 
   setVisible(on: boolean): void {
+    // The HUD outlives the scenes. An outdoor goal announcement would
+    // otherwise cover the door when a player rolls straight into the pod.
+    this.clearMessage();
     this.hideControls(false);
     this.togglePanel();
     this.root.classList.toggle('hidden', !on);

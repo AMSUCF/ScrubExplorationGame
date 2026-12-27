@@ -19,18 +19,20 @@ try {
   page.on('request', r => { if (r.url().includes('/voices/')) requests.push(r.url().split('/').pop()); });
   const button = name => page.getByRole('button', { name, exact: true });
   const speaker = selector => page.locator(selector + ' [data-listen]');
+  // Web Audio keeps playing while the driver is preparing a scene.
+  // Sample sound independently of RAF or a whole line can pass between frames.
   const speaking = selector => page.waitForFunction(s => {
     const active = document.querySelectorAll('[data-listen].is-reading');
     return active.length === 1 && active[0].closest(s) && window.__audio.dialogue.level > 0.01;
-  }, selector, { timeout: 12000 });
+  }, selector, { polling: 50, timeout: 12000 });
   const quiet = () => page.waitForFunction(() => !window.__audio.dialogue.source && !document.querySelector('.is-reading'));
   const shot = name => page.screenshot({ path: 'screenshots/reading-' + name + '.png' });
   await page.goto('http://localhost:' + port + '/?debug&flat');
-  await button('Start').waitFor();
+  await button('Play').waitFor();
   assert.deepEqual(requests.slice().sort(), ['acorn.mp3', 'arrival.mp3', 'grass.mp3', 'nest.mp3', 'restore.mp3']);
-  await button('Start').tap();
+  await button('Play').tap();
   await speaking('.begin');
-  await button('Start with the tutorial').tap();
+  await button('Show me around').tap();
   await button('Skip intro').tap();
   await speaking('.coach');
   await speaker('.coach').tap();
@@ -45,7 +47,7 @@ try {
   await button('Voices').tap();
   assert.deepEqual(await page.evaluate(() => [window.__audio.voiceOn, window.__audio.sfxOn, window.__audio.musicOn]), [false, true, true]);
   await shot('settings');
-  await button('Resume').tap();
+  await button('Keep exploring').tap();
   await button('Sound').tap();
   await button('Sound').tap();
   await page.reload();

@@ -50,48 +50,65 @@ function bidens(x: number, y: number, size: number) {
   </g>`;
 }
 
-export const scrubLogo = `<svg class="scrub-logo" viewBox="0 0 560 370" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+
+/** A receding park trail, fan palms and a pair of jays at sunrise. The mark
+ * repeats on the entry sign and the robot's field instruments. */
+export const preserveMark = `<g stroke="none">
+  <circle cy="-5" r="54" fill="#ffad38"/>
+  <path fill="#ffda61" d="M-53 -13A54 54 0 0 1 53 -13Z"/>
+  <path d="M-115 -12H-23M42 -17H90M-53 -1H84" stroke="#fff2ab" stroke-width="5"/>
+  <path d="M-141 29Q-99 -20 -60 7Q-45 -7 -14 9Q3 -1 26 9Q70 -21 105 18L143 19V60H-141Z" fill="#6f9f54"/>
+  <path d="M-133 31Q-79 7 -53 20Q-11 6 40 21Q73 -3 121 26L131 60H-140Z" fill="#2a7560"/>
+  <path d="M-10 10Q34 12 10 21Q-7 28 52 38L-19 39Q-25 26 2 20Q26 14 -10 10" fill="#ffeead"/>
+  ${[-1,1].map(s => `<g transform="scale(${s} 1) translate(75 30)" fill="#103e39">
+    ${Array.from({length:11},(_,j)=>`<path transform="rotate(${j*16-84})" d="M0 5Q-14 -26 1 ${-57-(j%3)*7}Q13 -27 0 5"/>`).join('')}
+    <path d="M-30 -14Q-18 -54 27 -76L-20 -16M5 -12Q33 -54 64 -49L9 -6M18 1Q50 -18 68 -8L25 13"/>
+  </g>`).join('')}
+  <path fill="none" d="M-28 -39Q-18 -42 -11 -33Q-6 -45 6 -44M8 -24Q16 -25 20 -18Q25 -26 32 -26" stroke="#124540" stroke-width="4"/>
+</g>`;
+
+function rivet(x: number, y: number, a: number) {
+  return `<g transform="translate(${x} ${y}) rotate(${a})" stroke="#0d3333" stroke-width="3">
+    <circle r="8.5" fill="#92b6a0"/><path d="M-7 -2A7 7 0 0 1 7 -2" fill="#fff2cd" stroke="none"/>
+    <path d="M-4 0H4"/>
+  </g>`;
+}
+const badge = 'M22 156 Q22 131 48 126 L129 108 Q149 91 176 86 Q305 -42 444 86 Q472 92 491 108 L572 126 Q598 131 598 156 L585 339 Q584 368 564 378 L541 390 L541 427 Q541 445 521 447 L352 459 L310 480 L268 459 L99 447 Q79 445 79 427 L79 390 L56 378 Q36 368 35 339Z';
+export const scrubLogo = `<svg class="scrub-logo" viewBox="0 0 620 500" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
   <defs>
+    <linearGradient id="park-enamel" x2="0" y2="1">
+      <stop stop-color="#267965"/><stop offset=".75" stop-color="#124b43"/><stop offset="1" stop-color="#103c39"/>
+    </linearGradient>
     <linearGradient id="sprout-paint" x2="0" y2="1">
-      <stop stop-color="#fff997"/><stop offset=".4" stop-color="#dff155"/><stop offset=".81" stop-color="#9fda32"/><stop offset="1" stop-color="#62b538"/>
+      <stop stop-color="#fffff3"/><stop offset=".48" stop-color="#fff9db"/><stop offset="1" stop-color="#ffdd8b"/>
     </linearGradient>
     <linearGradient id="sun-paint" x2="0" y2="1">
-      <stop stop-color="#ffec76"/><stop offset=".42" stop-color="#ffbc24"/><stop offset=".79" stop-color="#ff871d"/><stop offset="1" stop-color="#f55819"/>
+      <stop stop-color="#fff198"/><stop offset=".44" stop-color="#ffcb35"/><stop offset=".75" stop-color="#ffaa1a"/><stop offset="1" stop-color="#ff791c"/>
     </linearGradient>
   </defs>
-  <g class="sprout">${leaves(468, 83, 39, .94)}</g>
-  ${leaves(101, 204, -41, 1.06)}
-  ${leaves(455, 225, 86, 1.03)}
-  ${word([['S', 29, 53, -12, 1.04], ['C', 126, 39, -7, .96], ['R', 216, 23, -1], ['U', 313, 31, 4, .97], ['B', 414, 52, 13]], 'url(#sprout-paint)', '#19775a')}
-  ${word([['B', 81, 166, -9, 1.22], ['O', 202, 164, 3, 1.24], ['T', 341, 168, 9, 1.17]], 'url(#sun-paint)', '#b6311a')}
-  ${bidens(80, 212, .71)}
-  ${bidens(451, 276, .76)}
-  <g transform="translate(280 247) rotate(7)" stroke="#4d351d" stroke-width="3">
-    ${[38, 133, 218, 318].map(a => `<g transform="rotate(${a}) translate(0 -56)"><circle r="7" fill="#d1e7d9"/><path d="M-3 -2L3 2"/></g>`).join('')}
+  <path d="${badge}" transform="translate(0 9)" stroke="#082c2d" stroke-width="16" fill="#124441"/>
+  <path d="${badge}" stroke="#0a3234" stroke-width="22" fill="none"/>
+  <path d="${badge}" stroke="#ffbe52" stroke-width="10" fill="url(#park-enamel)"/>
+  <path d="${badge}" transform="translate(13 12) scale(.958 .949)" stroke="#ffe194" stroke-width="3.7" fill="none"/>
+  <g class="sprout" transform="translate(310 101)">${preserveMark}</g>
+  <path d="M48 218Q177 144 317 170T568 217V324L310 452L51 325Z" fill="#103c39"/>
+  <g transform="translate(17 60) scale(1.04 .956)">
+    ${leaves(96, 220, -46, 1.1)}
+    ${leaves(451, 214, 71, 1.17)}
+    ${word([['S', 22, 67, -13, 1.06], ['C', 124, 49, -8, .98], ['R', 219, 37, -1], ['U', 316, 41, 4], ['B', 417, 62, 13, 1.04]], 'url(#sprout-paint)', '#c78035')}
+    ${word([['B', 90, 178, -8, 1.14], ['O', 203, 169, 2, 1.19], ['T', 338, 178, 7, 1.1]], 'url(#sun-paint)', '#c24916')}
+    ${bidens(74, 248, .74)}${bidens(50, 284, .43)}
+    ${bidens(481, 264, .83)}${bidens(510, 228, .48)}
+    <g transform="translate(280 248) rotate(5)">
+      ${[40, 136, 220, 318].map(a => `<g transform="rotate(${a}) translate(0 -54) scale(.7)">${rivet(0,0,24)}</g>`).join('')}
+    </g>
   </g>
+  <path d="M98 395Q310 382 522 395V432Q310 448 98 432Z" fill="#113d3a"/>
+  ${rivet(115,415,-36)}${rivet(505,415,35)}
+  <text x="310" y="425" text-anchor="middle" textLength="331" lengthAdjust="spacingAndGlyphs" font-family="Nunito,sans-serif" font-size="25" font-weight="1000" letter-spacing="1.7" fill="#fff2c1">FLORIDA SCRUB PRESERVE</text>
+  <path fill="#fbb543" d="M300 451L310 463L320 451Z"/>
 </svg>`;
 
-/** A cut plank. Text is live HTML to keep confirmation and translation independent of the drawing. */
-export const waymark = `<svg class="waymark" viewBox="0 0 356 120" preserveAspectRatio="none" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
-  <path fill="#693420" stroke="#2f251f" stroke-width="8" d="M12 22L292 12L347 60L344 76L287 115L11 111L7 94Z"/>
-  <path fill="#e49039" stroke="#41251c" stroke-width="6" d="M11 14L82 16L93 21L100 15L278 14L278 5L347 60L283 103L282 96L31 98L8 94L11 59L22 54L9 50Z"/>
-  <path fill="#ffbc58" d="M14 18L81 20L93 25L101 19L282 18L282 12L339 60L286 88L23 91L30 56L18 48Z"/>
-  <path class="grain" stroke="#c27428" stroke-width="3" fill="none" d="M15 72Q59 76 93 70T201 74T305 66M22 34Q62 36 82 30M155 27L231 24Q275 23 308 47M296 53L325 58M35 87Q133 77 164 87M219 84L287 79M35 49L75 51"/>
-  <path stroke="#ffe495" stroke-width="4" fill="none" d="M20 20L76 23M116 21L150 21M162 20L280 20L281 14L328 50"/>
-  ${[38, 291].map((x,i)=>`<g class="bolt" transform="translate(${x},57) rotate(${i ? 31 : -35})">
-    <circle r="10" fill="#69371e"/><circle cy="-2" r="8" fill="#929784" stroke="#463f33" stroke-width="2"/>
-    <path d="M-4 -2H4" stroke="#384342" stroke-width="3"/><path d="M-3 -6H1" stroke="#fcf5ca" stroke-width="2"/>
-  </g>`).join('')}
-</svg>`;
-
-export const post = `<svg class="signpost" viewBox="0 0 245 150" aria-hidden="true" stroke-width="5" stroke="#472519" stroke-linejoin="round" stroke-linecap="round">
-  <ellipse cx="118" cy="132" rx="108" ry="9" stroke="none" fill="#924b28" opacity=".36"/>
-  <path fill="#95532c" d="M98 10L107 133L143 130L146 9Z"/>
-  <path stroke-width="3" fill="#cb7337" d="M98 9L109 132L134 130L134 9Z"/>
-  <path stroke-width="2" stroke="#824326" d="M110 46L114 97M122 105L123 28M127 66L129 120"/>
-  ${leaves(87,132,-35,.6)}${leaves(168,132,48,.68)}
-  ${bidens(71,105,.5)}${bidens(196,90,.35)}
-</svg>`;
 
 function tool(body: string) {
   return `<svg aria-hidden="true" viewBox="0 0 80 80" fill="none" stroke="#182f30" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;

@@ -41,7 +41,7 @@ try {
       const range = document.createRange();
       range.selectNodeContents(document.querySelector('.title h1'));
       const lettering = range.getBoundingClientRect();
-      return (leaf.right < controls.left || leaf.top > controls.bottom) &&
+      return (leaf.right < controls.left || leaf.top > controls.bottom || leaf.bottom < controls.top) &&
         start.left >= 0 && start.right <= innerWidth && start.top >= 0 && start.bottom <= innerHeight &&
         headline.top >= 0 && headline.bottom < start.top && lettering.right <= innerWidth && document.documentElement.scrollWidth === innerWidth;
     });
@@ -63,8 +63,8 @@ try {
   await sound.click();
   assert.notEqual(await sound.getAttribute('aria-pressed'), before, 'Title sound toggle did not change');
   await sound.click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.getByRole('button', { name: 'I know the way', exact: true }).click();
   await page.getByRole('button', { name: 'Skip intro', exact: true }).click();
   await page.waitForFunction(() => window.__game.scene.isActive('World'));
   await page.waitForFunction(() => !window.__game.scene.getScene('World').cameras.main.fadeEffect.isRunning);
@@ -79,7 +79,7 @@ try {
     return g.cache.json.get('art-manifest').filter(k => !k.startsWith('room') && !k.startsWith('ground_') && !domOnly.includes(k) && !g.textures.exists(k));
   }, domOnly);
   assert.deepEqual(missing, [], 'Production illustrations missing Phaser textures');
-  // They are fetched one at a time after Start; give the last (the large dig sand) a moment.
+  // They are fetched one at a time after Play; give the last (the large dig sand) a moment.
   const isFetched = (k) => [...fetched].some((path) => path.endsWith(`/art/${k}.png`));
   for (let i = 0; i < 100 && !domOnly.every(isFetched); i++) await page.waitForTimeout(100);
   const unfetched = domOnly.filter((k) => !isFetched(k));
@@ -183,7 +183,7 @@ try {
   assert(await page.getByRole('button', { name: 'Continue', exact: true }).isVisible(), 'Back from the begin card left the title');
   await page.getByRole('button', { name: 'New game', exact: true }).click();
   await page.getByRole('button', { name: 'Tap again to reset', exact: true }).click();
-  await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+  await page.getByRole('button', { name: 'I know the way', exact: true }).click();
   await page.waitForFunction(() => window.__game.scene.isActive('Intro'));
 
   // Low-memory devices and the Canvas renderer keep the 1× ground; it must still fill the world.
@@ -199,8 +199,8 @@ try {
     p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
     await p.addInitScript(init);
     await p.goto('http://localhost:4175/?debug' + (name === 'low-memory' ? '&flat' : ''));
-    await p.getByRole('button', { name: 'Start', exact: true }).click();
-    await p.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+    await p.getByRole('button', { name: 'Play', exact: true }).click();
+    await p.getByRole('button', { name: 'I know the way', exact: true }).click();
     await p.getByRole('button', { name: 'Skip intro', exact: true }).click();
     await p.waitForFunction(() => window.__game.scene.isActive('World'));
     const ground = await p.evaluate(() => {

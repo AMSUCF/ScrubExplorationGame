@@ -116,20 +116,6 @@ export class FireFx {
     }
   }
 
-  get count(): number {
-    return this.flames.size;
-  }
-
-  /** Nearest flame to a point (for the HUD arrow and crackle volume). */
-  nearest(x: number, y: number): { x: number; y: number; d: number } | null {
-    let best: { x: number; y: number; d: number } | null = null;
-    for (const v of this.flames.values()) {
-      const d = Math.hypot(v.flame.x - x, v.flame.y - y);
-      if (!best || d < best.d) best = { x: v.flame.x, y: v.flame.y - 12, d };
-    }
-    return best;
-  }
-
   update(dt: number): void {
     const t = this.scene.time.now / 1000;
     let i = 0;

@@ -41,8 +41,8 @@ try {
   };
   const work = () => page.evaluate(() => window.__game.scene.getScene('World').state.entities.find(e => e.kind === 'invasivePlant' && e.tx === 31 && e.ty === 28)?.care);
   await page.goto(`http://localhost:${port}/${debug}`);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.getByRole('button', { name: 'I know the way', exact: true }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await page.waitForFunction(() => window.__game.scene.isActive('World'));
   await page.waitForTimeout(500);
@@ -64,7 +64,7 @@ try {
   assert.match(await page.locator('.care-feedback').textContent(), /The branch is safe! Try a short swipe/);
   await touch({ x: 114, y: 346 }, { x: 162, y: 346 });
   assert.deepEqual((await work()).cuts, [0]);
-  await page.getByRole('button', { name: 'Pause vine care' }).click();
+  await page.getByRole('button', { name: 'Save & leave vine care' }).click();
   assert.equal(await page.evaluate(() => window.__game.scene.getScene('World').state.battery), before);
   await checkReturn(page);
   await page.reload();

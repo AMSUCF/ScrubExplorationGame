@@ -48,7 +48,7 @@ function clearing(scene: T.Scene) {
       wildflower(brush, tall ? 'goldenrod' : 'bidens', [x, 0, z], (tall ? 0.58 : 0.28) + rng() * 0.26, rng() * tau);
     }
   }
-  for (let i = 0; i < 105; i++) pebbles(brush, rng, [rng() * 5 - 2.5, 0, rng() * 3 - 1.3], 0.34);
+  for (let i = 0; i < 105; i++) pebbles(brush, rng, [rng() * 5 - 2.5, 0, rng() * 3 - 1.3], 0.34, () => 0);
   scene.add(brush.mesh());
   // Different edges of the same clearing frame the jay and the lander.
   const banks = [-1, 1].map((side) => {

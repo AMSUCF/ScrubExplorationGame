@@ -1,6 +1,6 @@
-import { eye, waymark } from '../art/trail';
-import { portraitUrl } from '../art/url';
-import { meetFriends, welcome } from './title';
+import { eye, helpLeaf, notebook, pack, guideBook } from '../art/trail';
+import { assetUrl, portraitUrl } from '../art/url';
+import { frameChoices, meetFriends, welcome } from './title';
 import { fieldLens } from '../three/fieldLens';
 import { LINES, morningLines, type Line, type Clip } from '../data/lines';
 import { taskLine } from '../systems/tasks';
@@ -33,16 +33,23 @@ const icon: IconSource = (key) => services.icon(key);
 
 export function overlay(className: string, html: string): { root: HTMLElement; close: () => void } {
   stopReading();
+  const previous = document.querySelector<HTMLElement>(':focus-visible');
   const root = document.createElement('div');
   root.className = `overlay ${className}`;
-  root.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-label="${className === 'title' ? 'Scrub Bot' : className}">${renderIcons(html)}</div>`;
+  root.innerHTML = `<div class="card" role="dialog" aria-modal="true">${renderIcons(html)}</div>`;
+  const card = root.firstElementChild!;
+  const heading = card.querySelector('h2')?.textContent?.trim();
+  card.setAttribute('aria-label', className === 'title' ? 'Scrub Bot' : heading || 'Scrub Bot');
   root.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;
-    const buttons = [...root.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]')].filter((b) => !b.closest('[hidden]'));
-    const first = buttons[0], last = buttons[buttons.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+    const controls = [...root.querySelectorAll<HTMLElement>('button, input, a[href], [tabindex="0"]')]
+      .filter(el => !el.matches(':disabled') && !el.closest('[hidden],[inert]') && el.getClientRects().length);
+    const first = controls[0], last = controls[controls.length - 1];
+    if (e.shiftKey && (document.activeElement === first || e.target === root)) { e.preventDefault(); last?.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
   });
+  const ui = document.getElementById('ui');
+  if (ui) ui.inert = true;
   document.body.appendChild(root);
   root.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('button')) audio.sfx('click');
@@ -55,9 +62,14 @@ export function overlay(className: string, html: string): { root: HTMLElement; c
     closed = true;
     stopReading(root);
     root.classList.add('out');
+    root.inert = true;
     setTimeout(() => root.remove(), 180);
     openCount--;
-    if (openCount === 0) setInputEnabled(true);
+    if (openCount === 0) {
+      if (ui) ui.inert = false;
+      setInputEnabled(true);
+    }
+    if (previous?.isConnected) previous.focus({ preventScroll: true });
   };
   requestAnimationFrame(() => root.classList.add('in'));
   return { root, close };
@@ -77,7 +89,10 @@ function focusFirst(root: HTMLElement) {
 
 function onEscape(root: HTMLElement, close: () => void) {
   root.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      close();
+    }
   });
 }
 
@@ -104,25 +119,32 @@ export function chooseBeginning(): Promise<boolean | null> {
   return new Promise((resolve) => {
     const { root, close } = overlay(
       'begin',
-      `<div class="read-heading"><h2>Ready to roll?</h2>${listen}</div>
+      `<div class="read-heading">
+         <button class="begin-back" data-begin="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5 3 12l7 7M4 12h16"/></svg></button>
+         <h2>Ready to roll?</h2>${listen}</div>
        <div class="begin-options">
-         <button class="begin-option" data-begin="tutorial" aria-label="Start with the tutorial">
-           ${waymark}<img src="${icon('robot')}" alt="" />
-           <span class="begin-copy"><b>Show me around</b><small>Get help for three days</small></span>
+         <button class="begin-option" data-begin="tutorial" aria-labelledby="guided-choice" aria-describedby="guided-tip">
+           <img src="${icon('robot')}" alt="" />
+           <span class="begin-copy"><b id="guided-choice">Show me around</b><small id="guided-tip">Get help for three days</small></span>
          </button>
-         <button class="begin-option" data-begin="free" aria-label="Start without the tutorial">
-           ${waymark}<img src="${icon('pod0')}" alt="" />
-           <span class="begin-copy"><b>I know the way</b><small>Explore on my own</small></span>
+         <button class="begin-option" data-begin="free" aria-labelledby="free-choice" aria-describedby="free-tip">
+           <img src="${icon('pod0')}" alt="" />
+           <span class="begin-copy"><b id="free-choice">I know the way</b><small id="free-tip">Explore on my own</small></span>
          </button>
-       </div>
-       <button class="begin-back" data-begin="back" aria-label="Back">${ICON.back}<span>Back</span></button>`,
+       </div>`,
     );
     const title = document.querySelector<HTMLElement>('.title');
-    if (title) title.inert = true;
+    if (title) {
+      title.inert = true;
+      frameChoices(true);
+    }
     bindVoice(root, 'begin');
     root.querySelector('.card')?.setAttribute('aria-label', 'How would you like to begin?');
     const done = (pick: boolean | null) => {
-      if (title) title.inert = false;
+      if (title) {
+        title.inert = false;
+        if (pick === null) frameChoices(false);
+      }
       close();
       resolve(pick);
     };
@@ -132,13 +154,47 @@ export function chooseBeginning(): Promise<boolean | null> {
       else if (act === 'back') done(null);
     });
     onEscape(root, () => done(null));
-    root.querySelector<HTMLButtonElement>('[data-begin]')?.focus({ preventScroll: true });
+    root.querySelector<HTMLButtonElement>('[data-begin=tutorial]')?.focus({ preventScroll: true });
   });
+}
+
+/** The same controls are available from the trailhead and midway through a game. */
+function instructions(button: HTMLElement) {
+  const in3D = document.documentElement.classList.contains('in-3d');
+  const parent = button.closest<HTMLElement>('.overlay')!;
+  parent.inert = true;
+  const { root, close } = overlay('instructions', `
+    <div class="read-heading"><h2>How to play</h2>${listen}</div>
+    <div class="manual">
+      <div class="briefing">${img('robot')}<p>${LINES.help}</p></div>
+      ${in3D ? `<div class="camera-note">
+        <h3>Look around outside</h3>
+        <p>Tap the curved arrows to turn. Tap the magnifier for a close look or a bird’s-eye view.</p>
+        <p><b>Touch</b> Pinch to zoom. Slide two fingers sideways to turn.</p>
+        <p class="desk-help"><b>Mouse</b> Scroll to zoom. Drag with the right button to turn.</p>
+        <p class="desk-help"><b>Keys</b> Move with the arrows. Turn with Q and R. Change views with V.</p>
+      </div>` : ''}
+      <ul>
+        <li>${notebook}<p>Check <b>Today</b> for jobs that help wildlife come home.</p></li>
+        <li>${guideBook}<p>Open your <b>Guide</b> to see what you’ve scanned.</p></li>
+        <li>${pack}<p>Check your <b>backpack</b> for supplies and the weather.</p></li>
+        <li>${img('pod0')}<p>Sleep in the <b>pod</b> to recharge. Your game saves as you play.</p></li>
+      </ul>
+    </div>
+    <button class="primary" data-close>Got it</button>`);
+  bindVoice(root, 'help');
+  const done = () => {
+    parent.inert = false;
+    close();
+    button.focus({ preventScroll: true });
+  };
+  root.querySelector('[data-close]')!.addEventListener('click', done);
+  onEscape(root, done);
+  root.querySelector<HTMLButtonElement>('[data-close]')!.focus({ preventScroll: true });
 }
 
 export function showTitle(hasSave: boolean): Promise<TitleChoice> {
   return new Promise((resolve) => {
-    const in3D = document.documentElement.classList.contains('in-3d');
     const { root, close } = overlay('title', welcome(hasSave));
     const retire = meetFriends(root);
     let choosing = false;
@@ -146,21 +202,7 @@ export function showTitle(hasSave: boolean): Promise<TitleChoice> {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
       const act = btn?.dataset.act;
       if (choosing) return;
-      if (act === 'help') {
-        const help = overlay('instructions', `<div class="read-heading"><h2>How to play</h2>${listen}</div>
-          <p>${LINES.help}</p>
-          <p>Pick up litter and pull weeds to help wildlife come home.</p>
-          <p>Sleep in the pod to recharge. Your game saves here as you play.</p>
-          <p>Tap the backpack to check your supplies. Choose Hide controls in the pause menu for a clear view. Tap the eye to bring them back.</p>
-          ${in3D ? '<p><b>Look around.</b> Use the camera arrows to turn and the magnifier to change your view. On a keyboard, use Q, R and V.</p>' : ''}
-          <button class="primary" data-close>Got it</button>`);
-        bindVoice(help.root, 'help');
-        const done = () => { help.close(); btn?.focus(); };
-        help.root.querySelector('[data-close]')!.addEventListener('click',done);
-        onEscape(help.root, done);
-        focusFirst(help.root);
-        return;
-      }
+      if (act === 'help') return instructions(btn!);
       if (act === 'sound') {
         audio.unlock();
         audio.toggleAll();
@@ -207,9 +249,11 @@ export function showDiscovery(id: SpeciesId): Promise<void> {
     const { root, close } = overlay(
       'discovery',
       `<div class="read-heading"><div class="eyebrow">${ICON.sparkle} ${CATEGORY_LABEL[g.category]}</div>${listen}</div>
-       <img class="hero" src="${icon(id)}" alt="" />
-       ${discoveryText(g)}
-       <button class="primary" data-close aria-label="Close">Got it</button>`,
+       <div class="field-page">
+         <div class="portrait-plate"><img class="hero" src="${icon(id)}" alt=""/></div>
+         <div class="page-copy">${discoveryText(g)}</div>
+       </div>
+       <button class="primary" data-close>Close</button>`,
     );
     const page: Clip[] = [`find-${id}`];
     const release = fieldLens(root, g, page);
@@ -233,30 +277,66 @@ function discoveryText(g: GuideEntry): string {
 
 const CATEGORY_ORDER: Category[] = ['nativeAnimal', 'nativePlant', 'burrowGuest', 'invasivePlant', 'invasiveAnimal', 'hazard', 'scrubForce'];
 
+/** The four printed sheets and the accessible boardwalk activity are hosted
+ * beside the game. Keep the single-file edition playable fully offline. */
+function fieldActivities() {
+  if (import.meta.env.MODE === 'standalone') return '';
+  const print = [
+    ['Cypress Pond', 'Cypress-Pond'],
+    ['Wildflower hunt', 'Wildflower-Guide'],
+    ['From bud to seed', 'From-Bud-to-Seed'],
+    ['Plant calendar', 'Plant-Calendar'],
+  ];
+  return `<section class="field-activities"><h3>Field activities</h3>
+    <div class="field-sheets">
+      <a class="pond-notes" href="${assetUrl('Scrub-Bot-Cypress-Pond.html')}" target="_blank" rel="noopener">
+        ${notebook}<span>Cypress Pond notebook<small>Take notes in a new tab</small></span><span aria-hidden="true">↗</span>
+      </a>
+      ${print.map(([title, file]) => `<a href="${assetUrl('Scrub-Bot-' + file + '.pdf')}" download target="_blank" rel="noopener"
+        aria-label="Download ${title} PDF"><span>${title}</span><small>PDF</small></a>`).join('')}
+    </div>
+  </section>`;
+}
+
 export function showFieldGuide(state: GameState, openId?: SpeciesId): Promise<void> {
   audio.sfx('page');
   return new Promise((resolve) => {
     const found = GUIDE.filter((g) => state.scanned.includes(g.id)).length;
     const sections = CATEGORY_ORDER.map((cat) => {
-      const items = GUIDE.filter((g) => g.category === cat)
-        .map((g, i) => {
+      const group = GUIDE.filter((g) => g.category === cat);
+      const seen = group.filter(g => state.scanned.includes(g.id)).length;
+      const items = group.map((g, i) => {
           const known = state.scanned.includes(g.id);
           return `<button class="entry${known ? '' : ' unknown'}" data-id="${g.id}" aria-label="${known ? escape(g.name) : `Unknown · ${CATEGORY_LABEL[cat]} ${i + 1}`}">
             <img src="${icon(g.id)}" alt="" /><span>${known ? escape(g.name) : '?'}</span></button>`;
         })
         .join('');
-      return `<h3>${CATEGORY_LABEL[cat]}</h3><div class="grid">${items}</div>`;
+      return `<section><h3>${CATEGORY_LABEL[cat]} <small>${seen}/${group.length}</small></h3><div class="grid">${items}</div></section>`;
     }).join('');
     const { root, close } = overlay(
       'guide',
-      `<div class="guide-head"><h2>${ICON.info} Field guide</h2><span class="count">${found}/${GUIDE.length}</span>
-         <button class="icon-btn" data-close aria-label="Close">✕</button></div>
-       <div class="guide-body">${sections}</div>
+      `<div class="guide-head">
+         <h2>${guideBook} Field guide</h2>
+         <span class="count" aria-label="${found} of ${GUIDE.length} found">${found}/${GUIDE.length}</span>
+         <button class="icon-btn" data-close aria-label="Close">×</button>
+       </div>
+       <div class="guide-tools">
+         <button data-filter aria-pressed="false" ${found && found < GUIDE.length ? '' : 'disabled'}>My finds</button>
+         <p>${found < GUIDE.length ? 'Tap a shadow for a clue.' : 'You found them all!'}</p>
+       </div>
+       <div class="guide-body">${sections}${fieldActivities()}</div>
        <div class="detail" hidden></div>`,
     );
     const detail = root.querySelector<HTMLElement>('.detail')!;
     const body = root.querySelector<HTMLElement>('.guide-body')!;
-    const card = root.querySelector<HTMLElement>('.card')!;
+    const filter = root.querySelector<HTMLButtonElement>('[data-filter]')!;
+    filter.addEventListener('click', () => {
+      const onlyFound = body.classList.toggle('found-only');
+      filter.setAttribute('aria-pressed', String(onlyFound));
+      filter.nextElementSibling!.textContent = onlyFound ? 'Showing your finds.' :
+        found < GUIDE.length ? 'Tap a shadow for a clue.' : 'You found them all!';
+      body.scrollTop = 0;
+    });
     let scroll = 0;
     let release: (() => void) | undefined;
     let returnTo: HTMLButtonElement | null = null;
@@ -270,17 +350,19 @@ export function showFieldGuide(state: GameState, openId?: SpeciesId): Promise<vo
       returnTo = body.querySelector(`[data-id="${id}"]`);
       detail.innerHTML = renderIcons(`<div class="read-heading">
           <button class="back" data-back aria-label="Back">← Back</button>${listen}</div>
-        <img class="hero${known ? '' : ' unknown'}" src="${icon(id)}" alt="" />
+        <div class="field-page">
+        <div class="portrait-plate"><img class="hero${known ? '' : ' unknown'}" src="${icon(id)}" alt="" /></div>
+        <div class="page-copy">
         ${known ? `${discoveryText(g)}
           <div class="field-extra"><h3>Did you know?</h3>
             <p>${escape(g.facts.slice(1).join(' '))}</p>
             ${g.sci ? `<p class="sci">Scientific name · <i>${escape(g.sci)}</i></p>` : ''}</div>`
         : `<h2>Field clue</h2><p class="field-fact">${LINES[hint]}</p>
-          ${g.category === 'nativeAnimal' && hint !== 'ready' ? needsRow(state, id as NativeAnimalId, true) : ''}`}`);
+          ${g.category === 'nativeAnimal' && hint !== 'ready' ? needsRow(state, id as NativeAnimalId, true) : ''}`}
+        </div></div>`);
       if (known) release = fieldLens(detail, g, page);
       detail.hidden = false;
       body.hidden = true;
-      card.scrollTop = 0;
       bindVoice(detail, page);
       focusFirst(detail);
     };
@@ -289,7 +371,7 @@ export function showFieldGuide(state: GameState, openId?: SpeciesId): Promise<vo
       release?.(); release = undefined;
       detail.hidden = true;
       body.hidden = false;
-      card.scrollTop = scroll;
+      body.scrollTop = scroll;
       returnTo?.focus({ preventScroll: true });
     };
     const done = () => {
@@ -303,7 +385,7 @@ export function showFieldGuide(state: GameState, openId?: SpeciesId): Promise<vo
       if (target.closest('[data-back]')) return back();
       const id = target.closest<HTMLElement>('.entry')?.dataset.id as SpeciesId | undefined;
       if (id) {
-        scroll = card.scrollTop;
+        scroll = body.scrollTop;
         openDetail(id);
       }
     });
@@ -383,9 +465,9 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
     if (summary.soaked > 0) tiles.push(`<div class="tile">${img('ui_rain')}<span>${ICON.up}${summary.soaked}</span><small>Rain helped your plantings grow</small></div>`);
     if (summary.spread > 0) tiles.push(`<div class="tile warn">${img('cogon')}<span>+${summary.spread}</span><small>Cogon crept outward</small></div>`);
     // Newcomers from beyond the edge, grouped by kind.
-    const arrivals = new Map<string, number>();
+    const arrivals = new Map<NightSummary['arrivals'][number]['species'], number>();
     for (const a of summary.arrivals) arrivals.set(a.species, (arrivals.get(a.species) ?? 0) + 1);
-    for (const [sp, n] of arrivals) tiles.push(`<div class="tile edge">${img(sp)}<span>+${n}</span><small>Blew in from the edge</small></div>`);
+    for (const [sp, n] of arrivals) tiles.push(`<div class="tile edge">${img(sp)}<span>+${n}</span><small>${escape(speciesName(sp))} at the edge</small></div>`);
     if (summary.thickets) tiles.push(`<div class="tile warn">${img('thicket')}<span>+${summary.thickets}</span><small>Thick bushes are filling in gaps</small></div>`);
 
     const w = WEATHER[summary.weather.kind], tomorrow = WEATHER[summary.forecast];
@@ -398,25 +480,27 @@ export function showMorning(summary: NightSummary, state: GameState): Promise<vo
           ${ICON.heart} Keep exploring together!</div>`
       : '';
     const goals = summary.tasks.length
-      ? `<div class="goals"><h3>${ICON.task} Today’s little list</h3><ul>${summary.tasks.map((t) => `<li>${t.icon} ${escape(t.label)} <small>(+${t.reward} parts)</small></li>`).join('')}</ul></div>`
+      ? `<div class="goals"><h3>${ICON.task} Today’s goals</h3><ul>${summary.tasks.map((t) => `<li>${t.icon}<span>${escape(t.label)}</span><small>+${t.reward} ${t.reward === 1 ? 'part' : 'parts'}</small></li>`).join('')}</ul></div>`
       : '';
     const lv = levelProgress(state);
-    const quiet = tiles.length === 0 && summary.postcards.length === 0 ? `<p class="pict">🌙 ${ICON.sparkle}</p>` : '';
+    const quiet = tiles.length === 0 && summary.postcards.length === 0 ? `<p class="pict">${ICON.day} A quiet night in the scrub.</p>` : '';
     const { root, close } = overlay(
       'morning',
-      `<div class="read-heading"><div class="morning-heading">${captions}</div>${listen}</div><div class="sunrise">${ICON[cal.season]}<b>Day ${summary.day}</b></div>
-       <div class="forecast"><span>${w.icon} ${escape(w.name)} · ${escape(w.note)}</span><span>Tomorrow ${tomorrow.icon} ${escape(tomorrow.name)}</span></div>
-       ${season}
-       ${win}
-       <div class="tiles">${tiles.join('')}</div>
-       ${quiet}
-       <div class="postcards">${summary.postcards.map(postcardHtml).join('')}</div>
-       ${goals}
-       <div class="level-line">${ICON.level} Level ${lv.level} · ${escape(lv.title)} · ${lv.into}/${lv.need} care points</div>
-       <div class="mini-health">${(['sand', 'oak', 'rosemary'] as const)
-         .map((z) => `<span>${img(z === 'sand' ? 'palmetto' : z)}<i style="width:${zoneHealth(state, z)}%"></i></span>`)
-         .join('')}</div>
-       <button class="primary" data-close aria-label="Start the day">▶ Start the day</button>`,
+      `<header class="read-heading"><h2 class="sunrise">${ICON[cal.season]} Day ${summary.day}</h2>${listen}</header>
+       <div class="briefing" tabindex="0" role="region" aria-label="Morning report">
+         <div class="forecast"><span>${w.icon} ${escape(w.name)} · ${escape(w.note)}</span><span>Tomorrow ${tomorrow.icon} ${escape(tomorrow.name)}</span></div>
+         <div class="morning-heading">${captions}</div>
+         ${season}${win}
+         ${tiles.length ? `<h3>Overnight in the scrub</h3><div class="tiles">${tiles.join('')}</div>` : quiet}
+         ${summary.postcards.length ? `<div class="postcards">${summary.postcards.map(postcardHtml).join('')}</div>` : ''}
+         ${goals}
+         <div class="mini-health">${(['sand', 'oak', 'rosemary'] as const).map((z) => {
+           const h = zoneHealth(state, z);
+           return `<span>${img(z === 'sand' ? 'palmetto' : z)} ${ZONE_NAME[z]} <b>${h}%</b><i style="--health:${h}%"></i></span>`;
+         }).join('')}</div>
+       </div>
+       <footer><div class="level-line">${ICON.level} Level ${lv.level} · ${escape(lv.title)} · ${lv.into}/${lv.need} care points</div>
+       <button class="primary" data-close aria-label="Start the day">▶ Start the day</button></footer>`,
     );
     bindVoice(root, [...greeting, ...summary.tasks.map(taskLine)]);
     const done = () => {
@@ -456,8 +540,8 @@ export function showMonitor(state: GameState): Promise<void> {
       const back = pop > 0;
       const t = trend(state, sp);
       const arrow = t > 0 ? ICON.up : t < 0 ? ICON.down : '';
-      return `<div class="mon-row${back ? '' : ' away'}" data-animal="${sp}"><div class="mon-listen">${img(sp, back ? 'mon-animal' : 'mon-animal unknown')}${listen}</div>
-        <div class="mon-details"><div class="mon-identity"><h3>${escape(speciesName(sp))}</h3><b class="mon-pop">${back ? `${pop} ${pop === 1 ? 'neighbor' : 'neighbors'} ${arrow}` : 'Not home yet'}</b><span>${back ? `${state.sightings[sp] ?? 0} sightings` : 'How to welcome them'}</span></div>
+      return `<div class="mon-row${back ? '' : ' away'}" data-animal="${sp}"><div class="mon-listen">${img(sp, 'mon-animal')}${listen}</div>
+        <div class="mon-details"><div class="mon-identity"><h3>${escape(speciesName(sp))}</h3><b class="mon-pop">${back ? `${pop} ${pop === 1 ? 'neighbor' : 'neighbors'} ${arrow}` : 'Not home yet'}</b>${back ? `<span>${state.sightings[sp] ?? 0} sightings</span>` : ''}</div>
         ${needsRow(state, sp, !back)}${back ? sparkline(state, sp) : ''}</div></div>`;
     }).join('');
     const zones = (['sand', 'oak', 'rosemary'] as const)
@@ -472,20 +556,59 @@ export function showMonitor(state: GameState): Promise<void> {
     const s = state.stats;
     const { root, close } = overlay(
       'monitor',
-      `<div class="screen">
-         <div class="monitor-heading"><div><div class="eyebrow">Day ${state.day} · Wildlife</div><h2>Our little neighbors</h2><p>${LINES.wildlife}</p></div>
-           ${listen}<button class="icon-btn" data-close aria-label="Close">✕</button></div>
-         ${rows}
+      `<header class="monitor-heading"><div><div class="eyebrow">Day ${state.day}</div><h2>Wildlife monitor</h2></div>
+         ${listen}<button class="icon-btn" data-close aria-label="Close">×</button></header>
+       <nav class="mon-jumps" aria-label="Monitor sections">
+         <button data-jump="animals" aria-current="location">Animals</button>
+         <button data-jump="habitat">Habitat</button>
+         <button data-jump="fire">Fire &amp; edges</button>
+       </nav>
+       <div class="screen" tabindex="0" role="region" aria-label="Wildlife and habitat">
+         <section data-section="animals"><p>${LINES.wildlife}</p><div class="neighbors">${rows}</div></section>
+         <section data-section="habitat"><h3>Habitat health</h3>
          <div class="mon-zones">${zones}</div>
          <div class="mon-stats">
            <span>${img('cogon')}${s.invasivesRemoved}<small class="stat-label">cleared</small></span><span>${ICON.bag}${s.trashCollected}<small class="stat-label">trash gathered</small></span>
            <span>${ICON.plant}${s.planted}<small class="stat-label">planted</small></span><span>${ICON.truck}${s.relocated}<small class="stat-label">relocated</small></span>
          </div>
+         <div class="mon-progress"><span>${ICON.level} Level ${lv.level} · ${escape(lv.title)}</span><span>${ICON.camera} ${Object.keys(state.portraits ?? {}).length}/4 portraits</span><span>${ICON.scope} ${state.guests.length}/3 burrow neighbors</span><span>${ICON.info} ${state.scanned.length}/${GUIDE.length} in the guide</span><span>${ICON.fire} ${s.burned ?? 0} patches renewed · ${s.contained ?? 0} fires contained</span></div>
+         </section><section data-section="fire">
          <div class="mon-fire"><div class="read-heading"><h3>${ICON.fire} Fire history</h3>${listen}</div><p>${LINES.risk} About 20 game days stand for years in real life.</p>${fireMap(state)}</div>
          <div class="mon-edge"><div class="read-heading"><h3>${ICON.edge} Edge watch</h3>${listen}</div><p>${LINES.edgeHelp} So far, ${s.arrivals ?? 0} new arrivals have come in. The chance of more tonight is ${pressure > 3.5 ? 'very high (storm!)' : pressure > 2.2 ? 'high' : pressure > 1.4 ? 'moderate' : 'low'}.</p></div>
-         <div class="mon-progress"><span>${ICON.level} Level ${lv.level} · ${escape(lv.title)}</span><span>${ICON.camera} ${Object.keys(state.portraits ?? {}).length}/4 portraits</span><span>${ICON.scope} ${state.guests.length}/3 burrow neighbors</span><span>${ICON.info} ${state.scanned.length}/${GUIDE.length} in the guide</span><span>${ICON.fire} ${s.burned ?? 0} patches renewed · ${s.contained ?? 0} fires contained</span></div>
+         </section>
        </div>`,
     );
+    // Keep one continuous, readable screen. Section keys jump to landmarks
+    // and follow along when the player simply swipes through the report.
+    const screen = root.querySelector<HTMLElement>('.screen')!;
+    const sections = [...screen.querySelectorAll<HTMLElement>('section')];
+    const jumps = [...root.querySelectorAll<HTMLButtonElement>('[data-jump]')];
+    const anchor = (i: number) => sections[i].offsetTop - sections[0].offsetTop;
+    let section = 0;
+    let width = 0;
+    jumps.forEach((button, i) => button.addEventListener('click', () => {
+      section = i;
+      screen.scrollTop = anchor(i);
+      screen.focus({ preventScroll: true });
+    }));
+    const markSection = () => {
+      const bottom = screen.scrollTop + screen.clientHeight >= screen.scrollHeight - 1;
+      section = bottom && screen.scrollTop > 0 ? sections.length - 1
+        : sections.filter((_, i) => anchor(i) <= screen.scrollTop + 12).length - 1;
+      jumps.forEach((button, i) => {
+        if (section === i) button.setAttribute('aria-current', 'location');
+        else button.removeAttribute('aria-current');
+      });
+    };
+    // A narrow, long list becomes two columns on rotation. Keep the
+    // selected section in view instead of retaining a stale pixel offset.
+    const resize = new ResizeObserver(() => {
+      if (width && screen.clientWidth !== width) screen.scrollTop = anchor(section);
+      width = screen.clientWidth;
+      markSection();
+    });
+    resize.observe(screen);
+    screen.addEventListener('scroll', () => { if (screen.clientWidth === width) markSection(); });
     bindVoice(root, 'wildlife');
     for (const sp of NATIVE_ANIMALS) {
       const row = root.querySelector<HTMLElement>(`[data-animal="${sp}"]`)!;
@@ -495,6 +618,7 @@ export function showMonitor(state: GameState): Promise<void> {
     bindVoice(root.querySelector('.mon-fire')!, 'risk', false, 'fire history');
     bindVoice(root.querySelector('.mon-edge')!, 'edgeHelp', false, 'edge watch');
     const done = () => {
+      resize.disconnect();
       close();
       resolve();
     };
@@ -525,9 +649,10 @@ export function showBoard(state: GameState): Promise<void> {
       ${state.guests.length ? `<div class="board-section"><h3>${ICON.scope} Burrow neighbors</h3><div class="guests">${guests}</div></div>` : ''}`;
     const { root, close } = overlay(
       'board',
-      `<div class="cork">
-         <button class="icon-btn close-corner" data-close aria-label="Close">✕</button>
-         <div class="board-note"><p>${LINES.board}</p>${listen}</div>
+      `<header class="board-heading"><h2>Memories</h2>${listen}<button class="icon-btn" data-close aria-label="Close">×</button></header>
+       <div class="cork" tabindex="0" role="region" aria-label="Memory board">
+         <div class="board-note"><p>${LINES.board}</p></div>
+         ${photos || cards || extras.trim() ? '' : `<div class="first-photo">${ICON.camera}<b>Your first photo goes here</b></div>`}
          <div class="photos">${photos}</div>
          <div class="postcards">${cards}</div>
          ${extras}
@@ -546,27 +671,31 @@ export function showBoard(state: GameState): Promise<void> {
 
 export function showMenu(state: GameState): Promise<'resume' | 'new' | 'hide'> {
   return new Promise((resolve) => {
-    const toggle = (act: string, label: string, on: boolean, icon = '') =>
-      `<button data-act="${act}" aria-label="${label}" aria-pressed="${on}">${icon}${label}</button>`;
+    const toggle = (act: string, label: string, on: boolean) =>
+      `<button data-act="${act}" aria-label="${label}" aria-pressed="${on}">${label}</button>`;
     const { root, close } = overlay(
       'menu',
-      `<h2>Paused</h2>
-       <button data-act="resume" aria-label="Resume">Keep exploring</button>
+      `<div class="pause-head">${img('robot','menu-bot')}<h2>Paused</h2></div>
+       <button data-act="resume">Keep exploring</button>
        <div class="settings">
          ${toggle('music', 'Music', audio.musicOn)}
          ${toggle('voice', 'Voices', audio.voiceOn)}
          ${toggle('sfx', 'Sound effects', audio.sfxOn)}
-         ${tutorialUnfinished(state) ? toggle('tips', 'Tutorial tips', tutorialActive(state), img('robot','menu-bot')) : ''}
+         ${tutorialUnfinished(state) ? toggle('tips', 'Tutorial tips', tutorialActive(state)) : ''}
        </div>
-       <button data-act="hide" aria-label="Hide controls">${eye} Hide controls <kbd>H</kbd></button>
+       <div class="pause-tools">
+         <button data-act="help">${helpLeaf} How to play</button>
+         <button data-act="hide" aria-label="Hide controls">${eye} Hide controls <kbd>H</kbd></button>
+       </div>
        <div class="pause-actions">
          ${document.fullscreenEnabled ? '<button data-act="full">Fullscreen</button>' : ''}
-         <button data-act="new" aria-live="polite" aria-label="New game">New game</button>
+         <button data-act="new" aria-live="polite">New game</button>
        </div>`,
     );
     root.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
       const act = btn?.dataset.act;
+      if (act === 'help') return instructions(btn!);
       if (act === 'music' || act === 'sfx' || act === 'voice') {
         audio.toggle(act);
         const on = audio[`${act}On`];
@@ -608,11 +737,11 @@ export function showLevelUp(ups: LevelUp[]): Promise<void> {
     const { root, close } = overlay(
       'levelup',
       `<div class="read-heading"><div class="eyebrow">${ICON.level} Scrub care level</div>${listen}</div>
-       <div class="lv-badge">${top.level}</div>
+       <div class="award"><div class="lv-badge">${top.level}</div>
        <h2>${escape(top.title)}</h2>
        <p>${LINES[voice]}</p>
        ${unlocks.length ? `<div class="lv-unlocks">${unlocks.map((u) => `<div class="lv-unlock">${u.icon}<div><b>${escape(u.name)}</b><small>${escape(u.note)}</small></div></div>`).join('')}</div>` : ''}
-       <button class="primary" data-close aria-label="Wonderful">${ICON.done} Wonderful</button>`,
+       </div><button class="primary" data-close aria-label="Wonderful">${ICON.done} Wonderful</button>`,
     );
     bindVoice(root, voice);
     const done = () => {

@@ -21,6 +21,16 @@ try {
   const shot = (name) => page.screenshot({ path: `${folder}/seasons-${name}.png` });
   /** Run a function against the World scene (and the exposed systems). */
   const world = (src, arg) => page.evaluate(([s, a]) => new Function('w', 'sys', 'a', s)(window.__game.scene.getScene('World'), window.__systems, a), [src, arg]);
+  // restart() queues work for the next Phaser step. The outgoing scene can
+  // still be active and hold the dawn frost effect until that step runs.
+  const restart = async (setup = '') => {
+    await world(`
+      ${setup}
+      window.worldReady = false;
+      w.events.once('create', () => { window.worldReady = true; });
+      w.scene.restart({ state: w.state });`);
+    await page.waitForFunction(() => window.worldReady);
+  };
   /** Put the robot beside a thing and open its tray. */
   const openOn = (pred) => world(`
     const it = w.interactables().find(i => (${pred})(i));
@@ -30,8 +40,8 @@ try {
   const action = (label) => page.getByRole('button', { name: label, exact: true });
 
   await page.goto(`http://localhost:${PORT}/${debug}`);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.getByRole('button', { name: 'I know the way', exact: true }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await page.waitForFunction(() => window.__game.scene.isActive('World'));
   await page.waitForTimeout(600);
@@ -41,20 +51,35 @@ try {
   await shot('1-hud');
 
   // A summer thunderstorm: rain, gloom, and a lightning strike that starts a fire in ready scrub.
-  await world(`
+  await restart(`
     w.state.day = 9;
     w.state.weather = { kind: 'storm', wind: { x: 1, y: 0.3 }, windSpeed: 0.7, strikes: 1 };
     w.state.burned = w.state.burned.map(() => w.state.day - 30);
-    w.scene.restart({ state: w.state });`);
-  await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').weatherFx);
+  `);
+  await page.waitForFunction(() => {
+    const w = window.__game.scene.getScene('World');
+    return w.scene.isActive() && w.state.weather.kind === 'storm' && (w.view?.weather || w.weatherFx?.rain);
+  });
   await page.waitForTimeout(900);
   await shot('2-storm');
-  // Delivered art is 4x and placeholders 2x: effects sized by scale must keep their logical size either way.
-  const sizes = await world(`
-    const p = w.weatherFx.rain.alive[0], puddle = w.weatherFx.puddles[0];
-    return { rain: p.frame.width * p.scaleX, puddle: puddle.displayWidth };`);
-  assert(Math.abs(sizes.rain - 3) < 0.01, `raindrops should be 3 world px wide, not ${sizes.rain}`);
-  assert(sizes.puddle >= 36 && sizes.puddle <= 65, `puddles should be 36-65 world px wide, not ${sizes.puddle}`);
+  if (!flat) {
+    const storm = await world(`
+      const v = w.view;
+      return {
+        drops: v.weather.geometry.attributes.position.count / 2,
+        puddles: v.water.geometry.attributes.position.count,
+        wet: v.water.material.transparent && v.water.material.opacity > 0,
+        duplicate: !!(w.weatherFx || w.fireFx),
+      };`);
+    assert(storm.drops > 500 && storm.puddles > 100 && storm.wet && !storm.duplicate, JSON.stringify(storm));
+  } else {
+    // Delivered art is 4x and placeholders 2x: effects sized by scale must keep their logical size either way.
+    const sizes = await world(`
+      const p = w.weatherFx.rain.alive[0], puddle = w.weatherFx.puddles[0];
+      return { rain: p.frame.width * p.scaleX, puddle: puddle.displayWidth };`);
+    assert(Math.abs(sizes.rain - 3) < 0.01, `raindrops should be 3 world px wide, not ${sizes.rain}`);
+    assert(sizes.puddle >= 36 && sizes.puddle <= 65, `puddles should be 36-65 world px wide, not ${sizes.puddle}`);
+  }
   await world(`w.nextStrike = 1; w.fireRng = () => 0.01;`);
   await page.waitForFunction(() => window.__game.scene.getScene('World').state.fires.length > 0, null, { timeout: 8000 }).catch(() => undefined);
   // Lightning picks its own spot; make sure there is a fire near the robot for the next steps.
@@ -213,12 +238,15 @@ try {
   assert((await page.locator('.cork .portrait').count()) >= 1, 'the portrait is pinned');
   await shot('15-corkboard');
   await page.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('button', { name: 'Dismiss actions' }).click();
-  await page.waitForTimeout(250);
+  // Leaving either wall display should return directly to the room.
+  await page.locator('.home-nav').waitFor();
+  assert.equal(await page.locator('.action-dock:visible').count(), 0, 'Board left an action tray over the room');
 
   // The monitor's fire map and edge watch.
   await page.getByRole('button', { name: 'Wildlife', exact: true }).click();
   await page.locator('.overlay.monitor.in').waitFor();
+  await page.getByRole('button', { name: 'Fire & edges' }).click();
+  await page.locator('[data-jump="fire"][aria-current="location"]').waitFor();
   await page.locator('.fire-map').scrollIntoViewIfNeeded();
   await shot('15-monitor-fire');
   await page.getByRole('button', { name: 'Close' }).click();
@@ -262,38 +290,59 @@ try {
 
   // A rare frosty morning: hoarfrost on plants and ground (never snow) that melts by mid-morning.
   await page.setViewportSize({ width: 390, height: 844 });
-  await world(`
+  await restart(`
     w.state.day = 23; w.state.fires = [];
     w.state.weather = { kind: 'cold', wind: { x: 0, y: 1 }, windSpeed: 0.02, strikes: 0 };
     w.state.battery = w.state.batteryMax;
-    w.scene.restart({ state: w.state });`);
-  await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').frostFx);
-  await page.waitForTimeout(900);
-  const dawn = await world(`const f = w.frostFx; return { sheet: f.sheet?.alpha ?? 0, coats: f.coats.size };`);
-  assert(dawn.sheet > 0.9 && dawn.coats > 10, `frost at dawn: ${JSON.stringify(dawn)}`);
-  // Glints must keep twinkling at a real phone's 60 fps, not just at this browser's slow software frames.
-  const glints = await page.evaluate(() => {
-    const g = window.__game, w = g.scene.getScene('World'), e = w.frostFx.glints, emit = e.emitParticle;
-    let n = 0;
-    e.emitParticle = function (...a) { n++; return emit.apply(this, a); };
-    g.loop.sleep();
-    let t = g.loop.time;
-    for (let i = 0; i < 60; i++) w.sys.step(t += 1000 / 60, 1000 / 60);
-    g.loop.wake();
-    e.emitParticle = emit;
-    return n;
+  `);
+  await page.waitForFunction(() => {
+    const w = window.__game.scene.getScene('World');
+    return w.scene.isActive() && (w.view?.frost || w.frostFx);
   });
-  assert(glints >= 10, `ice glints at 60 fps: ${glints} in 1 s`);
+  await page.waitForTimeout(900);
+  if (!flat) {
+    const dawn = await world(`
+      const v = w.view;
+      const coated = [...v.residents.values()].filter(r => r.body?.material.emissive.b > .1).length;
+      return { frost: v.frost, coated, motes: v.sparks.geometry.attributes.position.count, visible: v.sparks.visible, duplicate: !!w.frostFx };`);
+    assert(dawn.frost > .9 && dawn.coated > 10 && dawn.motes >= 10 && dawn.visible && !dawn.duplicate, JSON.stringify(dawn));
+  } else {
+    const dawn = await world(`const f = w.frostFx; return { sheet: f.sheet?.alpha ?? 0, coats: f.coats.size };`);
+    assert(dawn.sheet > 0.9 && dawn.coats > 10, `frost at dawn: ${JSON.stringify(dawn)}`);
+    // Glints must keep twinkling at a real phone's 60 fps, not just at this browser's slow software frames.
+    const glints = await page.evaluate(() => {
+      const g = window.__game, w = g.scene.getScene('World'), e = w.frostFx.glints, emit = e.emitParticle;
+      let n = 0;
+      e.emitParticle = function (...a) { n++; return emit.apply(this, a); };
+      g.loop.sleep();
+      let t = g.loop.time;
+      for (let i = 0; i < 60; i++) w.sys.step(t += 1000 / 60, 1000 / 60);
+      g.loop.wake();
+      e.emitParticle = emit;
+      return n;
+    });
+    assert(glints >= 10, `ice glints at 60 fps: ${glints} in 1 s`);
+  }
   assert(await world(`return w.state.entities.filter((e) => e.species === 'cogon').every((e) => w.views.get(e.id)?.sprite.isTinted);`), 'cogongrass is frost-browned');
   await shot('18-frost-dawn');
   await world(`w.state.battery = w.state.batteryMax * 0.6;`);
   await page.waitForTimeout(400);
-  const melted = await world(`const f = w.frostFx; return { gone: f.gone, coats: f.coats.size, sheet: w.textures.exists('frost_sheet') };`);
+  const melted = await world(`
+    if (w.view) return {
+      gone: w.view.frost === 0 && w.view.sand.material.emissive.b === 0,
+      coats: [...w.view.residents.values()].filter(r => r.body?.material.emissive.b > .1).length,
+      sheet: w.textures.exists('frost_sheet'),
+    };
+    const f = w.frostFx;
+    return { gone: f.gone, coats: f.coats.size, sheet: w.textures.exists('frost_sheet') };`);
   assert(melted.gone && melted.coats === 0 && !melted.sheet, `frost melts by mid-morning: ${JSON.stringify(melted)}`);
   // Once melted, it doesn't come back (or get painted again) when the robot pops home and returns.
-  await world(`w.scene.restart({ state: w.state });`);
-  await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').weatherFx);
-  assert(await world(`return w.frostFx === null && !w.textures.exists('frost_sheet');`), 'melted frost stays melted');
+  await restart();
+  await page.waitForFunction(() => {
+    const w = window.__game.scene.getScene('World');
+    return w.scene.isActive() && (w.view || w.weatherFx);
+  });
+  assert(await world(`return !w.view?.frost && w.frostFx === null && !w.textures.exists('frost_sheet');`), 'melted frost stays melted');
   assert.deepEqual(errors, []);
   console.log('SEASONS SMOKE OK — screenshots/seasons-*.png');
 } catch (e) {

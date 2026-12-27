@@ -1,4 +1,6 @@
 import { skyDome } from './daylight';
+import { stage } from './stage';
+import { visibleCells } from './visibility';
 import { onDeck, POND, pondRadius, pondTile } from '../data/pond';
 import * as T from 'three';
 import { MAP_H, MAP_W } from '../config';
@@ -153,7 +155,10 @@ export function terrain(scene: T.Scene, hero = false) {
   const segments = hero ? 36 : 168;
   const extent = hero ? 88 : 112;
   tex.repeat.setScalar(extent / 5.7);
-  tex.anisotropy = 4;
+  // CPU renderers still get the quartz and litter, without the extra
+  // directional texture samples needed for a height map at grazing angles.
+  const bump = !stage?.software;
+  tex.anisotropy = bump ? 4 : 1;
   const g = new T.PlaneGeometry(extent, extent, segments, segments);
   g.rotateX(-Math.PI / 2);
   if (!hero) g.translate(MAP_W / 2, 0, MAP_H / 2);
@@ -189,7 +194,7 @@ export function terrain(scene: T.Scene, hero = false) {
   const mat = new T.MeshPhongMaterial({
     vertexColors: true,
     map: tex,
-    bumpMap: tex,
+    bumpMap: bump ? tex : null,
     bumpScale: 0.024,
     specular: 0x16191a,
     shininess: 17,
@@ -317,11 +322,11 @@ function oakLitter(s: Shapes, rng: Rng, o: Point) {
   }
 }
 
-export function pebbles(s: Shapes, rng: Rng, o: Point, size: number) {
+export function pebbles(s: Shapes, rng: Rng, o: Point, size: number, ground = elevation) {
   for (let j = 0; j < 6; j++) {
     const p = polar(o, rng() * tau, rng() * 0.34);
     const r = (0.019 + rng() * 0.055) * size;
-    p[1] = elevation(p[0], p[2]) + r * 0.11;
+    p[1] = ground(p[0], p[2]) + r * 0.11;
     s.add(
       quartz,
       pick(rng, [0xc9a476, 0xf0d3a9, 0xf4eddb, 0xb28e63]),
@@ -445,6 +450,10 @@ export function groundCover(
       }
     }
   }
-  scene.add(edge.mesh());
-  return patches;
+  const flowers = edge.mesh();
+  scene.add(flowers);
+  // Preserve off-camera shadows on hardware that draws them. The compact
+  // renderer uses contact shadows and can trim individual clumps.
+  const trim = lite ? visibleCells(flowers, 1.7) : undefined;
+  return { patches, trim };
 }

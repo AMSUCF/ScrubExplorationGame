@@ -200,7 +200,9 @@ export function paintMap() {
   }
   atlas = new T.CanvasTexture(paper);
   atlas.colorSpace = T.SRGBColorSpace;
-  atlas.anisotropy = 2;
+  // Plain faces sample one white texel. Anisotropic filtering can return
+  // black for those zero-length UV gradients on some WebGL drivers.
+  // Keep the default trilinear filter on this shared swatch sheet.
   return atlas;
 }
 

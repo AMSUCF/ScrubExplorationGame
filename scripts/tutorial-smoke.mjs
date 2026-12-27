@@ -144,9 +144,9 @@ function drive(page) {
   const shot = (name) => page.screenshot({ path: `screenshots/${name}.png` });
   const startTutorialGame = async () => {
     await page.goto(URL);
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.locator('.overlay.begin.in').waitFor();
-    await page.getByRole('button', { name: 'Start with the tutorial', exact: true }).click();
+    await page.getByRole('button', { name: 'Show me around', exact: true }).click();
     await active('Intro');
     await page.getByRole('button', { name: 'Skip intro' }).dispatchEvent('click');
     await active('World');
@@ -191,14 +191,14 @@ try {
   page = await newPage({ width: 390, height: 844 });
   const t = drive(page);
   await page.goto(URL);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.locator('.overlay.begin.in').waitFor();
   await page.waitForTimeout(250);
   await t.shot('tutorial-01-begin');
   // Back returns to the title; the choice is offered again.
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Start with the tutorial', exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.getByRole('button', { name: 'Show me around', exact: true }).click();
   await t.active('Intro');
   await page.getByRole('button', { name: 'Skip intro' }).dispatchEvent('click');
   await t.active('World');
@@ -413,20 +413,20 @@ try {
   await desk.getByRole('button', { name: 'Tutorial tips', exact: true }).click();
   assert.equal(await desk.getByRole('button', { name: 'Tutorial tips', exact: true }).getAttribute('aria-pressed'), 'true');
   await d.shot('tutorial-desktop-pause');
-  await desk.getByRole('button', { name: 'Resume', exact: true }).click();
+  await desk.getByRole('button', { name: 'Keep exploring', exact: true }).click();
   await desk.locator('.coach:not([hidden]) .coach-card').waitFor();
   // Start fresh from the pause menu asks again how to begin; Back keeps playing.
   await desk.getByRole('button', { name: 'Menu', exact: true }).click();
   await desk.getByRole('button', { name: 'New game', exact: true }).click();
-  await desk.getByRole('button', { name: 'New game', exact: true }).click();
+  await desk.getByRole('button', { name: 'Tap again to reset', exact: true }).click();
   await desk.locator('.overlay.begin.in').waitFor();
   await desk.getByRole('button', { name: 'Back', exact: true }).click();
   await desk.waitForTimeout(300);
   assert(await desk.evaluate(() => window.__game.scene.isActive('Home')), 'Back from a fresh start keeps the game');
   await desk.getByRole('button', { name: 'Menu', exact: true }).click();
   await desk.getByRole('button', { name: 'New game', exact: true }).click();
-  await desk.getByRole('button', { name: 'New game', exact: true }).click();
-  await desk.getByRole('button', { name: 'Start without the tutorial', exact: true }).click();
+  await desk.getByRole('button', { name: 'Tap again to reset', exact: true }).click();
+  await desk.getByRole('button', { name: 'I know the way', exact: true }).click();
   await d.active('Intro');
   await desk.getByRole('button', { name: 'Skip intro' }).dispatchEvent('click');
   await d.active('World');

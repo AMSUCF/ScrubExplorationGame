@@ -11,6 +11,7 @@ import {
   INVASIVE_ANIMALS,
   INVASIVE_PLANTS,
   InvasivePlantId,
+  NativeAnimalId,
   NativePlantId,
   SEED_YIELD,
   SpeciesId,
@@ -96,7 +97,7 @@ export interface Action {
   enabled: boolean;
   /** Emoji explaining why it's disabled (🔋, 🎒, 🥀 …). */
   block?: string;
-  blockTex?: string;
+  blockTex?: NativeAnimalId;
   /** Stewardship level that unlocks this tool. */
   needLevel?: number;
   target: Target;
@@ -222,7 +223,7 @@ function off(target: Target, verb: Verb, icon: string, label: string, block: str
 function entityActions(state: GameState, e: Entity, target: Target): Action[] {
   const species = speciesOf(e);
   if (species && !state.scanned.includes(species)) return [act(state, target, 'scan', ICON.scan, 'Scan', 1)];
-  const info = species ? [act(state, target, 'info', ICON.info, 'Field guide', 0)] : [];
+  const info = species ? [act(state, target, 'info', ICON.info, 'Guide page', 0)] : [];
 
   switch (e.kind) {
     case 'invasivePlant': {
@@ -285,7 +286,7 @@ function entityActions(state: GameState, e: Entity, target: Target): Action[] {
       const scope = hasTool(state, 'scope') && peeked
         ? off(target, 'scope', ICON.scope, 'Burrow scope', ICON.done)
         : tool(state, target, 'scope', 'scope', ICON.scope, 'Burrow scope', 2);
-      return [scope, act(state, target, 'info', ICON.info, 'Field guide', 0, { param: 'tortoise' })];
+      return [scope, act(state, target, 'info', ICON.info, 'Guide page', 0, { param: 'tortoise' })];
     }
   }
 }
@@ -294,7 +295,7 @@ function fireActions(state: GameState, target: Target): Action[] {
   const water = state.water > 0
     ? act(state, target, 'contain', ICON.douse, 'Contain the fire', 0)
     : off(target, 'contain', ICON.douse, 'Contain the fire', ICON.tank);
-  return [water, act(state, target, 'watchFire', ICON.eye, 'Let it burn', 0), act(state, target, 'info', ICON.info, 'Field guide', 0, { param: 'fire' })];
+  return [water, act(state, target, 'watchFire', ICON.eye, 'Let it burn', 0), act(state, target, 'info', ICON.info, 'Guide page', 0, { param: 'fire' })];
 }
 
 function stationActions(state: GameState, st: Station, target: Target): Action[] {
@@ -320,6 +321,14 @@ const UPGRADE_ICON: Record<UpgradeId, string> = {
   tank: ICON.tank,
 };
 
+const UPGRADE_LABEL: Record<UpgradeId, string> = {
+  battery: 'Bigger battery',
+  slots: 'More nursery jars',
+  vase: 'Another vase',
+  room: 'Bigger pod',
+  tank: 'Bigger water tank',
+};
+
 function homeActions(state: GameState, item: HomeItem, target: Target): Action[] {
   switch (item.kind) {
     case 'cradle':
@@ -339,7 +348,7 @@ function homeActions(state: GameState, item: HomeItem, target: Target): Action[]
         return {
           verb: 'upgrade' as const,
           icon: UPGRADE_ICON[id],
-          label: id === 'tank' ? 'Bigger water tank' : `Upgrade ${id}`,
+          label: UPGRADE_LABEL[id],
           cost: 0,
           parts: UPGRADE_COST[id],
           enabled: st.ok,
